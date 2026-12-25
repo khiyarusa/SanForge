@@ -26,7 +26,9 @@ Typed tools, command proposals as preview/approval/Undo transactions, audit log.
 
 ## Deliverables
 
-- Preview on map + list, approve/reject/edit
+- Live apply on the map through the same Command Bus: visible cursor, camera flight, live task checklist, one-step Undo per applied transaction
+- Deletion and broad/destructive changes stop for explicit confirmation: preview on map + list, approve/reject/edit
+- Full typed-tool access to every SanForge capability (scene, systems, code, validation, catalog, templates), all logged
 - Atomicity + undo property tests
 - AI transactions marked in history
 

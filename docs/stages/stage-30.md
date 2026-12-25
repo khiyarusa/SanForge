@@ -27,8 +27,9 @@ Scene screenshots to model where supported, code read/propose, validate/export t
 ## Deliverables
 
 - Vision loop with text fallback
+- Agent runs compile + real test-server boot itself (open.mp primary, SA-MP classic compatibility), reads the server log, fixes errors via new undoable transactions and re-boots until clean
 - Boot-test result reporting in Persian
-- Bounded self-correction retries
+- Bounded self-correction retries; cost cap and immediate stop honored mid-loop
 
 ## Contracts (requires / ensures)
 

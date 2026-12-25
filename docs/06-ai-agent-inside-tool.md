@@ -8,16 +8,41 @@ with the user in Persian (or English), sees the scene and project state, builds
 gamemodes, changes code, and — only with user approval — improves the tool
 itself through sandboxed templates/extensions.
 
+## Owner directive (Amin, 2026-12-25, locked)
+
+SanForge has a **chat-and-build environment with the in-tool agent**, connected
+through the user's own API. While it builds, the agent **applies its work live
+on the map in front of the user** — visible cursor, camera flight to the work
+area, a live task checklist ticking off steps, and one-step Undo for every
+applied step. The agent can **test by itself**: compile the Pawn export, boot
+a real test server (open.mp primary, SA-MP classic compatibility), read the
+server log, fix the errors it finds, and re-test until clean. The tool is
+complete and gives the agent **full access to every SanForge capability**
+(scene, systems, code, validation, export, compile, boot test, logs,
+templates) — full, but safe: deletion and broad/destructive changes require
+explicit user confirmation, there is a per-session cost cap and an immediate
+stop button, and everything the agent does is visible, logged and undoable.
+Professional, complete, tidy — never a hidden background process mutating the
+project unseen.
+
 ## Hard safety model (locked)
 
 - **User's own API.** The user brings their API key; it is stored in the **OS
   keyring**, never in project files, never in exports, never logged.
 - **Command Bus only.** The agent mutates the project exclusively by issuing
   the same typed commands a human issues. No direct IR writes, no shell, no
-  arbitrary file access.
-- **Every change is a transaction:** preview (what will change, shown on the
-  map and as a list) → user approval → apply → one-step Undo. The user can
-  approve a batch, edit it, or reject it. Nothing applies silently.
+  arbitrary file access. Full access means full access to SanForge's own
+  capabilities through typed tools — not to the user's disk, key or OS.
+- **Live apply with guardrails:** inside a task the user asked for, ordinary
+  additive/editing steps apply live on the map as visible transactions
+  (cursor, camera, checklist), each one-step Undoable and marked in history.
+  **Deletion, mass/broad changes, overwriting user code, and installing
+  extensions always stop for explicit user confirmation** with a preview
+  (what will change, shown on the map and as a list) the user can approve,
+  edit, or reject. Nothing destructive applies silently.
+- **Cost cap + immediate stop:** a per-session token/cost ceiling the user
+  sets, live usage display, and a stop button that halts the agent mid-task;
+  already-applied transactions remain undoable.
 - **Tool self-improvement is sandboxed:** new templates/extensions run in a
   sandbox with a declared capability list (which command types, which data),
   require explicit user approval to install/enable, and can be removed with
@@ -34,7 +59,15 @@ itself through sandboxed templates/extensions.
 - `code.read` / `code.propose` — read generated/user code; propose fragment
   changes as transactions.
 - `validate.run` — run IR validation, read issues.
-- `export.test` — run compile + boot test, read the result log summary.
+- `export.compile` — compile the Pawn export for open.mp and SA-MP classic,
+  read compiler output.
+- `server.boot` / `server.stop` — start/stop a real local test server
+  (open.mp primary, SA-MP classic compatibility) with the exported gamemode.
+- `server.log` — read the test-server log; the agent fixes boot/runtime
+  errors through new transactions and re-boots until the log is clean
+  (bounded retries, every fix visible and undoable).
+- `export.test` — the full loop in one call: compile + boot + log check on
+  both targets, result summary in plain Persian.
 - `template.propose` — propose a new template/extension for sandbox approval.
 - `catalog.search` — objects/vehicles/skins/places with Persian aliases.
 
@@ -43,8 +76,10 @@ and AI transactions are visually marked in undo history.
 
 ## Conversation design
 
-- The agent explains before it acts: «یه گاراژ نزدیک گرو استریت می‌ذارم، سه تا
-  ماشین شغل مکانیک هم کنارش. بذارم؟» — then preview, then approval.
+- The agent explains its plan as a checklist, then works live: «یه گاراژ نزدیک
+  گرو استریت می‌ذارم، سه تا ماشین شغل مکانیک هم کنارش» — camera flies
+  there, cursor places each piece on the map, checklist ticks off, Undo always
+  available. It stops for confirmation only before deletion or broad change.
 - It asks when a choice is genuinely open (city, RP style, economy size) and
   decides the obvious itself.
 - It reports validation/boot results in plain Persian, with fix proposals as

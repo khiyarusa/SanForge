@@ -56,10 +56,19 @@ Progress ledger: `PROGRESS.md`.
    tested), discreet creator corner for Amin, optimized for weak PCs, real
    graphics — never a mockup of four simple shapes.
 7. Human and AI both build. Not block-only: each area has its own method.
-8. The in-tool AI uses the user's own API key, stored in the OS keyring. Every
-   AI change is a transaction with preview, user approval and Undo. Tool
+8. The in-tool AI is a **chat-and-build agent** connected through the user's
+   own API key, stored in the OS keyring (owner directive, Amin, 2026-12-25).
+   While building it applies work **live on the map** through the same Command
+   Bus as the user — visible cursor, camera flight, live checklist, one-step
+   Undo per applied transaction. It can test by itself: compile the Pawn
+   export, boot a real test server (open.mp primary, SA-MP classic
+   compatibility), read the log, fix errors and re-test until clean. It has
+   **full access to every SanForge capability** through typed tools, but safe:
+   deletion and broad/destructive changes require explicit user confirmation
+   with preview, a per-session cost cap and an immediate stop button always
+   apply, and everything is visible, logged and undoable. Tool
    self-improvement happens only via sandboxed templates/extensions with user
-   approval.
+   approval. See `docs/06-ai-agent-inside-tool.md`.
 
 ## The first slice and the visual gate (hard stop)
 

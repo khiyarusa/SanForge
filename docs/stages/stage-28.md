@@ -27,7 +27,7 @@ Provider abstraction, user key in OS keyring, streaming chat, scoped project con
 ## Deliverables
 
 - Keyring storage, never logged
-- Chat UI in right bar
+- Chat-and-build panel (right bar) connected to the user's own API: streaming chat, model/provider settings, live usage + per-session cost cap, immediate stop button
 - Offline human flow unaffected
 
 ## Contracts (requires / ensures)

@@ -15,6 +15,15 @@ document lives (`docs/`, stage files in `docs/stages/`, skills in
   CodeMirror 6 lazy-loaded.
 - One IR + Command Bus; every authoring method and the in-tool AI mutate only
   through commands. Undo/redo/history from commands.
+- **In-tool AI = chat-and-build agent on the user's own API** (owner directive,
+  Amin, 2026-12-25): applies work live on the map via the same Command Bus
+  (visible cursor, camera flight, live checklist, Undo per transaction),
+  compiles and boots a real test server itself (open.mp primary, SA-MP classic
+  compatibility), reads the log, fixes and re-tests until clean. Full access
+  to every SanForge capability through typed tools, but safe: deletion and
+  broad/destructive changes need explicit user confirmation with preview,
+  per-session cost cap + immediate stop button, everything visible/logged/
+  undoable. Details: `docs/06-ai-agent-inside-tool.md`.
 - No Rockstar assets in this repo, ever. **Never invent the map:** map data and
   coordinates are downloaded and extracted from open-source gamemodes and
   public open sources, source + license recorded per dataset (owner directive,
