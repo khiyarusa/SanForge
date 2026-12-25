@@ -1,8 +1,32 @@
 //! Development/headless HTTP bridge to the same Rust core that Tauri embeds.
 //! Serves the built frontend (dist/) and a small JSON API on 127.0.0.1:4815.
+//! Stage 01: transaction/undo/redo/state endpoints backed by CommandBus.
 
+use sanforge_core::{sanforge_health, CommandBus, Ir, Transaction};
 use std::path::PathBuf;
-use tiny_http::{Header, Method, Response, Server};
+use std::sync::{Arc, Mutex};
+use tiny_http::{Header, Method, Request, Response, Server};
+
+fn json_header() -> Header {
+    Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap()
+}
+
+fn respond_json(request: Request, status: u16, body: String) {
+    let resp = Response::from_string(body)
+        .with_header(json_header())
+        .with_status_code(status);
+    let _ = request.respond(resp);
+}
+
+fn state_json(bus: &CommandBus) -> String {
+    serde_json::to_string(&bus.snapshot()).unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"))
+}
+
+fn read_body(request: &mut Request) -> String {
+    let mut body = String::new();
+    let _ = request.as_reader().read_to_string(&mut body);
+    body
+}
 
 fn main() {
     let port: u16 = std::env::var("SANFORGE_PORT")
@@ -12,6 +36,7 @@ fn main() {
     let dist: PathBuf = std::env::var("SANFORGE_DIST")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("dist"));
+    let bus = Arc::new(Mutex::new(CommandBus::new(Ir::new("پروژهٔ بدون نام"))));
     let server = Server::http(("127.0.0.1", port)).expect("bind 127.0.0.1");
     println!(
         "sanforge-server http://127.0.0.1:{port} dist={}",
@@ -20,25 +45,86 @@ fn main() {
 
     for mut request in server.incoming_requests() {
         let url = request.url().split('?').next().unwrap_or("/").to_string();
-        if url == "/api/health" {
-            let body = sanforge_core::health().to_string();
-            let header = Header::from_bytes("Content-Type", "application/json").unwrap();
-            let _ = request.respond(Response::from_string(body).with_header(header));
+        let method = request.method().clone();
+
+        if method == Method::Get && url == "/api/health" {
+            respond_json(request, 200, sanforge_health().to_string());
             continue;
         }
-        if request.method() == &Method::Post {
-            let mut body = String::new();
-            let _ = request.as_reader().read_to_string(&mut body);
-            let json =
-                serde_json::json!({ "ok": false, "error": "not implemented yet" }).to_string();
-            let header = Header::from_bytes("Content-Type", "application/json").unwrap();
-            let _ = request.respond(
-                Response::from_string(json)
-                    .with_header(header)
-                    .with_status_code(404),
+        if method == Method::Get && url == "/api/state" {
+            let bus = bus.lock().unwrap();
+            respond_json(request, 200, state_json(&bus));
+            continue;
+        }
+        if method == Method::Post && url == "/api/transaction" {
+            let body = read_body(&mut request);
+            match serde_json::from_str::<Transaction>(&body) {
+                Err(e) => respond_json(
+                    request,
+                    400,
+                    serde_json::json!({"ok": false, "error": format!("بدنهٔ درخواست خراب است: {e}")})
+                        .to_string(),
+                ),
+                Ok(tx) => {
+                    let mut bus = bus.lock().unwrap();
+                    match bus.execute(tx) {
+                        Ok(changes) => {
+                            let out = serde_json::json!({
+                                "ok": true,
+                                "changes": changes,
+                                "state": bus.snapshot(),
+                            });
+                            respond_json(request, 200, out.to_string());
+                        }
+                        Err(issues) => {
+                            let out = serde_json::json!({"ok": false, "issues": issues});
+                            respond_json(request, 422, out.to_string());
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        if method == Method::Post && (url == "/api/undo" || url == "/api/redo") {
+            let mut bus = bus.lock().unwrap();
+            let result = if url == "/api/undo" {
+                bus.undo()
+            } else {
+                bus.redo()
+            };
+            match result {
+                Ok(Some(changes)) => {
+                    let out = serde_json::json!({
+                        "ok": true,
+                        "changes": changes,
+                        "state": bus.snapshot(),
+                    });
+                    respond_json(request, 200, out.to_string());
+                }
+                Ok(None) => {
+                    let out = serde_json::json!({
+                        "ok": false,
+                        "error": "چیزی برای برگشت نیست.",
+                        "state": bus.snapshot(),
+                    });
+                    respond_json(request, 200, out.to_string());
+                }
+                Err(issues) => {
+                    let out = serde_json::json!({"ok": false, "issues": issues});
+                    respond_json(request, 422, out.to_string());
+                }
+            }
+            continue;
+        }
+        if method == Method::Post {
+            respond_json(
+                request,
+                404,
+                serde_json::json!({"ok": false, "error": "not found"}).to_string(),
             );
             continue;
         }
+
         // Static files from dist/
         let rel = if url == "/" { "/index.html" } else { &url };
         let path = dist.join(rel.trim_start_matches('/'));

@@ -1,7 +1,19 @@
 //! SanForge core — IR, Command Bus, validation, codegen, map data.
 //!
-//! Stage 00 skeleton: version and pinned target constants. The IR and Command
-//! Bus arrive in stage 01.
+//! One IR + one Command Bus: every authoring method and the in-tool AI mutate
+//! only through typed commands on the bus.
+
+pub mod bus;
+pub mod canonical;
+pub mod command;
+pub mod ir;
+pub mod store;
+
+pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};
+pub use canonical::{canonical_json, canonical_pretty, canonical_value, from_canonical};
+pub use command::Command;
+pub use ir::{DatabaseKind, Ir, IrNode, Issue, Node, ProjectMeta, Target, Vec3};
+pub use store::ProjectStore;
 
 pub const SANFORGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -30,6 +42,11 @@ pub fn health() -> serde_json::Value {
             "pawncc": pins::PAWNCC_VERSION,
         }
     })
+}
+
+/// Exported under a non-conflicting name for the server binary.
+pub fn sanforge_health() -> serde_json::Value {
+    health()
 }
 
 #[cfg(test)]
