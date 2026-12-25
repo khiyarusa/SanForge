@@ -53,6 +53,11 @@ Runtime Error 19 = missing plugin/function.
 | rwfury | RenderWare format reference (user-install reader) | reference only unless license allows code reuse with attribution |
 | rw-parser | RenderWare format reference | same |
 | open.mp docs/wiki | limits, natives, interiors | facts; cite in code comments where used |
+| Toliak/San-Andreas-vector-map | land/coast outline, road casing/core, offroad polygons in world coords | Apache-2.0; pinned commit/date in `data/provenance.json`; parsed SVG only, no images |
+| openmultiplayer/web data (`vehicles.ts`, `skins.ts`, `interiors.ts`, `samp_objects.md`) | vehicle/skin/interior catalogs + SA-MP custom object names | MPL-2.0; facts IDs/names; provenance recorded |
+| Prineside object catalog (dev.prineside.com) | GTA SA / SA-MP object IDs, names, bounding sizes | public factual catalog; scraped 2026-12-25; no images/models stored |
+| MapAndreas heightmap (`SAmin.hmap`, philip1337/samp-plugin-mapandreas) | terrain heightfield for ground snap + relief | public community height dataset; factual heights; resampled to 512×512 cm grid |
+| ReinanHS/samp-rpg-gamemode `include/gl_spawns.inc` | city spawn/landmark coordinates | MIT; spawn credits krisk, Popz, Woet |
 | Sample gamemodes | placement/coordinate facts | only license-compatible sources; provenance per dataset (see `data/provenance.json`) |
 
 Formats the user-install reader must understand: IPL, IDE, DFF, TXD, COL, IMG.

@@ -1,0 +1,100 @@
+{
+  "owner_directive": "Map data and coordinates extracted from public open sources; source and license recorded per dataset; no Rockstar assets distributed (Amin, 2026-12-25).",
+  "counts": {
+    "objects": 11335,
+    "objects_from_prineside": 11329,
+    "objects_custom_only": 6,
+    "vehicles": 212,
+    "skins": 311,
+    "interiors": 128,
+    "places": 110
+  },
+  "heightfield": {
+    "size": 512,
+    "min": -3000.0,
+    "max": 3000.0,
+    "encoding": "u16_le_cm",
+    "source": "SAmin.hmap (MapAndreas minimal 3m grid, resampled bilinearly to 512x512 over [-3000,3000])",
+    "max_height_m": 521.67,
+    "max_height_at": [
+      -2436.4,
+      -1614.5
+    ]
+  },
+  "datasets": [
+    {
+      "dataset": "data/map/vector.json",
+      "source": "San Andreas vector map (Toliak)",
+      "source_url": "https://raw.githubusercontent.com/Toliak/San-Andreas-vector-map/master/map.svg",
+      "source_repo": "https://github.com/Toliak/San-Andreas-vector-map",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/Toliak/San-Andreas-vector-map/blob/master/LICENSE",
+      "fetched": "2026-12-25",
+      "transformation": "Parsed SVG path geometry; SVG pixels -> world coords x=svgx-3000, y=3000-svgy; Douglas-Peucker 1.5 units; layers land/offroad/road_casing/road_core/detail_*",
+      "sha256": "aff992aa708df01f59b912429ab2e620d21317d645d0c51e58eb166003871e64"
+    },
+    {
+      "dataset": "data/map/heightfield.bin",
+      "source": "MapAndreas minimal heightmap SAmin.hmap (public community height dataset)",
+      "source_url": "https://raw.githubusercontent.com/philip1337/samp-plugin-mapandreas/master/heightmaps/SAmin.hmap",
+      "source_repo": "https://github.com/philip1337/samp-plugin-mapandreas",
+      "license": "Public community height dataset (MapAndreas plugin MIT at https://github.com/Southclaws/samp-plugin-mapandreas; factual terrain heights, not a Rockstar asset)",
+      "license_url": "https://github.com/Southclaws/samp-plugin-mapandreas/blob/master/LICENSE",
+      "fetched": "2026-12-25",
+      "transformation": "Resampled MapAndreas SAmin 3m height grid (uint16 cm) to 512x512 over [-3000,3000]^2",
+      "sha256": "2c423c998d738bd0cba8d9b86a3ae379e398ac8992eecd4214cbbb88960a719d"
+    },
+    {
+      "dataset": "data/map/heightfield.json",
+      "source": "MapAndreas minimal heightmap SAmin.hmap (public community height dataset)",
+      "source_url": "https://raw.githubusercontent.com/philip1337/samp-plugin-mapandreas/master/heightmaps/SAmin.hmap",
+      "source_repo": "https://github.com/philip1337/samp-plugin-mapandreas",
+      "license": "Public community height dataset (MapAndreas plugin MIT at https://github.com/Southclaws/samp-plugin-mapandreas; factual terrain heights, not a Rockstar asset)",
+      "license_url": "https://github.com/Southclaws/samp-plugin-mapandreas/blob/master/LICENSE",
+      "fetched": "2026-12-25",
+      "transformation": "Heightfield metadata and max-height point",
+      "sha256": "e5f941a11f74df15d9b398eba874f3abb8170ce60ea723cbeacdef1b503a8bff"
+    },
+    {
+      "dataset": "data/catalogs.sqlite",
+      "source": "open.mp vehicle list",
+      "source_url": "https://raw.githubusercontent.com/openmultiplayer/web/master/frontend/src/data/vehicles.ts",
+      "source_repo": "https://github.com/openmultiplayer/web",
+      "license": "MPL-2.0 (openmultiplayer/web)",
+      "license_url": "https://github.com/openmultiplayer/web",
+      "fetched": "2026-12-25",
+      "transformation": "Objects (Prineside + open.mp custom objects), vehicles, skins, interiors from open.mp/web, places from MIT gamemode spawns + heightfield peak",
+      "sha256": "c3bb7a95469711ca34b938746fb7cd6c5899817e95afdd8f8b682a6fb5d85ee0"
+    },
+    {
+      "dataset": "spawns",
+      "source": "gl_spawns.inc city spawn and landmark coordinates (MIT gamemode)",
+      "source_url": "https://raw.githubusercontent.com/ReinanHS/samp-rpg-gamemode/master/include/gl_spawns.inc",
+      "source_repo": "https://github.com/ReinanHS/samp-rpg-gamemode",
+      "license": "MIT (ReinanHS/samp-rpg-gamemode; spawn credits krisk, Popz, Woet)",
+      "license_url": "https://github.com/ReinanHS/samp-rpg-gamemode/blob/master/LICENSE",
+      "fetched": "2026-12-25",
+      "transformation": "Normalized into data/catalogs.sqlite"
+    },
+    {
+      "dataset": "samp_custom_objects",
+      "source": "open.mp docs: SA-MP custom objects",
+      "source_url": "https://raw.githubusercontent.com/openmultiplayer/web/master/frontend/docs/scripting/resources/samp_objects.md",
+      "source_repo": "https://github.com/openmultiplayer/web",
+      "license": "MPL-2.0 (openmultiplayer/web)",
+      "license_url": "https://github.com/openmultiplayer/web",
+      "fetched": "2026-12-25",
+      "transformation": "Normalized into data/catalogs.sqlite"
+    },
+    {
+      "dataset": "objects_prineside",
+      "source": "Prineside GTA SA / SA-MP object catalog (IDs, names, bounding sizes)",
+      "source_url": "https://dev.prineside.com/en/gtasa_samp_model_id/category/all/",
+      "source_repo": "https://dev.prineside.com/en/gtasa_samp_model_id/",
+      "license": "Public factual catalog (IDs/names/sizes); re-used as factual data, no images or models",
+      "license_url": "https://dev.prineside.com/en/gtasa_samp_model_id/",
+      "fetched": "2026-12-25",
+      "transformation": "Normalized into data/catalogs.sqlite"
+    }
+  ]
+}

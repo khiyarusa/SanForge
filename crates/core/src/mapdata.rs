@@ -1,0 +1,400 @@
+//! Map data extracted from public sources (stage 02) and embedded in the core.
+//!
+//! All geometry/coordinates/catalogs come from the datasets recorded in
+//! `data/provenance.json`; nothing here is hand-invented map data.
+
+use rusqlite::Connection;
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+/// 512x512 uint16 little-endian heights in centimetres over [-3000, 3000].
+static HEIGHTFIELD_BYTES: &[u8] = include_bytes!("../../../data/map/heightfield.bin");
+static VECTOR_JSON: &str = include_str!("../../../data/map/vector.json");
+static PROVENANCE_JSON: &str = include_str!("../../../data/provenance.json");
+static CATALOG_SQLITE: &[u8] = include_bytes!("../../../data/catalogs.sqlite");
+
+pub const HF_SIZE: usize = 512;
+pub const HF_MIN: f32 = -3000.0;
+pub const HF_MAX: f32 = 3000.0;
+
+pub fn vector_json() -> &'static str {
+    VECTOR_JSON
+}
+
+pub fn heightfield_bytes() -> &'static [u8] {
+    HEIGHTFIELD_BYTES
+}
+
+pub fn provenance_json() -> &'static str {
+    PROVENANCE_JSON
+}
+
+fn hf_value(ix: usize, iy: usize) -> f32 {
+    let off = (iy * HF_SIZE + ix) * 2;
+    let cm = u16::from_le_bytes([HEIGHTFIELD_BYTES[off], HEIGHTFIELD_BYTES[off + 1]]);
+    cm as f32 / 100.0
+}
+
+/// Bilinear terrain height lookup at a GTA world X/Y coordinate.
+/// Returns `None` outside the locked world bounds or for non-finite input.
+pub fn height_at(x: f32, y: f32) -> Option<f32> {
+    if !x.is_finite()
+        || !y.is_finite()
+        || !(HF_MIN..=HF_MAX).contains(&x)
+        || !(HF_MIN..=HF_MAX).contains(&y)
+    {
+        return None;
+    }
+    let fx = (x - HF_MIN) / (HF_MAX - HF_MIN) * (HF_SIZE - 1) as f32;
+    let fy = (y - HF_MIN) / (HF_MAX - HF_MIN) * (HF_SIZE - 1) as f32;
+    let x0 = (fx.floor() as usize).min(HF_SIZE - 1);
+    let y0 = (fy.floor() as usize).min(HF_SIZE - 1);
+    let x1 = (x0 + 1).min(HF_SIZE - 1);
+    let y1 = (y0 + 1).min(HF_SIZE - 1);
+    let tx = fx - x0 as f32;
+    let ty = fy - y0 as f32;
+    let h00 = hf_value(x0, y0);
+    let h10 = hf_value(x1, y0);
+    let h01 = hf_value(x0, y1);
+    let h11 = hf_value(x1, y1);
+    let top = h00 + (h10 - h00) * tx;
+    let bottom = h01 + (h11 - h01) * tx;
+    Some(top + (bottom - top) * ty)
+}
+
+/// Highest point in the heightfield (used for the Mount Chiliad landmark).
+pub fn highest_point() -> (f32, f32, f32) {
+    let mut best = (-1.0f32, 0.0f32, 0.0f32, 0.0f32);
+    for iy in 0..HF_SIZE {
+        let y = HF_MIN + iy as f32 * (HF_MAX - HF_MIN) / (HF_SIZE - 1) as f32;
+        for ix in 0..HF_SIZE {
+            let x = HF_MIN + ix as f32 * (HF_MAX - HF_MIN) / (HF_SIZE - 1) as f32;
+            let h = hf_value(ix, iy);
+            if h > best.0 {
+                best = (h, x, y, h);
+            }
+        }
+    }
+    (best.1, best.2, best.3)
+}
+
+fn catalog_path() -> Result<&'static PathBuf, String> {
+    static PATH: OnceLock<Result<PathBuf, String>> = OnceLock::new();
+    let res = PATH.get_or_init(|| {
+        // Prefer repo/app data dir if present; otherwise materialize the embedded
+        // SQLite database once into the temp dir.
+        for candidate in [
+            PathBuf::from("data/catalogs.sqlite"),
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/catalogs.sqlite"),
+        ] {
+            if candidate.is_file() {
+                return Ok(candidate);
+            }
+        }
+        let dir = std::env::temp_dir();
+        let path = dir.join(format!(
+            "sanforge-catalogs-{}.sqlite",
+            env!("CARGO_PKG_VERSION")
+        ));
+        let needs_write = match std::fs::metadata(&path) {
+            Ok(m) => m.len() as usize != CATALOG_SQLITE.len(),
+            Err(_) => true,
+        };
+        if needs_write {
+            let tmp = path.with_extension("sqlite.tmp");
+            std::fs::write(&tmp, CATALOG_SQLITE)
+                .map_err(|e| format!("نوشتن فهرست‌ها در پوشهٔ موقت نشد: {e}"))?;
+            std::fs::rename(&tmp, &path)
+                .map_err(|e| format!("نوشتن فهرست‌ها در پوشهٔ موقت نشد: {e}"))?;
+        }
+        Ok(path)
+    });
+    match res {
+        Ok(p) => Ok(p),
+        Err(e) => Err(e.clone()),
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CatalogCounts {
+    pub objects: i64,
+    pub vehicles: i64,
+    pub skins: i64,
+    pub interiors: i64,
+    pub places: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct SearchHit {
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub length: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub z: Option<f64>,
+}
+
+pub struct Catalog {
+    conn: Connection,
+}
+
+impl Catalog {
+    pub fn open() -> Result<Self, String> {
+        let path = catalog_path()?;
+        let conn = Connection::open(path).map_err(|e| format!("باز کردن فهرست‌ها نشد: {e}"))?;
+        Ok(Self { conn })
+    }
+
+    pub fn counts(&self) -> Result<CatalogCounts, String> {
+        let one = |table: &str| -> Result<i64, String> {
+            self.conn
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+                .map_err(|e| format!("شمارش {table} نشد: {e}"))
+        };
+        Ok(CatalogCounts {
+            objects: one("objects")?,
+            vehicles: one("vehicles")?,
+            skins: one("skins")?,
+            interiors: one("interiors")?,
+            places: one("places")?,
+        })
+    }
+
+    /// Search objects/vehicles/skins by ID or name (case-insensitive substring).
+    pub fn search(&self, query: &str, kind: &str, limit: usize) -> Result<Vec<SearchHit>, String> {
+        let q = query.trim();
+        let like = format!("%{}%", q.replace(['%', '_'], ""));
+        let limit = limit.clamp(1, 200) as i64;
+        let as_id = q.parse::<i64>().ok();
+        let mut hits = Vec::new();
+        if kind.is_empty() || kind == "all" || kind == "object" || kind == "objects" {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, name, width, length, height FROM objects
+                     WHERE (?1 IS NOT NULL AND id = ?1) OR (?2 != '' AND name LIKE ?3 COLLATE NOCASE)
+                     ORDER BY (id = ?1) DESC, id ASC LIMIT ?4",
+                )
+                .map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map(rusqlite::params![as_id, q, like, limit], |r| {
+                    Ok(SearchHit {
+                        kind: "object".into(),
+                        id: r.get::<_, i64>(0)?.to_string(),
+                        name: r.get(1)?,
+                        category: Some("آبجکت".into()),
+                        width: r.get(2)?,
+                        length: r.get(3)?,
+                        height: r.get(4)?,
+                        x: None,
+                        y: None,
+                        z: None,
+                    })
+                })
+                .map_err(|e| e.to_string())?;
+            for row in rows {
+                hits.push(row.map_err(|e| e.to_string())?);
+            }
+        }
+        if kind.is_empty() || kind == "all" || kind == "vehicle" || kind == "vehicles" {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, name, category FROM vehicles
+                     WHERE (?1 IS NOT NULL AND id = ?1) OR (?2 != '' AND name LIKE ?3 COLLATE NOCASE)
+                     ORDER BY (id = ?1) DESC, id ASC LIMIT ?4",
+                )
+                .map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map(rusqlite::params![as_id, q, like, limit], |r| {
+                    Ok(SearchHit {
+                        kind: "vehicle".into(),
+                        id: r.get::<_, i64>(0)?.to_string(),
+                        name: r.get(1)?,
+                        category: r.get(2)?,
+                        width: None,
+                        length: None,
+                        height: None,
+                        x: None,
+                        y: None,
+                        z: None,
+                    })
+                })
+                .map_err(|e| e.to_string())?;
+            for row in rows {
+                hits.push(row.map_err(|e| e.to_string())?);
+            }
+        }
+        if kind.is_empty() || kind == "all" || kind == "skin" || kind == "skins" {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, name, location FROM skins
+                     WHERE (?1 IS NOT NULL AND id = ?1) OR (?2 != '' AND name LIKE ?3 COLLATE NOCASE)
+                     ORDER BY (id = ?1) DESC, id ASC LIMIT ?4",
+                )
+                .map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map(rusqlite::params![as_id, q, like, limit], |r| {
+                    Ok(SearchHit {
+                        kind: "skin".into(),
+                        id: r.get::<_, i64>(0)?.to_string(),
+                        name: r.get(1)?,
+                        category: r.get(2)?,
+                        width: None,
+                        length: None,
+                        height: None,
+                        x: None,
+                        y: None,
+                        z: None,
+                    })
+                })
+                .map_err(|e| e.to_string())?;
+            for row in rows {
+                hits.push(row.map_err(|e| e.to_string())?);
+            }
+        }
+        if kind.is_empty() || kind == "all" || kind == "place" || kind == "places" {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, name, category, city, x, y, z FROM places
+                     WHERE ?1 != '' AND name LIKE ?2 COLLATE NOCASE
+                     ORDER BY name ASC LIMIT ?3",
+                )
+                .map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map(rusqlite::params![q, like, limit], |r| {
+                    Ok(SearchHit {
+                        kind: "place".into(),
+                        id: r.get(0)?,
+                        name: r.get(1)?,
+                        category: r.get(2)?,
+                        width: None,
+                        length: None,
+                        height: None,
+                        x: Some(r.get(4)?),
+                        y: Some(r.get(5)?),
+                        z: Some(r.get(6)?),
+                    })
+                })
+                .map_err(|e| e.to_string())?;
+            for row in rows {
+                hits.push(row.map_err(|e| e.to_string())?);
+            }
+        }
+        hits.truncate(limit as usize);
+        Ok(hits)
+    }
+
+    pub fn places_json(&self) -> Result<String, String> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, name, category, city, x, y, z, rot FROM places ORDER BY CASE category WHEN 'city' THEN 0 WHEN 'landmark' THEN 1 ELSE 2 END, name ASC")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(serde_json::json!({
+                    "id": r.get::<_, String>(0)?,
+                    "name": r.get::<_, String>(1)?,
+                    "category": r.get::<_, String>(2)?,
+                    "city": r.get::<_, String>(3)?,
+                    "x": r.get::<_, f64>(4)?,
+                    "y": r.get::<_, f64>(5)?,
+                    "z": r.get::<_, f64>(6)?,
+                    "rot": r.get::<_, f64>(7)?,
+                }))
+            })
+            .map_err(|e| e.to_string())?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|e| e.to_string())?);
+        }
+        Ok(serde_json::to_string(&out).unwrap_or_else(|_| "[]".into()))
+    }
+
+    pub fn interiors_json(&self) -> Result<String, String> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT name, interior, x, y, z, category FROM interiors ORDER BY interior ASC, name ASC")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(serde_json::json!({
+                    "name": r.get::<_, String>(0)?,
+                    "interior": r.get::<_, i64>(1)?,
+                    "x": r.get::<_, f64>(2)?,
+                    "y": r.get::<_, f64>(3)?,
+                    "z": r.get::<_, f64>(4)?,
+                    "category": r.get::<_, String>(5)?,
+                }))
+            })
+            .map_err(|e| e.to_string())?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|e| e.to_string())?);
+        }
+        Ok(serde_json::to_string(&out).unwrap_or_else(|_| "[]".into()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn height_lookup_known_places_and_bounds() {
+        let ls = height_at(1500.0, -1700.0).unwrap();
+        assert!((8.0..20.0).contains(&ls), "LS height {ls}");
+        let sf = height_at(-2000.0, 500.0).unwrap();
+        assert!((25.0..45.0).contains(&sf), "SF height {sf}");
+        let chiliad = height_at(-2436.4, -1614.5).unwrap();
+        assert!(chiliad > 480.0, "Chiliad height {chiliad}");
+        assert!(height_at(-3000.0, 3000.0).is_some());
+        assert!(height_at(3000.0, -3000.0).is_some());
+        assert!(height_at(3000.01, 0.0).is_none());
+        assert!(height_at(0.0, -3000.01).is_none());
+        assert!(height_at(f32::NAN, 0.0).is_none());
+        let (_, _, peak) = highest_point();
+        assert!(peak > 500.0);
+    }
+
+    #[test]
+    fn catalog_counts_and_search() {
+        let cat = Catalog::open().unwrap();
+        let counts = cat.counts().unwrap();
+        assert_eq!(counts.vehicles, 212);
+        assert_eq!(counts.skins, 311);
+        assert!(counts.interiors >= 100);
+        assert!(counts.places >= 100);
+        assert!(counts.objects > 11_000, "objects {}", counts.objects);
+
+        let v = cat.search("infernus", "vehicle", 5).unwrap();
+        assert_eq!(v[0].id, "411");
+        let by_id = cat.search("411", "vehicle", 5).unwrap();
+        assert!(by_id.iter().any(|h| h.name == "Infernus"));
+        let objects = cat.search("tree", "object", 10).unwrap();
+        assert!(!objects.is_empty());
+        let places = cat.search("Los Santos", "place", 10).unwrap();
+        assert!(places.iter().any(|p| p.name == "Los Santos"));
+    }
+
+    #[test]
+    fn vector_and_provenance_are_present() {
+        assert!(VECTOR_JSON.contains("road_core"));
+        assert!(VECTOR_JSON.contains("land"));
+        assert!(PROVENANCE_JSON.contains("Toliak"));
+        assert_eq!(HEIGHTFIELD_BYTES.len(), HF_SIZE * HF_SIZE * 2);
+    }
+}

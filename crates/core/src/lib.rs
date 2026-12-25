@@ -7,12 +7,14 @@ pub mod bus;
 pub mod canonical;
 pub mod command;
 pub mod ir;
+pub mod mapdata;
 pub mod store;
 
 pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};
 pub use canonical::{canonical_json, canonical_pretty, canonical_value, from_canonical};
 pub use command::Command;
 pub use ir::{DatabaseKind, Ir, IrNode, Issue, Node, ProjectMeta, Target, Vec3};
+pub use mapdata::{height_at, Catalog};
 pub use store::ProjectStore;
 
 pub const SANFORGE_VERSION: &str = env!("CARGO_PKG_VERSION");

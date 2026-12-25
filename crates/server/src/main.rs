@@ -1,7 +1,7 @@
 //! Development/headless HTTP bridge to the same Rust core that Tauri embeds.
-//! Serves the built frontend (dist/) and a small JSON API on 127.0.0.1:4815.
-//! Stage 01: transaction/undo/redo/state endpoints backed by CommandBus.
+//! Serves the built frontend (dist/) and a JSON API on 127.0.0.1:4815.
 
+use sanforge_core::mapdata::{self, Catalog};
 use sanforge_core::{sanforge_health, CommandBus, Ir, Transaction};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -28,6 +28,54 @@ fn read_body(request: &mut Request) -> String {
     body
 }
 
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'+' => {
+                out.push(b' ');
+                i += 1;
+            }
+            b'%' if i + 2 < bytes.len() => {
+                if let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
+                    out.push(h * 16 + l);
+                    i += 3;
+                } else {
+                    out.push(bytes[i]);
+                    i += 1;
+                }
+            }
+            b => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn query_param(raw_url: &str, key: &str) -> Option<String> {
+    let (_, query) = raw_url.split_once('?')?;
+    for pair in query.split('&') {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        if percent_decode(k) == key {
+            return Some(percent_decode(v));
+        }
+    }
+    None
+}
+
 fn main() {
     let port: u16 = std::env::var("SANFORGE_PORT")
         .ok()
@@ -37,6 +85,7 @@ fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("dist"));
     let bus = Arc::new(Mutex::new(CommandBus::new(Ir::new("پروژهٔ بدون نام"))));
+    let catalog = Arc::new(Mutex::new(Catalog::open().expect("open catalog")));
     let server = Server::http(("127.0.0.1", port)).expect("bind 127.0.0.1");
     println!(
         "sanforge-server http://127.0.0.1:{port} dist={}",
@@ -44,7 +93,8 @@ fn main() {
     );
 
     for mut request in server.incoming_requests() {
-        let url = request.url().split('?').next().unwrap_or("/").to_string();
+        let raw_url = request.url().to_string();
+        let url = raw_url.split('?').next().unwrap_or("/").to_string();
         let method = request.method().clone();
 
         if method == Method::Get && url == "/api/health" {
@@ -54,6 +104,76 @@ fn main() {
         if method == Method::Get && url == "/api/state" {
             let bus = bus.lock().unwrap();
             respond_json(request, 200, state_json(&bus));
+            continue;
+        }
+        if method == Method::Get && url == "/api/map/height" {
+            let x = query_param(&raw_url, "x").and_then(|v| v.parse::<f32>().ok());
+            let y = query_param(&raw_url, "y").and_then(|v| v.parse::<f32>().ok());
+            let out = match (x, y) {
+                (Some(x), Some(y)) => match mapdata::height_at(x, y) {
+                    Some(z) => serde_json::json!({"ok": true, "x": x, "y": y, "z": z}),
+                    None => serde_json::json!({"ok": false, "error": "مختصات بیرون نقشه‌ست."}),
+                },
+                _ => serde_json::json!({"ok": false, "error": "x و y لازمه."}),
+            };
+            let status = if out["ok"] == true { 200 } else { 400 };
+            respond_json(request, status, out.to_string());
+            continue;
+        }
+        if method == Method::Get && url == "/api/catalog/counts" {
+            let cat = catalog.lock().unwrap();
+            match cat.counts() {
+                Ok(c) => respond_json(request, 200, serde_json::to_string(&c).unwrap()),
+                Err(e) => respond_json(request, 500, serde_json::json!({"error": e}).to_string()),
+            }
+            continue;
+        }
+        if method == Method::Get && url == "/api/catalog/search" {
+            let q = query_param(&raw_url, "q").unwrap_or_default();
+            let kind = query_param(&raw_url, "kind").unwrap_or_default();
+            let limit = query_param(&raw_url, "limit")
+                .and_then(|v| v.parse::<usize>().ok())
+                .unwrap_or(24);
+            let cat = catalog.lock().unwrap();
+            match cat.search(&q, &kind, limit) {
+                Ok(hits) => respond_json(
+                    request,
+                    200,
+                    serde_json::to_string(&hits).unwrap_or_else(|_| "[]".into()),
+                ),
+                Err(e) => respond_json(request, 500, serde_json::json!({"error": e}).to_string()),
+            }
+            continue;
+        }
+        if method == Method::Get && url == "/api/catalog/places" {
+            let cat = catalog.lock().unwrap();
+            match cat.places_json() {
+                Ok(body) => respond_json(request, 200, body),
+                Err(e) => respond_json(request, 500, serde_json::json!({"error": e}).to_string()),
+            }
+            continue;
+        }
+        if method == Method::Get && url == "/api/catalog/interiors" {
+            let cat = catalog.lock().unwrap();
+            match cat.interiors_json() {
+                Ok(body) => respond_json(request, 200, body),
+                Err(e) => respond_json(request, 500, serde_json::json!({"error": e}).to_string()),
+            }
+            continue;
+        }
+        if method == Method::Get && url == "/api/map/vector" {
+            let resp = Response::from_string(mapdata::vector_json()).with_header(json_header());
+            let _ = request.respond(resp);
+            continue;
+        }
+        if method == Method::Get && url == "/api/map/heightfield.bin" {
+            let header = Header::from_bytes("Content-Type", "application/octet-stream").unwrap();
+            let resp = Response::from_data(mapdata::heightfield_bytes()).with_header(header);
+            let _ = request.respond(resp);
+            continue;
+        }
+        if method == Method::Get && url == "/api/provenance" {
+            respond_json(request, 200, mapdata::provenance_json().to_string());
             continue;
         }
         if method == Method::Post && url == "/api/transaction" {
