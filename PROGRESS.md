@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 06 (Pawn codegen v1 — open.mp primary)
+- Current stage: 07 (Classic SA-MP compatibility layer v1)
 - Visual gate: screenshots of the stage 00–09 slice are NOT yet approved by Amin.
   Deep work (stage 10+) is blocked until that approval.
 
@@ -19,7 +19,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 03 | Stylized San Andreas 3D map | done | `5ed4894` | green (run 51800638377) | Three.js WebGL2 stylized island from extracted data: terrain heightfield relief (512² source, 256/128 LOD), water shader, compound-path road texture overlay, 3,589 instanced city buildings, 1,672 instanced trees, clouds, city/landmark markers; camera orbit/pan/zoom/fly + WASD + double-click + minimap teleport + 5 bookmarks; weak-PC tiers low/medium/high with auto-detect, culling, instancing, capped pixelRatio, adaptive downgrade; Persian RTL HUD, canvas ~91%; screenshot set 1 committed (`screenshots/stage-03/01..05`); perf smoke (medium default: 28 draw calls, 133k tris, ~24-29 fps SwiftShader) + 10 Rust + 6 frontend tests |
 | 04 | Placement editing on the map | done | `2168a0a` | green (run 51810777121) | Search-to-place panel (Persian+English aliases in Rust: درخت→tree, ماشین→vehicles, هلیکوپتر→Helicopters, …) places objects/vehicles via Command Bus transactions; 3D stylized nodes rendered from IR state; click-select, drag ground/axis gizmo, ground+grid snap, double-click fly, inspector form (name/X/Y/Z/rotation, snap, rotate 90°, ground snap, duplicate, delete), keyboard Del/Esc/R/Ctrl+D/Ctrl+Z/Y; undo/redo sync from IR; Persian error toast on validation; terrain heightfield post-process (7×7 median + urban >40m compression) removes MapAndreas skyscraper-roof spikes; screenshot set 2 (`screenshots/stage-04/01..03` + report.json: wall+tree+Infernus placed, rot 45°, X moved 1620); tests 13 Rust + 6 frontend; bundle 884.6 KiB |
 | 05 | UI shell: menus, Persian copy, creator corner | done | `e66b15b` | green (run 51813042643) | Polished RTL shell: 40px top bar, 56px right sidebar with Scene/Systems/Build/Export switcher (keys 1–4), slide-over drawer with system/build cards and export target panel (open.mp primary badge, SA-MP classic compat, validation row), creator corner popover «ساختهٔ امین», hover/transition motion, reduced-motion media queries, focus rings, Esc/keys; screenshot QA script + `screenshots/qa-checklist.md`: canvas 91.84% (1440×900) / 90.62% (1024×640), horizontal Persian labels, fonts loaded, keyboard areas, reduced motion all pass; 6 UI screenshots committed |
-| 06–09 | Vertical slice (see docs/12-stage-plan.md) | pending | — | — | — |
+| 06 | Pawn codegen v1 (open.mp primary) | done | `5a90bd6` | green (run 51822374993) | Pure deterministic `codegen::generate`: validation-before-codegen (coords/limits/names, Persian issues), sectioned Pawn gamemode with CreateObject/CreateVehicle/AddPlayerClass for open.mp + config.json/README-FA.md/database schema/manifest.json (pinned versions, counts, feature table, files), embedded pinned open.mp v1.6.7.3218 includes (MPL-2.0, 38 files); golden open.mp slice (`crates/core/tests/golden/openmp`) + classic golden + manifest/file-list invariants; proptest codegen determinism 32 cases + invalid-coordinate gate; 4 codegen tests + 13 existing Rust; POST `/api/export` returns 42 files; Export drawer buttons + file tabs + code preview wired; bundle 894.8 KiB |
+| 07–09 | Vertical slice (see docs/12-stage-plan.md) | pending | — | — | — |
 | 10–59 | Deep build (blocked by visual gate) | pending | — | — | — |
 
 ## Notes
