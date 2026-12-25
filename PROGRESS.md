@@ -141,4 +141,7 @@ as requested; fake modeling was not brought back.
   `screenshots/final/qa-report.json`.
 - Perf snapshot (high quality): 263 buildings, 14 trees, 19 draw calls,
   72,488 tris, ~20.6 fps SwiftShader.
+- Commit: `cdba560` (fix(map): remove invented city/trees, render real OSAM
+  mapped data only); CI run **51851203251** — all jobs green (docs, rust,
+  frontend, boot open.mp + classic).
 - **منتظر تأیید بصری امین — مپ واقعی**; stage 10+ still not started.
