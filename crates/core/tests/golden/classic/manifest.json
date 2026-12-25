@@ -47,6 +47,7 @@
     "database/schema.sql",
     "gamemodes/golden_slice.pwn",
     "includes/README-FA.md",
+    "includes/a_samp.inc",
     "manifest.json",
     "server.cfg"
   ],

@@ -371,15 +371,30 @@ fn generate_pawn(ir: &Ir, target: Target, slug: &str, nodes: &SortedNodes<'_>) -
     ));
     for node in &nodes.spawns {
         if let Node::Spawn { skin, pos, rot } = &node.node {
-            out.push_str(&format!(
-                "    AddPlayerClass({}, {}, {}, {}, {}, 0, 0, 0, 0, 0, 0); // {}\n",
-                skin,
-                fnum(pos.x),
-                fnum(pos.y),
-                fnum(pos.z),
-                fnum(*rot),
-                ascii_comment(&node.name, 40)
-            ));
+            match target {
+                Target::OpenMp => {
+                    out.push_str(&format!(
+                        "    AddPlayerClass({}, {}, {}, {}, {}); // {}\n",
+                        skin,
+                        fnum(pos.x),
+                        fnum(pos.y),
+                        fnum(pos.z),
+                        fnum(*rot),
+                        ascii_comment(&node.name, 40)
+                    ));
+                }
+                Target::Classic => {
+                    out.push_str(&format!(
+                        "    AddPlayerClass({}, {}, {}, {}, {}, 0, 0, 0, 0, 0, 0); // {}\n",
+                        skin,
+                        fnum(pos.x),
+                        fnum(pos.y),
+                        fnum(pos.z),
+                        fnum(*rot),
+                        ascii_comment(&node.name, 40)
+                    ));
+                }
+            }
         }
     }
     out.push('\n');
@@ -390,6 +405,29 @@ fn generate_pawn(ir: &Ir, target: Target, slug: &str, nodes: &SortedNodes<'_>) -
     out.push_str(&format!("// gamemode: {slug}\n"));
     out
 }
+
+/// Minimal original compatibility include for the slice's classic SA-MP
+/// target (declares only the standard SA-MP 0.3.7 natives used by v1 exports).
+pub const CLASSIC_A_SAMP_INC: &str = "\
+// SanForge classic SA-MP compatibility include (v1 slice)
+// Original declarations for the standard SA-MP 0.3.7 natives used by SanForge exports.
+// Future stages extend this compatibility layer with more natives/constants.
+#if defined _SF_a_samp_included
+    #endinput
+#endif
+#define _SF_a_samp_included
+
+#pragma rational Float
+
+forward OnGameModeInit();
+forward OnGameModeExit();
+
+native CreateObject(modelid, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
+native AddStaticVehicleEx(modelid, Float:x, Float:y, Float:z, Float:angle, color1, color2, respawn_delay, bool:addsiren = false);
+native AddPlayerClass(skin, Float:x, Float:y, Float:z, Float:angle, weapon1, ammo1, weapon2, ammo2, weapon3, ammo3);
+native SetGameModeText(const text[]);
+native print(const string[]);
+";
 
 fn generate_config_openmp(ir: &Ir, slug: &str) -> String {
     let cfg = json!({
@@ -546,8 +584,12 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
                 content: generate_config_classic(ir, &slug),
             });
             files.push(ExportFile {
+                path: "includes/a_samp.inc".into(),
+                content: CLASSIC_A_SAMP_INC.to_string(),
+            });
+            files.push(ExportFile {
                 path: "includes/README-FA.md".into(),
-                content: "پوشهٔ includes مخصوص کامپایل کلاسیک است؛ هدرهای سازگاری a_samp در بستهٔ تست/خروجی کلاسیک قرار می‌گیرن.\n".into(),
+                content: "پوشهٔ includes برای کامپایل کلاسیک است. `a_samp.inc` لایهٔ سازگاری SanForge برای SA-MP 0.3.7 است و نیتیوهای استاندارد استفاده‌شده در این برش را تعریف می‌کند.\n".into(),
             });
         }
     }

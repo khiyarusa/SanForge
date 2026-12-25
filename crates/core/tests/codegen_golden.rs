@@ -24,7 +24,7 @@ fn bless_and_compare(target: Target, dir_name: &str) {
     let non_include: Vec<_> = pkg
         .files
         .iter()
-        .filter(|f| !f.path.starts_with("includes/"))
+        .filter(|f| !f.path.starts_with("includes/") || f.path == "includes/a_samp.inc")
         .collect();
     assert!(
         non_include
@@ -103,6 +103,7 @@ fn golden_classic_slice_codegen() {
     assert!(pawn.content.contains("AddStaticVehicleEx(411"));
     assert!(!pawn.content.contains("CreateVehicle(411"));
     assert!(pkg.file("server.cfg").is_some());
+    assert!(pkg.file("includes/a_samp.inc").is_some());
     assert_eq!(pkg.manifest["target"], "classic");
     assert!(!pkg.manifest["warnings"].as_array().unwrap().is_empty());
     assert!(pkg.manifest["features"]

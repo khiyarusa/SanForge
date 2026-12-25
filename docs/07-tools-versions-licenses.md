@@ -10,7 +10,7 @@ manifest, and records the license. Versions below were re-checked on
 | Tool | Pinned | Use | Source | License (checked 2026-12-25) |
 |---|---|---|---|---|
 | open.mp server | **v1.6.7.3218** (latest release 2026-10-14) | **primary target server**, boot tests | https://github.com/openmultiplayer/open.mp | MPL-2.0 |
-| SA-MP classic server | 0.3.7-R2 (archive; exact build verified at stage 08) | compatibility target, boot tests | sa-mp.com archive | proprietary freeware; not committed to this repo |
+| SA-MP classic server | **0.3.7-R2-2-1** (`samp037svr_R2-2-1.tar.gz`, sha256 `83b274c214aa42331fa147ded69278658816e8f4fdce6f285e3bcd0198e1e596`; local toolchain copy only, never committed) | compatibility target, boot tests | archive mirror https://raw.githubusercontent.com/zaleegans/SAMP037SVR.TAR.GZ/main/samp037svr_R2-2-1.tar.gz (original: sa-mp.com archive; fetched 2026-12-25) | proprietary freeware; not committed to this repo |
 | pawncc (Pawn compiler) | **3.10.10** (latest release; docs baseline said 3.10.11 — no such release exists, pin corrected) | compile .pwn → .amx | https://github.com/pawn-lang/compiler | zlib/libpng-style (repo LICENSE "Other"; no code copied) |
 | sampctl | **1.17.0** | package/dependency management | https://github.com/Southclaws/sampctl | GPL-3.0 (docs baseline said MIT — corrected; CLI used as a tool only, not linked) |
 | omp-stdlib / open.mp includes | shipped inside pinned open.mp server tarball `qawno/include` | open.mp standard library includes | https://github.com/openmultiplayer/open.mp | MPL-2.0 |
@@ -19,7 +19,7 @@ manifest, and records the license. Versions below were re-checked on
 | YSI | **v5.10.0006** | optional library features | https://github.com/pawn-lang/YSI-Includes | MPL-2.0 (no license file at repo root; verify before bundling) |
 | MySQL plugin | **R41-4** | optional MySQL database (classic) | https://github.com/pBlueG/SA-MP-MySQL | BSD-3-Clause |
 | crashdetect | **v4.22** | crash diagnostics in test profile | https://github.com/Y-Less/samp-plugin-crashdetect | BSD-2-Clause |
-| SA-MP classic includes | `samp-stdlib` from https://github.com/Southclaws/samp-stdlib (tag `0.3.DL-R1`; check LICENSE at stage 07) | classic `a_samp.inc` etc. | GitHub | verify at stage 07 |
+| SA-MP classic includes (compat v1) | original SanForge `includes/a_samp.inc` emitted by classic codegen (declares the standard SA-MP 0.3.7 natives used in the slice) | classic `a_samp.inc` for v1 slice | SanForge original, expanded in later stages | MIT (project) |
 
 Server facts: Linux server 32-bit, port 7777/UDP default, `server_log.txt`,
 Runtime Error 19 = missing plugin/function.

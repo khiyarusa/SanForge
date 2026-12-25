@@ -31,7 +31,7 @@ public OnGameModeInit()
     CreateVehicle(416, 1584.0000, -1059.0000, 23.0000, 90.0000, 3, 1, 60000); // Ambulance
 
     // ----- Player classes / spawns (1) -----
-    AddPlayerClass(0, 1751.1000, -2106.4500, 13.5500, 180.0000, 0, 0, 0, 0, 0, 0); // CJ Spawn
+    AddPlayerClass(0, 1751.1000, -2106.4500, 13.5500, 180.0000); // CJ Spawn
 
     print("[SanForge] gamemode initialized");
     return 1;
