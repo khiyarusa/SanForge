@@ -8,6 +8,10 @@ license.workspace = true
 name = "sanforge-server"
 path = "src/main.rs"
 
+[[bin]]
+name = "sanforge-boot"
+path = "src/bin/boot.rs"
+
 [dependencies]
 sanforge-core = { path = "../core" }
 tiny_http = "0.12.0"

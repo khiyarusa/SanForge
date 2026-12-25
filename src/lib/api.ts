@@ -146,6 +146,28 @@ export async function runExport(target: 'openmp' | 'classic'): Promise<ExportRes
   return (await res.json()) as ExportResult;
 }
 
+export interface BootReport {
+  target: string;
+  ok: boolean;
+  message_fa: string;
+  compile_ok: boolean;
+  compile_warnings: string[];
+  compile_excerpt: string[];
+  boot_ok: boolean;
+  log_excerpt: string[];
+  versions: Record<string, string>;
+  duration_ms: number;
+}
+
+export async function runBootTest(target: 'openmp' | 'classic'): Promise<BootReport> {
+  const res = await fetch('/api/boot-test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target }),
+  });
+  return (await res.json()) as BootReport;
+}
+
 export async function searchCatalog(q: string, kind = 'all', limit = 24): Promise<SearchHit[]> {
   const url = `/api/catalog/search?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}&limit=${limit}`;
   return getJson<SearchHit[]>(url);

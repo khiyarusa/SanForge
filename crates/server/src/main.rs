@@ -1,6 +1,7 @@
 //! Development/headless HTTP bridge to the same Rust core that Tauri embeds.
 //! Serves the built frontend (dist/) and a JSON API on 127.0.0.1:4815.
 
+use sanforge_core::boot::boot_test;
 use sanforge_core::codegen::{self, ExportOptions};
 use sanforge_core::mapdata::{self, Catalog};
 use sanforge_core::{sanforge_health, CommandBus, Ir, Target, Transaction};
@@ -267,6 +268,35 @@ fn main() {
                     respond_json(request, 422, out.to_string());
                 }
             }
+            continue;
+        }
+        if method == Method::Post && url == "/api/boot-test" {
+            let body = read_body(&mut request);
+            let target = if !body.trim().is_empty() {
+                match serde_json::from_str::<serde_json::Value>(&body) {
+                    Ok(v) => match v.get("target").and_then(|x| x.as_str()) {
+                        Some("classic") => Target::Classic,
+                        _ => Target::OpenMp,
+                    },
+                    Err(_) => Target::OpenMp,
+                }
+            } else {
+                Target::OpenMp
+            };
+            let ir_clone = {
+                let bus = bus.lock().unwrap();
+                bus.ir().clone()
+            };
+            let opts = ExportOptions {
+                target,
+                gamemode_name: None,
+            };
+            let report = boot_test(&ir_clone, &opts);
+            respond_json(
+                request,
+                200,
+                serde_json::to_string(&report).unwrap_or_else(|_| "{}".into()),
+            );
             continue;
         }
         if method == Method::Post && (url == "/api/undo" || url == "/api/redo") {

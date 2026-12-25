@@ -45,3 +45,39 @@ jobs:
         run: npm run build
       - name: Bundle size budget
         run: npm run budget
+
+  boot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install 32-bit runtime and qemu
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libc6:i386 libstdc++6:i386 libgcc-s1:i386 libatomic1:i386 qemu-user
+      - name: Fetch pinned test toolchain
+        run: SANFORGE_TOOLCHAIN="$RUNNER_TEMP/sanforge-toolchain" bash scripts/setup_toolchain.sh
+      - name: Build boot harness
+        run: cargo build --release --workspace --bins
+      - name: Boot test open.mp primary
+        run: |
+          source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
+          export SANFORGE_RUNNER=/usr/bin/qemu-i386
+          export SANFORGE_RUNNER_SYSROOT=/
+          ./target/release/sanforge-boot --target openmp --out boot-openmp.json
+      - name: Boot test SA-MP classic
+        run: |
+          source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
+          export SANFORGE_RUNNER=/usr/bin/qemu-i386
+          export SANFORGE_RUNNER_SYSROOT=/
+          ./target/release/sanforge-boot --target classic --out boot-classic.json
+      - name: Upload boot evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-evidence
+          path: |
+            boot-openmp.json
+            boot-classic.json

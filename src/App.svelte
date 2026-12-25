@@ -3,7 +3,7 @@
   import MapView from './components/MapView.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
-  import { runExport, type ExportResult } from './lib/api';
+  import { runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
 
   type AreaId = 'scene' | 'systems' | 'build' | 'export';
 
@@ -37,6 +37,10 @@
   let exportResult = $state<ExportResult | null>(null);
   let exportError = $state('');
   let exportFile = $state('');
+  let exportTarget = $state<'openmp' | 'classic'>('openmp');
+  let bootBusy = $state(false);
+  let bootResult = $state<BootReport | null>(null);
+  let bootError = $state('');
 
   let exportSelected = $derived.by(() => {
     const files = exportResult?.files ?? [];
@@ -45,8 +49,11 @@
   });
 
   async function doExport(target: 'openmp' | 'classic') {
+    exportTarget = target;
     exportBusy = true;
     exportError = '';
+    bootResult = null;
+    bootError = '';
     try {
       const res = await runExport(target);
       if (!res.ok) {
@@ -61,6 +68,20 @@
       exportError = 'ارتباط با هستهٔ برنامه برقرار نشد.';
     }
     exportBusy = false;
+  }
+
+  async function doBootTest() {
+    bootBusy = true;
+    bootError = '';
+    bootResult = null;
+    try {
+      const res = await runBootTest(exportTarget);
+      bootResult = res;
+    } catch (e) {
+      console.error(e);
+      bootError = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    }
+    bootBusy = false;
   }
 
   let drawer = $derived(
@@ -228,7 +249,42 @@
             </button>
             <button class="action-btn" disabled={exportBusy} onclick={() => doExport('classic')}>خروجی کلاسیک</button>
           </div>
-          <button class="action-btn wide" disabled title="در مرحلهٔ ۰۸ فعال می‌شه">تست بوت سرور</button>
+          <button class="action-btn wide" disabled={bootBusy} onclick={doBootTest}>
+            {bootBusy
+              ? 'داره سرور تست رو بالا میاره…'
+              : `تست بوت سرور ${exportTarget === 'classic' ? 'SA-MP کلاسیک' : 'open.mp'}`}
+          </button>
+          {#if bootError}
+            <p class="export-error" role="alert">{bootError}</p>
+          {/if}
+          {#if bootResult}
+            <div class={bootResult.ok ? 'boot-result ok' : 'boot-result fail'}>
+              <div class="boot-head">
+                <strong>{bootResult.ok ? 'تست بوت رد شد ✓' : 'تست بوت رد نشد'}</strong>
+                <span dir="ltr">{formatCount(bootResult.duration_ms)} ms</span>
+              </div>
+              <p class="boot-msg">{bootResult.message_fa}</p>
+              <div class="boot-checks">
+                <span class={bootResult.compile_ok ? 'check ok' : 'check fail'}>
+                  کامپایل {bootResult.compile_ok ? 'تمیز' : 'ناموفق'}
+                </span>
+                <span class={bootResult.boot_ok ? 'check ok' : 'check fail'}>
+                  بوت سرور {bootResult.boot_ok ? 'موفق' : 'ناموفق'}
+                </span>
+                <span class="check" dir="ltr">
+                  {bootResult.versions.openMp ? `open.mp ${bootResult.versions.openMp}` : ''}
+                  {bootResult.versions.classicServer && bootResult.target === 'classic' ? `SA-MP ${bootResult.versions.classicServer}` : ''}
+                  {bootResult.versions.pawncc ? ` • pawncc ${bootResult.versions.pawncc}` : ''}
+                </span>
+              </div>
+              {#if bootResult.compile_warnings.length > 0}
+                <pre class="code-preview log" dir="ltr">{bootResult.compile_warnings.join('\n')}</pre>
+              {/if}
+              {#if bootResult.log_excerpt.length > 0}
+                <pre class="code-preview log" dir="ltr">{bootResult.log_excerpt.join('\n')}</pre>
+              {/if}
+            </div>
+          {/if}
           {#if exportError}
             <p class="export-error" role="alert">{exportError}</p>
           {/if}
@@ -711,6 +767,67 @@
     line-height: 1.65;
     text-align: left;
     white-space: pre;
+  }
+  .code-preview.log {
+    max-height: 170px;
+    font-size: 9.5px;
+    background: rgba(3, 7, 12, 0.82);
+  }
+  .boot-result {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.035);
+    display: grid;
+    gap: 7px;
+  }
+  .boot-result.ok {
+    border-color: rgba(84, 220, 208, 0.35);
+    background: rgba(47, 184, 173, 0.08);
+  }
+  .boot-result.fail {
+    border-color: rgba(255, 120, 110, 0.35);
+    background: rgba(255, 110, 100, 0.07);
+  }
+  .boot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: #b9c9cb;
+  }
+  .boot-result.ok .boot-head strong {
+    color: #a9f4ee;
+  }
+  .boot-result.fail .boot-head strong {
+    color: #ffc4bd;
+  }
+  .boot-msg {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.85;
+    color: #d7e4f2;
+  }
+  .boot-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .check {
+    font-size: 9.5px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #a9bbcf;
+  }
+  .check.ok {
+    background: rgba(52, 211, 153, 0.14);
+    color: #9be7c4;
+  }
+  .check.fail {
+    background: rgba(255, 110, 100, 0.14);
+    color: #ffc4bd;
   }
   .sidebar {
     grid-area: side;
