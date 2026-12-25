@@ -10,6 +10,12 @@ Also re-read: `MASTER-PROMPT.md`, `AGENTS.md`, and the docs named below.
 
 Fetch/normalize public catalog and coordinate data with provenance; heightfield, places, interiors, object/vehicle/skin catalogs.
 
+**Owner directive (Amin, 2026-12-25, locked): do NOT invent or hand-author the
+map.** Download open-source gamemodes and public open sources and extract the
+San Andreas map data and coordinates from them. Record the source URL and
+license of every dataset in the provenance file. No Rockstar assets are
+distributed. See `docs/03-map-data-legal-extraction.md`.
+
 ## Locked context
 
 - **open.mp is the primary target** (newer, stronger; design/test for it first);

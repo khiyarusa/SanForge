@@ -2,6 +2,16 @@
 
 ## The rule
 
+**Owner directive (Amin, 2026-12-25, locked): the game map is NOT invented
+or hand-authored by the building agent (DeepSeek).** San Andreas map data and
+coordinates must be **downloaded and extracted from open-source gamemodes and
+public open sources**. The builder downloads those sources, extracts the
+factual data (coordinates, placements, catalogs), and records the source and
+license of every dataset. Inventing map geometry, coordinates, or placements
+from the model's own imagination is forbidden. The only original geometry
+allowed is the stylized *rendering* of that extracted data (terrain, blocks,
+roads drawn from real coordinates) — never invented locations.
+
 **No Rockstar assets are distributed.** No models (DFF), no textures (TXD), no
 audio, no extracted game files in the repo, the installer, or exports. What
 SanForge ships is *data about* the map — coordinates, placements, names — from

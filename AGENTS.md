@@ -15,8 +15,10 @@ document lives (`docs/`, stage files in `docs/stages/`, skills in
   CodeMirror 6 lazy-loaded.
 - One IR + Command Bus; every authoring method and the in-tool AI mutate only
   through commands. Undo/redo/history from commands.
-- No Rockstar assets in this repo, ever. Map coordinates/placements from public
-  sources; real mode reads the user's own GTA install.
+- No Rockstar assets in this repo, ever. **Never invent the map:** map data and
+  coordinates are downloaded and extracted from open-source gamemodes and
+  public open sources, source + license recorded per dataset (owner directive,
+  Amin, 2026-12-25); real mode reads the user's own GTA install.
 - Export = gamemode + includes + server config, standalone. Boot test on a real
   test server mandatory; compile alone is not done. SQLite default, MySQL option.
 - UI: canvas ≥90% of the window, narrow top/right bars, lively animated modern

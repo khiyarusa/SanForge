@@ -41,8 +41,12 @@ Progress ledger: `PROGRESS.md`.
    sentence builder, timeline, card, block, direct code) is a view over the same
    data model and mutates only through commands. The in-tool AI agent acts only
    through the same Command Bus. Undo/redo and history come from commands.
-4. No Rockstar assets are distributed. Map data (coordinates, placements) comes
-   from public sources; real-asset mode reads the user's own GTA installation.
+4. No Rockstar assets are distributed. **The map is never invented by you:**
+   San Andreas map data and coordinates are downloaded and extracted from
+   open-source gamemodes and public open sources, with the source and license
+   of every dataset recorded (owner directive, Amin, 2026-12-25). Real-asset
+   mode reads the user's own GTA installation. See
+   `docs/03-map-data-legal-extraction.md` and `docs/stages/stage-02.md`.
 5. Export is complete and standalone: gamemode + includes + server config.
    A boot test on a real test server is mandatory; compiling is not enough.
    Default database SQLite; MySQL is an option.
