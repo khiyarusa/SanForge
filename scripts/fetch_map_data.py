@@ -103,6 +103,14 @@ SOURCES = {
         "license_url": "https://github.com/ReinanHS/samp-rpg-gamemode/blob/master/LICENSE",
         "file": "gl_spawns.inc",
     },
+    "osam": {
+        "name": "OpenSanAndreasMap (OpenGameMaps) mapped San Andreas features",
+        "url": "https://raw.githubusercontent.com/OpenGameMaps/gtasagit/master/sanandreas.osm",
+        "repo": "https://github.com/OpenGameMaps/gtasagit",
+        "license": "CC-BY-SA-3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "file": "sanandreas.osm",
+    },
 }
 
 
@@ -707,6 +715,133 @@ def build_catalogs(hf_meta: dict) -> dict:
     return counts
 
 
+def build_placements() -> dict:
+    """Extract real mapped San Andreas features from OpenSanAndreasMap (CC-BY-SA 3.0).
+
+    OSM lat/lon in OSAM uses an equirectangular projection where 1 degree maps to
+    111,319.49079327357 world metres (verified against Mount Chiliad and city POIs).
+    Only factual coordinates/footprints mapped by the OSAM community are kept; no
+    Rockstar assets and no invented geometry.
+    """
+    import xml.etree.ElementTree as ET
+
+    scale = 111319.49079327357
+
+    def to_world(lon: float, lat: float) -> list[float]:
+        return [round(lon * scale, 2), round(lat * scale, 2)]
+
+    nodes: dict[str, tuple[float, float, dict[str, str]]] = {}
+    ways: list[tuple[dict[str, str], list[str]]] = []
+    for _, el in ET.iterparse(RAW / "sanandreas.osm", events=("end",)):
+        if el.tag == "node":
+            tags = {t.attrib["k"]: t.attrib["v"] for t in el.findall("tag")}
+            nodes[el.attrib["id"]] = (
+                float(el.attrib["lon"]),
+                float(el.attrib["lat"]),
+                tags,
+            )
+            el.clear()
+        elif el.tag == "way":
+            tags = {t.attrib["k"]: t.attrib["v"] for t in el.findall("tag")}
+            refs = [n.attrib["ref"] for n in el.findall("nd")]
+            ways.append((tags, refs))
+            el.clear()
+
+    buildings = []
+    landuse = []
+    building_ways = 0
+    for tags, refs in ways:
+        if len(refs) < 4 or any(r not in nodes for r in refs):
+            continue
+        ring = [to_world(nodes[r][0], nodes[r][1]) for r in refs]
+        if ring[0] == ring[-1]:
+            ring = ring[:-1]
+        if len(ring) < 3:
+            continue
+        # signed area / centroid (shoelace)
+        area2 = 0.0
+        cx = 0.0
+        cy = 0.0
+        for i in range(len(ring)):
+            x0, y0 = ring[i]
+            x1, y1 = ring[(i + 1) % len(ring)]
+            cross = x0 * y1 - x1 * y0
+            area2 += cross
+            cx += (x0 + x1) * cross
+            cy += (y0 + y1) * cross
+        if abs(area2) < 8.0:
+            continue
+        cx /= 3.0 * area2
+        cy /= 3.0 * area2
+        if "building" in tags:
+            building_ways += 1
+            item = {
+                "pts": ring,
+                "cx": round(cx, 2),
+                "cy": round(cy, 2),
+                "kind": tags.get("building", "yes"),
+            }
+            if "name" in tags:
+                item["name"] = tags["name"]
+            if "amenity" in tags:
+                item["kind"] = tags["amenity"]
+            buildings.append(item)
+            continue
+        kind = None
+        if tags.get("natural") == "beach" or tags.get("surface") == "sand":
+            kind = "sand"
+        elif tags.get("landuse") in ("forest",) or tags.get("natural") == "wood":
+            kind = "forest"
+        elif tags.get("landuse") in ("grass", "village_green", "recreation_ground", "meadow") or tags.get("natural") == "grassland":
+            kind = "grass"
+        elif tags.get("landuse") == "residential":
+            kind = "residential"
+        elif tags.get("landuse") == "industrial":
+            kind = "industrial"
+        elif tags.get("landuse") in ("farm", "farmland"):
+            kind = "farm"
+        if kind:
+            landuse.append({"kind": kind, "pts": ring})
+
+    trees = []
+    pois = []
+    cat_keys = ("amenity", "shop", "tourism", "historic", "man_made", "leisure", "craft")
+    for lon, lat, tags in nodes.values():
+        x, y = to_world(lon, lat)
+        if not (-3000 <= x <= 3000 and -3000 <= y <= 3000):
+            continue
+        if tags.get("natural") == "tree":
+            trees.append({"x": x, "y": y})
+            continue
+        cat = next((tags[k] for k in cat_keys if k in tags), None)
+        if cat is None and tags.get("natural") == "peak":
+            cat = "peak"
+        if cat is None or (cat == "parking"):
+            continue
+        item = {"x": x, "y": y, "category": cat}
+        if "name" in tags:
+            item["name"] = tags["name"]
+        pois.append(item)
+
+    out = {
+        "transform": "world x = osm_lon * 111319.49079327357, world y = osm_lat * 111319.49079327357 (OpenSanAndreasMap, CC-BY-SA-3.0)",
+        "buildings": buildings,
+        "trees": trees,
+        "landuse": landuse,
+        "pois": pois,
+    }
+    stats = {
+        "buildings": len(buildings),
+        "building_ways_seen": building_ways,
+        "trees": len(trees),
+        "landuse_polygons": len(landuse),
+        "pois": len(pois),
+    }
+    log(f"placements: {stats}")
+    (DATA / "map" / "placements.json").write_text(json.dumps(out, separators=(",", ":")))
+    return stats
+
+
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -725,6 +860,8 @@ def write_provenance(counts: dict, hf_meta: dict) -> None:
         ("data/map/landmask.bin", "vector_map", "Rasterized land/water mask (256x256, 255=land) from Outline polygons"),
         ("data/map/landmask.json", "vector_map", "Land mask metadata"),
         ("data/catalogs.sqlite", "vehicles", "Objects (Prineside + open.mp custom objects), vehicles, skins, interiors from open.mp/web, places from MIT gamemode spawns + heightfield peak"),
+        ("data/map/placements.json", "osam",
+         "Extracted real mapped building footprints (ways), natural=tree nodes and landuse/beach/forest polygons from OpenSanAndreasMap sanandreas.osm; OSM lat/lon -> world x=lon*111319.49079327357, y=lat*111319.49079327357; polygons kept as mapped, no invented geometry; derived file licensed CC-BY-SA-3.0"),
     ]
     datasets = []
     for rel, key, transform in files:
@@ -771,6 +908,7 @@ def main() -> None:
     hf_meta = build_heightfield()
     hf_meta["landmask_size"] = lm_meta["size"]
     counts = build_catalogs(hf_meta)
+    counts["map_placements"] = build_placements()
     write_provenance(counts, hf_meta)
     log("done")
 

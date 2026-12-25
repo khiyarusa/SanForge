@@ -1,8 +1,10 @@
-// Original stylized rendering geometry built from extracted public map data:
-// terrain heightfield, road polygons, instanced city blocks/trees, water,
-// clouds and landmark markers. No Rockstar meshes or textures are used.
+// Stylized rendering geometry built strictly from extracted public map data:
+// heightfield terrain, road polygons, real OSAM mapped building footprints/trees
+// and landuse tints, water, clouds and landmark markers. No Rockstar meshes or
+// textures are used and no map placements are invented.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { TerrainField } from './elevation';
 import type { VectorData } from '../api';
 
@@ -27,58 +29,146 @@ function mixColor(a: THREE.Color, b: THREE.Color, t: number): THREE.Color {
   return a.clone().lerp(b, clamp01(t));
 }
 
-function smooth01(edge0: number, edge1: number, v: number): number {
-  if (edge0 === edge1) return v >= edge1 ? 1 : 0;
-  return clamp01((v - edge0) / (edge1 - edge0));
+export interface MapLanduse {
+  kind: string;
+  pts: number[][];
 }
 
-function band(v: number, a: number, b: number, c: number, d: number): number {
-  return smooth01(a, b, v) * (1 - smooth01(c, d, v));
+export interface MapBuilding {
+  pts: number[][];
+  cx: number;
+  cy: number;
+  kind: string;
+  name?: string;
 }
 
-function terrainColor(field: TerrainField, x: number, y: number, h: number, land: boolean): THREE.Color {
+export interface MapPlacements {
+  transform: string;
+  buildings: MapBuilding[];
+  trees: { x: number; y: number }[];
+  landuse: MapLanduse[];
+  pois: { x: number; y: number; category: string; name?: string }[];
+}
+
+export interface LanduseMask {
+  size: number;
+  /** index into LANDUSE_PALETTE per cell, 0 = unmapped/neutral */
+  cells: Uint8Array;
+}
+
+/** Real OSAM landuse categories (CC-BY-SA-3.0) -> subtle terrain tints. */
+const LANDUSE_COLORS: Record<string, { color: string; rgb: [number, number, number]; tint: THREE.Color; weight: number }> = {
+  sand: { color: '#d8c58d', rgb: [216, 197, 141], tint: new THREE.Color('#c9b47c'), weight: 0.8 },
+  forest: { color: '#355f3e', rgb: [53, 95, 62], tint: new THREE.Color('#3c6a45'), weight: 0.6 },
+  grass: { color: '#587a4a', rgb: [88, 122, 74], tint: new THREE.Color('#5a7d4c'), weight: 0.45 },
+  residential: { color: '#8f9188', rgb: [143, 145, 136], tint: new THREE.Color('#8a8d84'), weight: 0.32 },
+  industrial: { color: '#7e8389', rgb: [126, 131, 137], tint: new THREE.Color('#777c83'), weight: 0.4 },
+  farm: { color: '#93985f', rgb: [147, 152, 95], tint: new THREE.Color('#8d925c'), weight: 0.45 },
+};
+const LANDUSE_ORDER = Object.keys(LANDUSE_COLORS);
+const LANDUSE_CODES = LANDUSE_ORDER.map((k) => LANDUSE_COLORS[k].rgb);
+
+/** Rasterize real mapped OSAM landuse polygons into a compact tint grid. */
+export function buildLanduseMask(placements: MapPlacements, size = 256): LanduseMask {
+  const cells = new Uint8Array(size * size);
+  if (!placements.landuse || placements.landuse.length === 0) return { size, cells };
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { size, cells };
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, size, size);
+  for (const area of placements.landuse) {
+    const def = LANDUSE_COLORS[area.kind];
+    if (!def || area.pts.length < 3) continue;
+    ctx.fillStyle = def.color;
+    ctx.beginPath();
+    area.pts.forEach((p, i) => {
+      const px = ((p[0] + WORLD_HALF) / (WORLD_HALF * 2)) * size;
+      const py = ((WORLD_HALF - p[1]) / (WORLD_HALF * 2)) * size;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fill();
+  }
+  const data = ctx.getImageData(0, 0, size, size).data;
+  for (let i = 0; i < size * size; i += 1) {
+    const r = data[i * 4];
+    const g = data[i * 4 + 1];
+    const b = data[i * 4 + 2];
+    if (r + g + b < 30) continue;
+    let best = 0;
+    let bestD = Infinity;
+    for (let k = 0; k < LANDUSE_CODES.length; k += 1) {
+      const [cr, cg, cb] = LANDUSE_CODES[k];
+      const d = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = k;
+      }
+    }
+    if (bestD < 6000) cells[i] = best + 1;
+  }
+  return { size, cells };
+}
+
+function landuseAt(mask: LanduseMask | undefined, x: number, y: number): string | null {
+  if (!mask) return null;
+  const ix = Math.floor(((x + WORLD_HALF) / (WORLD_HALF * 2)) * mask.size);
+  const iy = Math.floor(((WORLD_HALF - y) / (WORLD_HALF * 2)) * mask.size);
+  if (ix < 0 || iy < 0 || ix >= mask.size || iy >= mask.size) return null;
+  const code = mask.cells[iy * mask.size + ix];
+  if (code === 0) return null;
+  return LANDUSE_ORDER[code - 1] ?? null;
+}
+
+/** Neutral elevation-based land colour; real OSAM landuse areas tint where mapped. */
+function terrainColor(
+  field: TerrainField,
+  x: number,
+  y: number,
+  h: number,
+  land: boolean,
+  mask?: LanduseMask,
+): THREE.Color {
   if (!land) return new THREE.Color('#0d2233');
   const slopeDx = Math.abs(field.heightAt(x + 24, y) - field.heightAt(x - 24, y)) / 48;
   const slopeDy = Math.abs(field.heightAt(x, y + 24) - field.heightAt(x, y - 24)) / 48;
   const slope = Math.hypot(slopeDx, slopeDy);
 
-  const lowGrass = new THREE.Color('#4d7a44');
-  const midGrass = new THREE.Color('#6f8b4d');
-  const dry = new THREE.Color('#b09a66');
-  const rock = new THREE.Color('#8a7f6d');
-  const peak = new THREE.Color('#c8bfae');
-  const urbanWarm = new THREE.Color('#8e9382');
-  const urbanCool = new THREE.Color('#7d898b');
+  const low = new THREE.Color('#5c7751');
+  const mid = new THREE.Color('#7c8560');
+  const high = new THREE.Color('#9a917c');
+  const rock = new THREE.Color('#8a857b');
+  const peak = new THREE.Color('#cbc5b7');
 
-  const wobble = (Math.sin(x * 0.0031) + Math.cos(y * 0.0037)) * 0.5;
-  const desertW = smooth01(420, 1250, y + wobble * 420) * smooth01(-1350, -520, x + wobble * 260);
-  const losSantosW =
-    band(x, -120, 320, 2680, 3000) * band(y, -3000, -2700, -620, -320);
-  const sanFierroW =
-    band(x, -3000, -2800, -1340, -1040) * band(y, -1150, -780, 1000, 1420);
-
-  let base = mixColor(lowGrass, midGrass, clamp01(h / 140));
-  base = mixColor(base, dry, desertW * 0.86);
-  base = mixColor(base, urbanWarm, losSantosW * 0.82);
-  base = mixColor(base, urbanCool, sanFierroW * 0.78);
-
-  if (h > 170) base = mixColor(base, rock, (h - 170) / 150);
-  if (h > 320) base = mixColor(base, peak, (h - 320) / 170);
+  let base = mixColor(low, mid, clamp01(h / 160));
+  if (h > 210) base = mixColor(base, high, clamp01((h - 210) / 120));
+  if (h > 300) base = mixColor(base, rock, clamp01((h - 300) / 130));
+  if (h > 380) base = mixColor(base, peak, clamp01((h - 380) / 140));
   if (slope > 0.5) base = mixColor(base, rock, clamp01((slope - 0.5) / 0.8));
-  if (desertW < 0.2 && losSantosW < 0.2 && sanFierroW < 0.2 && slope < 0.35) {
-    base = mixColor(base, new THREE.Color('#3f6b3a'), 0.18);
-  }
 
+  const lu = landuseAt(mask, x, y);
+  if (lu) {
+    const def = LANDUSE_COLORS[lu];
+    if (def) base = mixColor(base, def.tint, def.weight);
+  }
   // Subtle deterministic variation so terrain reads as alive, not flat colour.
   const n = Math.sin(x * 0.011) * Math.cos(y * 0.013) + Math.sin((x + y) * 0.0047) * 0.5;
-  const lift = 1 + n * 0.055;
+  const lift = 1 + n * 0.045;
   base.r = clamp01(base.r * lift);
   base.g = clamp01(base.g * lift);
   base.b = clamp01(base.b * lift);
   return base;
 }
 
-export function buildTerrainGeometry(field: TerrainField, resolution: number): THREE.BufferGeometry {
+export function buildTerrainGeometry(
+  field: TerrainField,
+  resolution: number,
+  mask?: LanduseMask,
+): THREE.BufferGeometry {
   const verts = (resolution + 1) * (resolution + 1);
   const positions = new Float32Array(verts * 3);
   const colors = new Float32Array(verts * 3);
@@ -95,7 +185,7 @@ export function buildTerrainGeometry(field: TerrainField, resolution: number): T
       positions[vi * 3] = wx;
       positions[vi * 3 + 1] = h;
       positions[vi * 3 + 2] = -wy;
-      c.copy(terrainColor(field, wx, wy, land ? rawH : 0, land));
+      c.copy(terrainColor(field, wx, wy, land ? rawH : 0, land, mask));
       colors[vi * 3] = c.r;
       colors[vi * 3 + 1] = c.g;
       colors[vi * 3 + 2] = c.b;
@@ -232,205 +322,121 @@ export function buildRoadTexture(vector: VectorData, size: number): THREE.Canvas
   return tex;
 }
 
-function sampleRoadPoints(vector: VectorData): { x: number; y: number }[] {
-  const pts: { x: number; y: number }[] = [];
-  const step = 18;
-  for (const shape of vector.layers.road_core ?? []) {
-    for (const contour of shape) {
-      for (let i = 0; i < contour.length; i += 1) {
-        const a = contour[i];
-        const b = contour[(i + 1) % contour.length];
-        const dx = b[0] - a[0];
-        const dy = b[1] - a[1];
-        const len = Math.hypot(dx, dy);
-        const n = Math.max(1, Math.ceil(len / step));
-        for (let k = 0; k < n; k += 1) {
-          pts.push({ x: a[0] + (dx * k) / n, y: a[1] + (dy * k) / n });
-        }
-      }
-    }
+/** Stylized extruded prism of one real mapped building footprint (OSAM). */
+function buildingPrism(pts: number[][], base: number, top: number, hex: string): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const n = pts.length;
+  for (let i = 0; i < n; i += 1) {
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
+    pos.push(a[0], base, -a[1], b[0], base, -b[1], b[0], top, -b[1]);
+    pos.push(a[0], base, -a[1], b[0], top, -b[1], a[0], top, -a[1]);
   }
-  return pts;
+  const contour = pts.map((q) => new THREE.Vector2(q[0], q[1]));
+  const faces = THREE.ShapeUtils.triangulateShape(contour, []);
+  for (const face of faces) {
+    const a = pts[face[0]];
+    const b = pts[face[1]];
+    const c = pts[face[2]];
+    pos.push(a[0], top, -a[1], b[0], top, -b[1], c[0], top, -c[1]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  const col = new THREE.Color(hex);
+  const colors = new Float32Array((pos.length / 3) * 3);
+  for (let i = 0; i < colors.length; i += 3) {
+    colors[i] = col.r;
+    colors[i + 1] = col.g;
+    colors[i + 2] = col.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
 }
 
-class RoadIndex {
-  private buckets = new Map<string, { x: number; y: number }[]>();
-  private cell = 80;
-
-  constructor(pts: { x: number; y: number }[]) {
-    for (const p of pts) {
-      const key = `${Math.floor(p.x / this.cell)},${Math.floor(p.y / this.cell)}`;
-      const arr = this.buckets.get(key);
-      if (arr) arr.push(p);
-      else this.buckets.set(key, [p]);
-    }
-  }
-
-  near(cx: number, cy: number, radius: number): { minDist: number; count: number } {
-    let minDist = Infinity;
-    let count = 0;
-    const r2 = radius * radius;
-    const c = this.cell;
-    const x0 = Math.floor((cx - radius) / c);
-    const x1 = Math.floor((cx + radius) / c);
-    const y0 = Math.floor((cy - radius) / c);
-    const y1 = Math.floor((cy + radius) / c);
-    for (let gx = x0; gx <= x1; gx += 1) {
-      for (let gy = y0; gy <= y1; gy += 1) {
-        const arr = this.buckets.get(`${gx},${gy}`);
-        if (!arr) continue;
-        for (const p of arr) {
-          const dx = p.x - cx;
-          const dy = p.y - cy;
-          const d2 = dx * dx + dy * dy;
-          if (d2 < r2) {
-            count += 1;
-            if (d2 < minDist * minDist) minDist = Math.sqrt(d2);
-          }
-        }
-      }
-    }
-    return { minDist, count };
-  }
+/** Neutral colour by real OSM building/amenity kind (no random colours). */
+function buildingColor(kind: string): string {
+  if (kind === 'roof') return '#aab3bb';
+  if (kind === 'hangar') return '#a3b0ba';
+  if (kind === 'terrace') return '#c6c0b4';
+  if (kind === 'police' || kind === 'hospital' || kind === 'fire_station') return '#d2cec4';
+  if (kind === 'fast_food' || kind === 'restaurant' || kind === 'shop' || kind === 'convenience') return '#d7d0bf';
+  if (kind === 'industrial') return '#b3b5b2';
+  return '#cbc6ba';
 }
 
-function makeBuildingTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#d7dbe1';
-    ctx.fillRect(0, 0, 64, 64);
-    const rng = mulberry32(1337);
-    const cols = 4;
-    const rows = 6;
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        const lit = rng() > 0.72;
-        ctx.fillStyle = lit ? '#ffe4a3' : rng() > 0.5 ? '#3d4a5d' : '#526078';
-        ctx.fillRect(c * 16 + 4, r * 10 + 4, 8, 5);
-      }
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
-    ctx.fillRect(0, 0, 64, 3);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 2;
-  return tex;
-}
-
-export interface CityBuildings {
-  mesh: THREE.InstancedMesh;
+export interface PlacedBuildings {
+  mesh: THREE.Mesh | null;
   count: number;
-  centers: { x: number; y: number; height: number }[];
 }
 
-export function buildCity(field: TerrainField, vector: VectorData, maxBuildings: number): CityBuildings {
-  const roadIndex = new RoadIndex(sampleRoadPoints(vector));
-  const rng = mulberry32(20261225);
-  const step = 56;
-  const candidates: { x: number; y: number; density: number; height: number }[] = [];
-  for (let y = -2950; y <= 2950; y += step) {
-    for (let x = -2950; x <= 2950; x += step) {
-      const jx = x + (rng() - 0.5) * 18;
-      const jy = y + (rng() - 0.5) * 18;
-      if (!field.landAt(jx, jy)) continue;
-      const ground = field.groundAt(jx, jy);
-      if (ground < 1 || ground > 180) continue;
-      const near = roadIndex.near(jx, jy, 92);
-      if (near.count < 4 || near.minDist < 18 || near.minDist > 84) continue;
-      const density = near.count;
-      if (density < 4) continue;
-      candidates.push({ x: jx, y: jy, density, height: ground });
-    }
-  }
-  candidates.sort((a, b) => b.density - a.density);
-  const chosen = candidates.slice(0, maxBuildings);
-  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const mat = new THREE.MeshLambertMaterial({ map: makeBuildingTexture(), color: 0xffffff });
-  const mesh = new THREE.InstancedMesh(boxGeo, mat, chosen.length);
-  mesh.frustumCulled = false;
-  const dummy = new THREE.Object3D();
-  const palette = ['#d9dde2', '#e3d7c2', '#d3c3ab', '#c9d3dd', '#eadfd0', '#c7c1b6', '#dfcab8'];
-  const color = new THREE.Color();
-  const centers: { x: number; y: number; height: number }[] = [];
-  chosen.forEach((cand, i) => {
-    const r = mulberry32(Math.floor(cand.x * 31 + cand.y * 17) >>> 0);
-    const w = 11 + r() * 12;
-    const d = 11 + r() * 12;
-    const h = 8 + r() * (cand.density > 24 ? 44 : 24);
-    dummy.position.set(cand.x, cand.height + h / 2 - 0.3, -cand.y);
-    dummy.scale.set(w, h, d);
-    dummy.rotation.set(0, (Math.floor(r() * 4) * Math.PI) / 2 + (r() - 0.5) * 0.12, 0);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
-    color.set(palette[Math.floor(r() * palette.length)]);
-    mesh.setColorAt(i, color);
-    if (i % 3 === 0) centers.push({ x: cand.x, y: cand.y, height: h });
-  });
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  return { mesh, count: chosen.length, centers };
-}
-
-export function buildTrees(
+/** Real building footprints from OSAM, extruded with a stylized uniform height.
+ * Position/shape/rotation all come from the mapped footprint; height has no
+ * dataset field so a single constant stylized height is used (never random). */
+export function buildPlacedBuildings(
   field: TerrainField,
-  vector: VectorData,
-  maxTrees: number,
-): { trunks: THREE.InstancedMesh; crowns: THREE.InstancedMesh; count: number } {
-  const roadIndex = new RoadIndex(sampleRoadPoints(vector));
-  const rng = mulberry32(424242);
-  const step = 52;
-  const spots: { x: number; y: number; h: number }[] = [];
-  for (let y = -2940; y <= 2940; y += step) {
-    for (let x = -2940; x <= 2940; x += step) {
-      const jx = x + (rng() - 0.5) * 36;
-      const jy = y + (rng() - 0.5) * 36;
-      if (!field.landAt(jx, jy)) continue;
-      const h = field.groundAt(jx, jy);
-      if (h < 2 || h > 230) continue;
-      const desert = jx > -650 && jy > 650;
-      if (desert && rng() > 0.16) continue;
-      const near = roadIndex.near(jx, jy, 44);
-      if (near.minDist < 26) continue;
-      if (rng() > 0.42) continue;
-      spots.push({ x: jx, y: jy, h });
-    }
+  placements: MapPlacements,
+  maxBuildings: number,
+): PlacedBuildings {
+  const chosen = placements.buildings.slice(0, maxBuildings);
+  const height = 5;
+  let merged: THREE.BufferGeometry[] = [];
+  for (const b of chosen) {
+    if (!b.pts || b.pts.length < 3) continue;
+    const ground = field.groundAt(b.cx, b.cy);
+    const base = Math.max(0.3, ground - 0.35);
+    merged.push(buildingPrism(b.pts, base, Math.max(0.4, ground) + height, buildingColor(b.kind)));
   }
-  // deterministic shuffle-ish pick across the whole island
-  spots.sort((a, b) => Math.sin(a.x * 0.07 + a.y * 0.11) - Math.sin(b.x * 0.07 + b.y * 0.11));
-  const chosen = spots.slice(0, maxTrees);
-  const trunkGeo = new THREE.CylinderGeometry(0.55, 0.85, 5, 5);
-  trunkGeo.translate(0, 2.5, 0);
-  const crownGeo = new THREE.ConeGeometry(5.2, 13, 7);
-  crownGeo.translate(0, 10, 0);
+  if (merged.length === 0) return { mesh: null, count: 0 };
+  let geometry: THREE.BufferGeometry;
+  if (merged.length === 1) geometry = merged[0];
+  else {
+    geometry = mergeGeometries(merged, false) ?? merged[0];
+  }
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.frustumCulled = false;
+  merged = [];
+  return { mesh, count: chosen.length };
+}
+
+export interface PlacedTrees {
+  trunks: THREE.InstancedMesh;
+  crowns: THREE.InstancedMesh;
+  count: number;
+}
+
+/** Real mapped tree nodes from OSAM; fixed stylized shape, no random size/colour. */
+export function buildPlacedTrees(
+  field: TerrainField,
+  placements: MapPlacements,
+  maxTrees: number,
+): PlacedTrees {
+  const chosen = placements.trees.slice(0, maxTrees);
+  const trunkGeo = new THREE.CylinderGeometry(0.28, 0.4, 3.2, 6);
+  trunkGeo.translate(0, 1.6, 0);
+  const crownGeo = new THREE.ConeGeometry(2.3, 5.0, 7);
+  crownGeo.translate(0, 5.4, 0);
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5a4630 });
-  const crownMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, chosen.length);
-  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, chosen.length);
+  const crownMat = new THREE.MeshLambertMaterial({ color: 0x356b3f });
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, Math.max(1, chosen.length));
+  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, Math.max(1, chosen.length));
+  trunks.count = chosen.length;
+  crowns.count = chosen.length;
   trunks.frustumCulled = false;
   crowns.frustumCulled = false;
   const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  const greens = ['#2f6b3a', '#3d7a42', '#4b8548', '#356c44', '#587f3f'];
   chosen.forEach((s, i) => {
-    const r = mulberry32(Math.floor(s.x * 13 + s.y * 29) >>> 0);
-    const scale = 0.65 + r() * 0.85;
-    dummy.position.set(s.x, s.h - 0.2, -s.y);
-    dummy.scale.setScalar(scale);
-    dummy.rotation.set(0, r() * Math.PI * 2, 0);
+    const h = field.groundAt(s.x, s.y);
+    dummy.position.set(s.x, Math.max(0.3, h) - 0.15, -s.y);
+    dummy.scale.setScalar(1);
+    dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
     crowns.setMatrixAt(i, dummy.matrix);
-    color.set(greens[Math.floor(r() * greens.length)]);
-    crowns.setColorAt(i, color);
   });
   trunks.instanceMatrix.needsUpdate = true;
   crowns.instanceMatrix.needsUpdate = true;
-  if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
   return { trunks, crowns, count: chosen.length };
 }
 

@@ -6,17 +6,20 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Place, VectorData } from '../api';
 import { TerrainField } from './elevation';
 import {
-  buildCity,
+  buildLanduseMask,
+  buildPlacedBuildings,
+  buildPlacedTrees,
   buildRoadOverlayGeometry,
   buildRoadTexture,
   buildTerrainGeometry,
-  buildTrees,
   createClouds,
   createMarker,
   createWater,
   fillCompoundShapes,
   markerPulse,
   type CloudField,
+  type LanduseMask,
+  type MapPlacements,
   type MarkerObject,
   type WaterMesh,
 } from './geometry';
@@ -32,6 +35,7 @@ export interface SceneOptions {
   minimap: HTMLCanvasElement;
   field: TerrainField;
   vector: VectorData;
+  placements: MapPlacements;
   landmaskBytes: Uint8Array;
   markers: Place[];
   quality?: QualityTier;
@@ -149,6 +153,7 @@ export class SanAndreasScene {
   private dragState: DragState | null = null;
   private downInfo: { x: number; y: number; moved: boolean } | null = null;
   private raycaster = new THREE.Raycaster();
+  private landuseMask: LanduseMask;
 
   constructor(opts: SceneOptions) {
     this.opts = opts;
@@ -199,6 +204,7 @@ export class SanAndreasScene {
       polygonOffsetUnits: -2,
       alphaTest: 0.02,
     });
+    this.landuseMask = buildLanduseMask(opts.placements);
     this.terrainLod = this.buildTerrain();
     this.scene.add(this.terrainLod);
 
@@ -279,7 +285,10 @@ export class SanAndreasScene {
       [lowRes, qcfg.terrainLodDistance],
     ] as const) {
       const group = new THREE.Group();
-      const terrainMesh = new THREE.Mesh(buildTerrainGeometry(this.opts.field, res), terrainMat);
+      const terrainMesh = new THREE.Mesh(
+        buildTerrainGeometry(this.opts.field, res, this.landuseMask),
+        terrainMat,
+      );
       const roadMesh = new THREE.Mesh(buildRoadOverlayGeometry(this.opts.field, res), this.roadMaterial);
       roadMesh.renderOrder = 2;
       roadMesh.frustumCulled = false;
@@ -294,12 +303,12 @@ export class SanAndreasScene {
 
   private buildNature(): void {
     const qcfg = QUALITY_CONFIGS[this.quality];
-    const city = buildCity(this.opts.field, this.opts.vector, qcfg.buildings);
-    this.scene.add(city.mesh);
-    const trees = buildTrees(this.opts.field, this.opts.vector, qcfg.trees);
+    const buildings = buildPlacedBuildings(this.opts.field, this.opts.placements, qcfg.buildings);
+    if (buildings.mesh) this.scene.add(buildings.mesh);
+    const trees = buildPlacedTrees(this.opts.field, this.opts.placements, qcfg.trees);
     this.scene.add(trees.trunks);
     this.scene.add(trees.crowns);
-    this.buildingCount = city.count;
+    this.buildingCount = buildings.count;
     this.treeCount = trees.count;
   }
 

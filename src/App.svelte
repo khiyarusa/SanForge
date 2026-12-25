@@ -179,6 +179,7 @@
           <strong>SanForge</strong>
           <p>کارگاه ساخت سرور سن آندریاس؛ نقشه، سیستم‌ها و خروجی open.mp و SA-MP کلاسیک.</p>
           <span>سازنده: امین</span>
+          <span dir="ltr">Map data: OpenSanAndreasMap (CC BY-SA 3.0)</span>
         </div>
       {/if}
     </div>

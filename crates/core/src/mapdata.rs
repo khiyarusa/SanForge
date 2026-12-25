@@ -12,6 +12,7 @@ static HEIGHTFIELD_BYTES: &[u8] = include_bytes!("../../../data/map/heightfield.
 static HEIGHTFIELD_META: &str = include_str!("../../../data/map/heightfield.json");
 static LANDMASK_BYTES: &[u8] = include_bytes!("../../../data/map/landmask.bin");
 static VECTOR_JSON: &str = include_str!("../../../data/map/vector.json");
+static PLACEMENTS_JSON: &str = include_str!("../../../data/map/placements.json");
 static PROVENANCE_JSON: &str = include_str!("../../../data/provenance.json");
 static CATALOG_SQLITE: &[u8] = include_bytes!("../../../data/catalogs.sqlite");
 
@@ -22,6 +23,12 @@ pub const LANDMASK_SIZE: usize = 256;
 
 pub fn vector_json() -> &'static str {
     VECTOR_JSON
+}
+
+/// Real mapped San Andreas building footprints, trees and landuse polygons
+/// extracted from OpenSanAndreasMap (CC-BY-SA-3.0) — see data/provenance.json.
+pub fn placements_json() -> &'static str {
+    PLACEMENTS_JSON
 }
 
 pub fn heightfield_bytes() -> &'static [u8] {
@@ -495,7 +502,13 @@ mod tests {
     fn vector_and_provenance_are_present() {
         assert!(VECTOR_JSON.contains("road_core"));
         assert!(VECTOR_JSON.contains("land"));
+        assert!(PLACEMENTS_JSON.contains("\"buildings\""));
+        assert!(PLACEMENTS_JSON.contains("\"trees\""));
+        let parsed: serde_json::Value = serde_json::from_str(PLACEMENTS_JSON).unwrap();
+        assert_eq!(parsed["buildings"].as_array().unwrap().len(), 263);
+        assert_eq!(parsed["trees"].as_array().unwrap().len(), 14);
         assert!(PROVENANCE_JSON.contains("Toliak"));
+        assert!(PROVENANCE_JSON.contains("OpenSanAndreasMap"));
         assert_eq!(HEIGHTFIELD_BYTES.len(), HF_SIZE * HF_SIZE * 2);
         assert_eq!(LANDMASK_BYTES.len(), LANDMASK_SIZE * LANDMASK_SIZE);
         assert!(is_land(1500.0, -1700.0), "Los Santos is land");

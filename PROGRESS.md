@@ -5,10 +5,12 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 09 — **HARD STOP / VISUAL GATE reached**.
-- Visual gate: final screenshots of the stage 00–09 slice are committed in
-  `screenshots/final/` and are **awaiting Amin's visual approval**.
-  Deep work (stage 10+) is **blocked** until that approval — the builder stopped.
+- Current stage: 09 — **HARD STOP / VISUAL GATE reached** (map-fix revision).
+- Visual gate: screenshots refreshed with the real-data-only map in
+  `screenshots/final/` and `screenshots/map-fix/`; **awaiting Amin's visual
+  approval**. Deep work (stage 10+) is **blocked** until that approval — the
+  builder stopped.
+- **منتظر تأیید بصری امین — مپ واقعی**
 
 ## Stage log
 
@@ -62,3 +64,81 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 - CI (pushed commits `2106083` + this ledger commit): all jobs green, including
   `boot` job that downloads the pinned toolchain and runs both boot tests.
 - **Awaiting Amin's visual approval of `screenshots/final/` before any stage 10+ work.**
+
+## Map fix after Amin rejected the stage-09 slice visuals (2026-12-25)
+
+Amin rejected the stage-09 screenshots: the map visuals were agent-modeled
+(random city buildings and trees on the real roads) instead of the real
+San Andreas map data.
+
+### What was removed
+
+- `buildCity`, `buildTrees`, `makeBuildingTexture`, `RoadIndex` and
+  `sampleRoadPoints` deleted from `src/lib/map/geometry.ts`. No building, tree,
+  size, rotation or colour is placed with RNG or invented formulas anymore.
+- Removed the invented desert / Los Santos / San Fierro terrain colour regions;
+  terrain is now a neutral elevation/slope palette.
+- No Rockstar models/textures/audio are shipped. (Cloud sprites still use a
+  seed for atmosphere only; they are not map objects.)
+
+### Real data now shown
+
+- **Buildings:** 263 real building footprints (OSM ways, including Burger Shot,
+  Cluckin' Bell, police stations, 24-7, hangars, etc.) rendered as stylized
+  extruded prisms of the exact mapped footprint. The dataset has no height
+  field, so one uniform 5 m stylized extrusion height is used (not random).
+- **Trees:** 14 real mapped `natural=tree` nodes with fixed stylized shape.
+- **Landuse:** 156 real mapped polygons (beach/sand, forest, grass,
+  residential, industrial, farm) tint the neutral terrain subtly.
+- **POIs:** 37 real mapped POI nodes stored in the dataset (not rendered as
+  invented geometry).
+- Roads/land/water/heightfield unchanged from the existing real datasets
+  (Toliak Apache-2.0, MapAndreas SAmin.hmap).
+- New dataset `data/map/placements.json` (103 KB) built by
+  `scripts/fetch_map_data.py`; source OpenGameMaps/gtasagit `sanandreas.osm`
+  (OpenSanAndreasMap), license **CC-BY-SA-3.0**, transform
+  `x = lon*111319.49079327357, y = lat*111319.49079327357`; provenance +
+  sha256 recorded in `data/provenance.json`; attribution shown in the creator
+  corner and `docs/07-tools-versions-licenses.md`.
+- Served by Rust core (`mapdata::placements_json`, `/api/map/placements`) and
+  rendered via `buildPlacedBuildings` / `buildPlacedTrees` / `buildLanduseMask`.
+
+### Sources checked and why this one was chosen
+
+| Source | License status | Decision |
+|---|---|---|
+| **OpenGameMaps/gtasagit `sanandreas.osm`** (OpenSanAndreasMap) | **CC-BY-SA-3.0** (explicit `LEGAL`) | **Chosen** — real mapped SA buildings/trees/landuse/POIs, clean license; sparse but factual |
+| VIRUXE/sa-geom `vanilla.sagw.zst` (38,996 placements) | Code Unlicense, but README explicitly says the baked data is derived from GTA:SA/Rockstar and **not covered by the Unlicense** | Rejected for commit (license unclear for derived data) |
+| Jeefrect/GTA-SA-IPLs-Decompiled | No license (decompiled game IPL files) | Rejected |
+| imshooter/3DAndreas / Pottus/ColAndreas world databases | MIT code, but database is generated from user game files, not licensed data in repo | Rejected |
+| ant4ricksh/san-andreas-roblox-map (MIT) | MIT, but inspected file is the **GTA V** map (Paleto, Vinewood, Maze Bank, Fort Zancudo) mislabeled San Andreas | Rejected |
+| Zenodo "GTA: San Andreas Los Santos full map 3D" (CC-BY-4.0) | 208 MB GLB rip of Rockstar mesh from Objaverse/Sketchfab | Rejected (Rockstar asset) |
+| ikkentim/SanMap, jamiemansfield/SanMap, OpenGameMaps forks | Tools/POIs only; forks identical (263 buildings) | No placement data |
+| Papawyconv, gtamaptk, sanmap-studio, waversomapstudio, Haumea-Studio, openSA, SanAndreasUnity, SLMP | Tools/engines only; no licensed placement dataset committed | No data |
+
+### Blocker recorded (honest)
+
+No public source with a clear license was found that publishes the complete
+vanilla GTA:SA IPL object placement table (model id + x/y/z + rotation) for
+redistribution. Rather than re-introducing invented buildings, the built-in
+map shows only the real mapped OSAM data it legally has; cities therefore look
+sparse compared with the full game map. A future real-asset mode can read the
+user's own GTA installation locally. This is a real blocker, documented here
+as requested; fake modeling was not brought back.
+
+### Evidence
+
+- Tests: 9 frontend tests (incl. new `placements.test.ts` checking 263
+  buildings/14 trees/range), 19 Rust tests (incl. embedded placements JSON
+  parsed in `mapdata` test); `npm run check` 0 errors; clippy -D warnings clean;
+  cargo fmt clean; bundle budget OK (908.7 KiB / JS 687.6 KiB).
+- Screenshots refreshed: `screenshots/map-fix/01..05` + `report.json` +
+  `perf.json`; `screenshots/final/01..10` + refreshed `qa-report.json`
+  (all checks pass: canvas ≥90%, Persian horizontal labels, creator corner
+  with CC-BY-SA attribution, 3 placed items, no page errors).
+- Boot tests in-app (re-run in this fix): open.mp v1.6.7.3218 ok (compile ok,
+  boot ok), SA-MP classic 0.3.7-R2-2-1 ok (compile ok, boot ok) — see
+  `screenshots/final/qa-report.json`.
+- Perf snapshot (high quality): 263 buildings, 14 trees, 19 draw calls,
+  72,488 tris, ~20.6 fps SwiftShader.
+- **منتظر تأیید بصری امین — مپ واقعی**; stage 10+ still not started.

@@ -168,6 +168,11 @@ fn main() {
             let _ = request.respond(resp);
             continue;
         }
+        if method == Method::Get && url == "/api/map/placements" {
+            let resp = Response::from_string(mapdata::placements_json()).with_header(json_header());
+            let _ = request.respond(resp);
+            continue;
+        }
         if method == Method::Get && url == "/api/map/heightfield.bin" {
             let header = Header::from_bytes("Content-Type", "application/octet-stream").unwrap();
             let resp = Response::from_data(mapdata::heightfield_bytes()).with_header(header);

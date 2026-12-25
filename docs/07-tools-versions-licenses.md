@@ -58,6 +58,7 @@ Runtime Error 19 = missing plugin/function.
 | Prineside object catalog (dev.prineside.com) | GTA SA / SA-MP object IDs, names, bounding sizes | public factual catalog; scraped 2026-12-25; no images/models stored |
 | MapAndreas heightmap (`SAmin.hmap`, philip1337/samp-plugin-mapandreas) | terrain heightfield for ground snap + relief | public community height dataset; factual heights; resampled to 512×512 cm grid |
 | ReinanHS/samp-rpg-gamemode `include/gl_spawns.inc` | city spawn/landmark coordinates | MIT; spawn credits krisk, Popz, Woet |
+| OpenGameMaps/gtasagit `sanandreas.osm` (OpenSanAndreasMap) | real mapped building footprints (263), trees (14), landuse/beach/forest polygons (156), POI nodes (37) in `data/map/placements.json` | CC-BY-SA-3.0; attribution shown in creator corner; derived data file same license; no game files |
 | Sample gamemodes | placement/coordinate facts | only license-compatible sources; provenance per dataset (see `data/provenance.json`) |
 
 Formats the user-install reader must understand: IPL, IDE, DFF, TXD, COL, IMG.

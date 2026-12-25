@@ -1,0 +1,45 @@
+{
+  "purpose": "Visual fix after Amin rejected agent-modeled city/trees on the stage-09 slice",
+  "mapData": {
+    "terrainAndRoads": "Toliak/San-Andreas-vector-map (Apache-2.0) + MapAndreas SAmin.hmap (public height dataset)",
+    "placements": {
+      "source": "OpenGameMaps/gtasagit sanandreas.osm (OpenSanAndreasMap)",
+      "license": "CC-BY-SA-3.0",
+      "buildings": 263,
+      "trees": 14,
+      "landuse_polygons": 156,
+      "poi_nodes": 37,
+      "file": "data/map/placements.json",
+      "provenance": "data/provenance.json"
+    },
+    "rendering": "Real footprint polygons extruded with one uniform stylized height (5 m); real tree nodes with fixed stylized shape; neutral elevation terrain colours with subtle tint from real mapped OSAM landuse polygons",
+    "removed": [
+      "RNG (mulberry32) city building placement in buildCity",
+      "RNG tree placement in buildTrees",
+      "Canvas-drawn invented window texture",
+      "Invented desert / Los Santos / San Fierro terrain colour regions"
+    ]
+  },
+  "blocker": "No public cleanly-licensed full vanilla GTA:SA IPL placement dataset was found. Rejected candidates and reasons are recorded in PROGRESS.md. The map therefore shows only real OSAM-mapped buildings/trees (sparse compared with the full game map), not invented fill.",
+  "screenshots": [
+    "01-whole-island.png",
+    "02-los-santos.png",
+    "03-san-fierro.png",
+    "04-las-venturas.png",
+    "05-mount-chiliad.png"
+  ],
+  "perf": {
+    "quality": "high",
+    "buildings": 263,
+    "trees": 14,
+    "drawCalls": 19,
+    "triangles": 72488,
+    "fps": 20.6
+  },
+  "finalGate": {
+    "qaReport": "screenshots/final/qa-report.json",
+    "allChecksPass": true,
+    "openmpBootOk": true,
+    "classicBootOk": true
+  }
+}

@@ -25,6 +25,22 @@ export interface VectorData {
   layers: Record<string, number[][][][]>;
 }
 
+export interface MapBuilding {
+  pts: number[][];
+  cx: number;
+  cy: number;
+  kind: string;
+  name?: string;
+}
+
+export interface MapPlacements {
+  transform: string;
+  buildings: MapBuilding[];
+  trees: { x: number; y: number }[];
+  landuse: { kind: string; pts: number[][] }[];
+  pois: { x: number; y: number; category: string; name?: string }[];
+}
+
 export interface SearchHit {
   kind: string;
   id: string;
@@ -87,6 +103,10 @@ export async function fetchVector(): Promise<VectorData> {
 
 export async function fetchPlaces(): Promise<Place[]> {
   return getJson<Place[]>('/api/catalog/places');
+}
+
+export async function fetchPlacements(): Promise<MapPlacements> {
+  return getJson<MapPlacements>('/api/map/placements');
 }
 
 export async function fetchBinary(url: string): Promise<Uint8Array> {

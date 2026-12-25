@@ -1,19 +1,19 @@
 {
   "placedTypes": [
     "object",
-    "object",
-    "vehicle"
+    "vehicle",
+    "object"
   ],
   "boot": {
     "openmp": {
       "ok": true,
       "message": "سرور open.mp بالا اومد و گیم‌مود لود شد.",
-      "log": "Loading component LegacyConfig.so\n\tSuccessfully loaded component LegacyConfig (1.6.7.3218) with UID 24ef6216838f9ffc\nLoading component GangZones.so\n\tSuccessfully loaded component GangZones (1.6.7.3218) with UID b3351d11ee8d8056\nLoading component Dialogs.so\n\tSuccessfully loaded component Dialogs (1.6.7.3218) with UID 44a111350d611dde\nLoading component Databases.so\n\tSuccessfully loaded component Databases (1.6.7.3218) with UID 80092e7eb5821a96\nLoading component CustomModels.so\n\tSuccessfully loaded component CustomModels (1.6.7.3218) with UID 15e3cb1e7c77ffff\nLoading component Console.so\n\tSuccessfully loaded component Console (1.6.7.3218) with UID bfa24e49d0c95ee4\nLoading component Classes.so\n\tSuccessfully loaded component Classes (1.6.7.3218) with UID 8cfb3183976da208\nLoading component Checkpoints.so\n\tSuccessfully loaded component Checkpoints (1.6.7.3218) with UID 44a937350d611dde\nLoading component Actors.so\n\tSuccessfully loaded component Actors (1.6.7.3218) with UID c81ca021eae2ad5c\nLoaded 22 component(s) from /tmp/sf-run-omp-a8cb9031-05f8-4705-856c-e8b992d123c2/components\n[2026-12-25T20:10:11+0000] [Info] [SanForge] gamemode initialized\n[2026-12-25T20:10:11+0000] [Info] [SanForge] gamemode starting\n[2026-12-25T20:10:11+0000] [Info] Legacy Network started on port 18080"
+      "log": "Successfully loaded component RakNetLegacyNetwork (1.6.7.3218) with UID ea9799fd79cf8442\nLoading component LegacyConfig.so\n\tSuccessfully loaded component LegacyConfig (1.6.7.3218) with UID 24ef6216838f9ffc\nLoading component GangZones.so\n\tSuccessfully loaded component GangZones (1.6.7.3218) with UID b3351d11ee8d8056\nLoading component Dialogs.so\n\tSuccessfully loaded component Dialogs (1.6.7.3218) with UID 44a111350d611dde\nLoading component Databases.so\n\tSuccessfully loaded component Databases (1.6.7.3218) with UID 80092e7eb5821a96\nLoading component CustomModels.so\n\tSuccessfully loaded component CustomModels (1.6.7.3218) with UID 15e3cb1e7c77ffff\nLoading component Console.so\n\tSuccessfully loaded component Console (1.6.7.3218) with UID bfa24e49d0c95ee4\nLoading component Classes.so\n\tSuccessfully loaded component Classes (1.6.7.3218) with UID 8cfb3183976da208\nLoading component Checkpoints.so\n\tSuccessfully loaded component Checkpoints (1.6.7.3218) with UID 44a937350d611dde\nLoading component Actors.so\n\tSuccessfully loaded component Actors (1.6.7.3218) with UID c81ca021eae2ad5c\nLoaded 22 component(s) from /tmp/sf-run-omp-4e05680b-a6f4-4153-8f38-335088e54a88/components\n[2026-12-25T21:27:10+0000] [Info] [SanForge] gamemode initialized\n[2026-12-25T21:27:10+0000] [Info] [SanForge] gamemode starting"
     },
     "classic": {
       "ok": true,
       "message": "سرور SA-MP کلاسیک بالا اومد و گیم‌مود لود شد.",
-      "log": "----------\nLoaded log file: \"server_log.txt\".\n----------\nSA-MP Dedicated Server\n----------------------\nv0.3.7-R2, (C)2005-2015 SA-MP Team\n[20:10:23] filterscripts = \"\"  (string)\n[20:10:23] plugins = \"\"  (string)\n[20:10:23]\n[20:10:23] Server Plugins\n[20:10:23] --------------\n[20:10:23]  Loaded 0 plugins.\n[20:10:24]\n[20:10:24] Filterscripts\n[20:10:24] ---------------\n[20:10:24]   Loaded 0 filterscripts.\n[20:10:24] [SanForge] gamemode initialized\n[20:10:24] [SanForge] gamemode starting\n[20:10:24] Number of vehicle models: 1"
+      "log": "----------\nLoaded log file: \"server_log.txt\".\n----------\nSA-MP Dedicated Server\n----------------------\nv0.3.7-R2, (C)2005-2015 SA-MP Team\n[21:27:19] filterscripts = \"\"  (string)\n[21:27:19] plugins = \"\"  (string)\n[21:27:19]\n[21:27:19] Server Plugins\n[21:27:19] --------------\n[21:27:19]  Loaded 0 plugins.\n[21:27:19]\n[21:27:19] Filterscripts\n[21:27:19] ---------------\n[21:27:19]   Loaded 0 filterscripts.\n[21:27:19] [SanForge] gamemode initialized\n[21:27:19] [SanForge] gamemode starting\n[21:27:19] Number of vehicle models: 1"
     }
   },
   "metrics": {

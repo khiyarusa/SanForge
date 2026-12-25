@@ -7,7 +7,14 @@
     "vehicles": 212,
     "skins": 311,
     "interiors": 128,
-    "places": 110
+    "places": 110,
+    "map_placements": {
+      "buildings": 263,
+      "building_ways_seen": 263,
+      "trees": 14,
+      "landuse_polygons": 156,
+      "pois": 37
+    }
   },
   "heightfield": {
     "size": 512,
@@ -88,6 +95,17 @@
       "fetched": "2026-12-25",
       "transformation": "Objects (Prineside + open.mp custom objects), vehicles, skins, interiors from open.mp/web, places from MIT gamemode spawns + heightfield peak",
       "sha256": "6dfa307d87268fab58fbb6bfe1377b7be93a8f92fc623314008242a8bd1397fe"
+    },
+    {
+      "dataset": "data/map/placements.json",
+      "source": "OpenSanAndreasMap (OpenGameMaps) mapped San Andreas features",
+      "source_url": "https://raw.githubusercontent.com/OpenGameMaps/gtasagit/master/sanandreas.osm",
+      "source_repo": "https://github.com/OpenGameMaps/gtasagit",
+      "license": "CC-BY-SA-3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "fetched": "2026-12-25",
+      "transformation": "Extracted real mapped building footprints (ways), natural=tree nodes and landuse/beach/forest polygons from OpenSanAndreasMap sanandreas.osm; OSM lat/lon -> world x=lon*111319.49079327357, y=lat*111319.49079327357; polygons kept as mapped, no invented geometry; derived file licensed CC-BY-SA-3.0",
+      "sha256": "485033ce5ba7301fff9f681938c981709b72821883fc51152324cec3acb27c4d"
     },
     {
       "dataset": "spawns",

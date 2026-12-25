@@ -3,6 +3,7 @@
   import {
     fetchBinary,
     fetchPlaces,
+    fetchPlacements,
     fetchVector,
     postTransaction,
     searchCatalog,
@@ -417,7 +418,11 @@
     try {
       progress = 18;
       loadingText = 'گرفتن نقشه و فهرست مکان‌ها…';
-      const [places, vector] = await Promise.all([fetchPlaces(), fetchVector()]);
+      const [places, vector, placements] = await Promise.all([
+        fetchPlaces(),
+        fetchVector(),
+        fetchPlacements(),
+      ]);
       if (destroyed) return;
       progress = 48;
       loadingText = 'خوندن ارتفاع زمین…';
@@ -440,6 +445,7 @@
         minimap,
         field,
         vector,
+        placements,
         landmaskBytes: maskBytes,
         markers: marks,
         onStats: (s) => {
