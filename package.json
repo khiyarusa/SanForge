@@ -10,7 +10,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "budget": "node scripts/bundle-budget.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "perf": "node scripts/perf-smoke.mjs"
   },
   "dependencies": {
     "svelte": "5.63.0",

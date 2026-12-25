@@ -316,50 +316,104 @@ def simplify(points, eps):
 
 
 def build_vector() -> None:
-    s = (RAW / "map.svg").read_text()
+    import xml.etree.ElementTree as ET
+
+    root = ET.fromstring((RAW / "map.svg").read_text())
+    ns = "{http://www.w3.org/2000/svg}"
     out = {"transform": "world_x = svg_x - 3000, world_y = 3000 - svg_y", "layers": {}}
-    stack = []
     counts = {}
-    for m in re.finditer(r"<(/?)(g|path)([^>]*)>", s):
-        closing, tag, attrs = m.groups()
-        if tag == "g":
-            if closing:
-                stack.pop()
-            else:
-                gid = re.search(r'id="([^"]*)"', attrs)
-                stack.append(gid.group(1) if gid else "?")
-            continue
-        dm = re.search(r'\bd="([^"]+)"', attrs)
-        if not dm:
-            continue
-        groups = list(stack)
-        if "Outline" in groups:
-            layer = "land"
-        elif "Offroad_1_" in groups:
-            layer = "offroad"
-        elif "Layer_2" in groups and "_x30__2_" in groups:
-            layer = "road_casing"
-        elif "Layer_2" in groups and "_x31__2_" in groups:
-            layer = "road_core"
-        elif "Layer_3_1_" in groups and "_x30__3_" in groups:
-            layer = "detail_casing"
-        elif "Layer_3_1_" in groups and "_x31__3_" in groups:
-            layer = "detail_core"
-        else:
-            layer = "other"
-        polys = []
-        for pts in parse_path(dm.group(1)):
-            wpts = [[round(px - 3000.0, 1), round(3000.0 - py, 1)] for px, py in pts]
-            wpts = simplify(wpts, 1.5)
+
+    def classify(stack, fill):
+        groups = "/".join(stack)
+        if "Outline" in stack:
+            return "land"
+        if "Offroad_1_" in stack:
+            return "offroad"
+        if fill == "#808285":
+            return "road_detail"
+        if fill == "#231F20":
+            return "road_core"
+        if fill == "#BCBEC0":
+            return "road_casing"
+        if groups:
+            return "other"
+        return "other"
+
+    def add_shape(layer, contours):
+        shape = []
+        for pts in contours:
+            wpts = [[round(px - 3000.0, 2), round(3000.0 - py, 2)] for px, py in pts]
+            wpts = simplify(wpts, 0.8)
             if len(wpts) >= 3:
-                polys.append(wpts)
-        out["layers"].setdefault(layer, []).append(polys)
-        counts.setdefault(layer, [0, 0])
-        counts[layer][0] += len(polys)
-        counts[layer][1] += sum(len(p) for p in polys)
+                shape.append(wpts)
+        if shape:
+            out["layers"].setdefault(layer, []).append(shape)
+            counts.setdefault(layer, [0, 0])
+            counts[layer][0] += 1
+            counts[layer][1] += sum(len(c) for c in shape)
+
+    def walk(el, stack):
+        tag = el.tag.replace(ns, "")
+        if tag in ("svg", "g"):
+            st = stack + ([el.attrib["id"]] if tag == "g" and "id" in el.attrib else [])
+            for child in el:
+                walk(child, st)
+            return
+        fill = el.attrib.get("fill", "")
+        layer = classify(stack, fill)
+        if tag == "path":
+            subs = parse_path(el.attrib.get("d", ""))
+            add_shape(layer, subs)
+        elif tag == "polygon":
+            nums = [float(v) for v in re.findall(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?", el.attrib.get("points", ""))]
+            pts = list(zip(nums[0::2], nums[1::2]))
+            if len(pts) >= 3:
+                add_shape(layer, [pts + [pts[0]]])
+        elif tag == "rect":
+            x = float(el.attrib.get("x", 0))
+            y = float(el.attrib.get("y", 0))
+            w = float(el.attrib.get("width", 0))
+            h = float(el.attrib.get("height", 0))
+            if w > 0 and h > 0:
+                add_shape(layer, [[(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]])
+
+    walk(root, [])
     DATA.joinpath("map").mkdir(parents=True, exist_ok=True)
     (DATA / "map" / "vector.json").write_text(json.dumps(out, separators=(",", ":")))
     log(f"vector layers: {counts}")
+
+
+# ---------- land mask ----------
+
+LANDMASK_SIZE = 256
+
+
+def build_landmask() -> dict:
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    vec = json.loads((DATA / "map" / "vector.json").read_text())
+    n = LANDMASK_SIZE - 1
+    mask = np.zeros((LANDMASK_SIZE, LANDMASK_SIZE), dtype=np.uint8)
+    filled = 0
+    for shape in vec["layers"].get("land", []):
+        shape_mask = np.zeros((LANDMASK_SIZE, LANDMASK_SIZE), dtype=np.uint8)
+        for contour in shape:
+            im = Image.new("L", (LANDMASK_SIZE, LANDMASK_SIZE), 0)
+            draw = ImageDraw.Draw(im)
+            pts = [((x + 3000.0) / 6000.0 * n, (y + 3000.0) / 6000.0 * n) for x, y in contour]
+            if len(pts) >= 3:
+                draw.polygon(pts, fill=255)
+                shape_mask ^= (np.array(im) > 127).astype(np.uint8)
+                filled += 1
+        mask |= shape_mask
+    raw = (mask * 255).astype(np.uint8).tobytes()
+    (DATA / "map" / "landmask.bin").write_bytes(raw)
+    meta = {"size": LANDMASK_SIZE, "encoding": "u8_255_land", "polygons": filled}
+    (DATA / "map" / "landmask.json").write_text(json.dumps(meta, indent=2) + "\n")
+    land_pct = float(mask.mean() * 100.0)
+    log(f"landmask: {LANDMASK_SIZE}x{LANDMASK_SIZE}, polygons {filled}, land {land_pct:.1f}%")
+    return meta
 
 
 # ---------- heightfield ----------
@@ -546,13 +600,22 @@ def build_catalogs(hf_meta: dict) -> dict:
     skins = parse_skins((RAW / "skins.ts").read_text())
     interiors = parse_interiors((RAW / "interiors.ts").read_text())
     places = parse_places((RAW / "gl_spawns.inc").read_text())
-    # City bookmarks from real extracted spawn points + highest terrain point (Mount Chiliad).
-    city_points = {
-        "Los Santos": {"x": 1751.1097, "y": -2106.4529, "z": 13.5469},
-        "Las Venturas": {"x": 1435.8024, "y": 2662.3647, "z": 11.3926},
-        "San Fierro": {"x": -2723.4639, "y": -314.8138, "z": 7.1839},
+    # City bookmarks use real extracted spawn points from the MIT gamemode data
+    # (central locations per city), plus the highest terrain point (Mount Chiliad).
+    def pick(city: str, needle: str):
+        for pl in places:
+            if pl["city"] == city and needle.lower() in pl["name"].lower():
+                return pl
+        return None
+
+    city_picks = {
+        "Los Santos": pick("Los Santos", "BANK") or pick("Los Santos", "Conference Center"),
+        "San Fierro": pick("San Fierro", "train station") or pick("San Fierro", "hotel"),
+        "Las Venturas": pick("Las Venturas", "Central parking lot") or pick("Las Venturas", "Royal Casino"),
     }
-    for city, p in city_points.items():
+    for city, p in city_picks.items():
+        if p is None:
+            continue
         places.append({
             "id": f"city-{city.lower().replace(' ', '-')}", "name": city, "category": "city",
             "city": city, "x": p["x"], "y": p["y"], "z": p["z"], "rot": 0.0,
@@ -627,10 +690,12 @@ def sha256(path: Path) -> str:
 def write_provenance(counts: dict, hf_meta: dict) -> None:
     files = [
         ("data/map/vector.json", "vector_map",
-         "Parsed SVG path geometry; SVG pixels -> world coords x=svgx-3000, y=3000-svgy; Douglas-Peucker 1.5 units; layers land/offroad/road_casing/road_core/detail_*"),
+         "Parsed SVG compound paths/polygons/rects preserving contours; SVG pixels -> world coords x=svgx-3000, y=3000-svgy; Douglas-Peucker 0.8 units; layers land/offroad/road_casing/road_core/road_detail"),
         ("data/map/heightfield.bin", "heightmap",
          "Resampled MapAndreas SAmin 3m height grid (uint16 cm) to 512x512 over [-3000,3000]^2"),
         ("data/map/heightfield.json", "heightmap", "Heightfield metadata and max-height point"),
+        ("data/map/landmask.bin", "vector_map", "Rasterized land/water mask (256x256, 255=land) from Outline polygons"),
+        ("data/map/landmask.json", "vector_map", "Land mask metadata"),
         ("data/catalogs.sqlite", "vehicles", "Objects (Prineside + open.mp custom objects), vehicles, skins, interiors from open.mp/web, places from MIT gamemode spawns + heightfield peak"),
     ]
     datasets = []
@@ -674,7 +739,9 @@ def main() -> None:
     ensure_raw()
     DATA.mkdir(parents=True, exist_ok=True)
     build_vector()
+    lm_meta = build_landmask()
     hf_meta = build_heightfield()
+    hf_meta["landmask_size"] = lm_meta["size"]
     counts = build_catalogs(hf_meta)
     write_provenance(counts, hf_meta)
     log("done")

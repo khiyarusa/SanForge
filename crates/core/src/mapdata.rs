@@ -9,6 +9,8 @@ use std::sync::OnceLock;
 
 /// 512x512 uint16 little-endian heights in centimetres over [-3000, 3000].
 static HEIGHTFIELD_BYTES: &[u8] = include_bytes!("../../../data/map/heightfield.bin");
+static HEIGHTFIELD_META: &str = include_str!("../../../data/map/heightfield.json");
+static LANDMASK_BYTES: &[u8] = include_bytes!("../../../data/map/landmask.bin");
 static VECTOR_JSON: &str = include_str!("../../../data/map/vector.json");
 static PROVENANCE_JSON: &str = include_str!("../../../data/provenance.json");
 static CATALOG_SQLITE: &[u8] = include_bytes!("../../../data/catalogs.sqlite");
@@ -16,6 +18,7 @@ static CATALOG_SQLITE: &[u8] = include_bytes!("../../../data/catalogs.sqlite");
 pub const HF_SIZE: usize = 512;
 pub const HF_MIN: f32 = -3000.0;
 pub const HF_MAX: f32 = 3000.0;
+pub const LANDMASK_SIZE: usize = 256;
 
 pub fn vector_json() -> &'static str {
     VECTOR_JSON
@@ -23,6 +26,30 @@ pub fn vector_json() -> &'static str {
 
 pub fn heightfield_bytes() -> &'static [u8] {
     HEIGHTFIELD_BYTES
+}
+
+pub fn heightfield_meta_json() -> &'static str {
+    HEIGHTFIELD_META
+}
+
+pub fn landmask_bytes() -> &'static [u8] {
+    LANDMASK_BYTES
+}
+
+/// True when the point lies on land according to the extracted coastline mask.
+pub fn is_land(x: f32, y: f32) -> bool {
+    if !x.is_finite()
+        || !y.is_finite()
+        || !(HF_MIN..=HF_MAX).contains(&x)
+        || !(HF_MIN..=HF_MAX).contains(&y)
+    {
+        return false;
+    }
+    let ix = (((x - HF_MIN) / (HF_MAX - HF_MIN)) * (LANDMASK_SIZE - 1) as f32).round() as usize;
+    let iy = (((y - HF_MIN) / (HF_MAX - HF_MIN)) * (LANDMASK_SIZE - 1) as f32).round() as usize;
+    let ix = ix.min(LANDMASK_SIZE - 1);
+    let iy = iy.min(LANDMASK_SIZE - 1);
+    LANDMASK_BYTES[iy * LANDMASK_SIZE + ix] > 127
 }
 
 pub fn provenance_json() -> &'static str {
@@ -396,5 +423,13 @@ mod tests {
         assert!(VECTOR_JSON.contains("land"));
         assert!(PROVENANCE_JSON.contains("Toliak"));
         assert_eq!(HEIGHTFIELD_BYTES.len(), HF_SIZE * HF_SIZE * 2);
+        assert_eq!(LANDMASK_BYTES.len(), LANDMASK_SIZE * LANDMASK_SIZE);
+        assert!(is_land(1500.0, -1700.0), "Los Santos is land");
+        assert!(is_land(-2436.4, -1614.5), "Mount Chiliad is land");
+        assert!(!is_land(-500.0, -2950.0), "southern ocean is water");
+        assert!(
+            !is_land(-2950.0, 2950.0),
+            "north-west ocean corner is water"
+        );
     }
 }

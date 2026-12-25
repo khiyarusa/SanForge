@@ -19,7 +19,8 @@
     "max_height_at": [
       -2436.4,
       -1614.5
-    ]
+    ],
+    "landmask_size": 256
   },
   "datasets": [
     {
@@ -30,8 +31,8 @@
       "license": "Apache-2.0",
       "license_url": "https://github.com/Toliak/San-Andreas-vector-map/blob/master/LICENSE",
       "fetched": "2026-12-25",
-      "transformation": "Parsed SVG path geometry; SVG pixels -> world coords x=svgx-3000, y=3000-svgy; Douglas-Peucker 1.5 units; layers land/offroad/road_casing/road_core/detail_*",
-      "sha256": "aff992aa708df01f59b912429ab2e620d21317d645d0c51e58eb166003871e64"
+      "transformation": "Parsed SVG compound paths/polygons/rects preserving contours; SVG pixels -> world coords x=svgx-3000, y=3000-svgy; Douglas-Peucker 0.8 units; layers land/offroad/road_casing/road_core/road_detail",
+      "sha256": "42e290dc5726934267d8d763b9a914969fbe0695e165f22c3f65b9878febb7df"
     },
     {
       "dataset": "data/map/heightfield.bin",
@@ -56,6 +57,28 @@
       "sha256": "e5f941a11f74df15d9b398eba874f3abb8170ce60ea723cbeacdef1b503a8bff"
     },
     {
+      "dataset": "data/map/landmask.bin",
+      "source": "San Andreas vector map (Toliak)",
+      "source_url": "https://raw.githubusercontent.com/Toliak/San-Andreas-vector-map/master/map.svg",
+      "source_repo": "https://github.com/Toliak/San-Andreas-vector-map",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/Toliak/San-Andreas-vector-map/blob/master/LICENSE",
+      "fetched": "2026-12-25",
+      "transformation": "Rasterized land/water mask (256x256, 255=land) from Outline polygons",
+      "sha256": "10d6008b7c2a3593733b72fa582369583cb1e12d9287de94bb3a651e6cc13219"
+    },
+    {
+      "dataset": "data/map/landmask.json",
+      "source": "San Andreas vector map (Toliak)",
+      "source_url": "https://raw.githubusercontent.com/Toliak/San-Andreas-vector-map/master/map.svg",
+      "source_repo": "https://github.com/Toliak/San-Andreas-vector-map",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/Toliak/San-Andreas-vector-map/blob/master/LICENSE",
+      "fetched": "2026-12-25",
+      "transformation": "Land mask metadata",
+      "sha256": "e4f0762ce745a28802634e3940feb02f46bbf9352812974b5dd71645953b7553"
+    },
+    {
       "dataset": "data/catalogs.sqlite",
       "source": "open.mp vehicle list",
       "source_url": "https://raw.githubusercontent.com/openmultiplayer/web/master/frontend/src/data/vehicles.ts",
@@ -64,7 +87,7 @@
       "license_url": "https://github.com/openmultiplayer/web",
       "fetched": "2026-12-25",
       "transformation": "Objects (Prineside + open.mp custom objects), vehicles, skins, interiors from open.mp/web, places from MIT gamemode spawns + heightfield peak",
-      "sha256": "c3bb7a95469711ca34b938746fb7cd6c5899817e95afdd8f8b682a6fb5d85ee0"
+      "sha256": "13d4ec8071d7ec034bca424c474c02de0242c3f448d1aa07f9c46b63fd619e2c"
     },
     {
       "dataset": "spawns",

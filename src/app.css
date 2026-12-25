@@ -28,7 +28,43 @@ body,
 }
 
 button:focus-visible,
-[tabindex]:focus-visible {
+[tabindex]:focus-visible,
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid rgba(79, 209, 197, 0.9);
   outline-offset: 2px;
+}
+
+/* Map labels are created imperatively by the Three.js scene. */
+.map-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 999px;
+  background: rgba(7, 13, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f2f8ff;
+  font-size: 11.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 180ms ease;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  direction: rtl;
+}
+.map-label-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #62e6dc;
+  box-shadow: 0 0 8px rgba(98, 230, 220, 0.85);
+}
+.map-label-text {
+  font-family: 'Vazirmatn', system-ui, sans-serif;
 }

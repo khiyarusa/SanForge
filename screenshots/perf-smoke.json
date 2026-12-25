@@ -1,0 +1,11 @@
+{
+  "ready": true,
+  "fps": 23.6,
+  "p95Ms": 50,
+  "quality": "medium",
+  "drawCalls": 28,
+  "triangles": 132980,
+  "buildings": 3000,
+  "trees": 1672,
+  "pageErrors": []
+}

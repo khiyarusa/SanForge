@@ -172,6 +172,18 @@ fn main() {
             let _ = request.respond(resp);
             continue;
         }
+        if method == Method::Get && url == "/api/map/landmask.bin" {
+            let header = Header::from_bytes("Content-Type", "application/octet-stream").unwrap();
+            let resp = Response::from_data(mapdata::landmask_bytes()).with_header(header);
+            let _ = request.respond(resp);
+            continue;
+        }
+        if method == Method::Get && url == "/api/map/meta" {
+            let meta: serde_json::Value = serde_json::from_str(mapdata::heightfield_meta_json())
+                .unwrap_or(serde_json::json!({}));
+            respond_json(request, 200, meta.to_string());
+            continue;
+        }
         if method == Method::Get && url == "/api/provenance" {
             respond_json(request, 200, mapdata::provenance_json().to_string());
             continue;
