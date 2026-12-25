@@ -2,37 +2,47 @@
 
 Rule: on the day a stage first uses a tool, the builder re-checks the latest
 release from the official source, pins the exact version here and in the export
-manifest, and records the license. Versions below are the researched baseline.
+manifest, and records the license. Versions below were re-checked on
+**2026-12-25** via the GitHub releases API (open.mp, pawn-lang, sampctl, …).
 
 ## Server / Pawn toolchain
 
-| Tool | Baseline | Use | Source | License note |
+| Tool | Pinned | Use | Source | License (checked 2026-12-25) |
 |---|---|---|---|---|
-| open.mp server | v1.6.7.3218 (re-check + pin) | **primary target server**, boot tests | open.mp / GitHub openmultiplayer | check repo license at pin time |
-| SA-MP classic server | 0.3.7 line (pin exact) | compatibility target, boot tests | sa-mp.com archive | proprietary freeware; user downloads, we don't redistribute binaries without checking terms |
-| pawncc (Pawn compiler) | 3.10.11 | compile .pwn → .amx | GitHub pawn-lang/compiler | Apache-2.0 (verify at pin) |
-| sampctl | 1.17.0 | package/dependency management | GitHub Southclaws/sampctl | MIT (verify) |
-| omp-stdlib | pin with server | open.mp standard library includes | GitHub openmultiplayer | check at pin |
-| Streamer plugin | v2.9.6 | dynamic objects for large maps | GitHub samp-incognito/samp-streamer-plugin | check at pin |
-| sscanf | v2.13.8 | command parameter parsing | GitHub Y-Less/sscanf | check at pin |
-| YSI | pin release | optional library features | GitHub pawn-lang/YSI-Includes | MPL-2.0 (verify) |
-| MySQL plugin | R41-4 | optional MySQL database (classic) | GitHub pBlueG/SA-MP-MySQL | check at pin |
-| crashdetect | pin release | crash diagnostics in test profile | GitHub Y-Less/samp-plugin-crashdetect | check at pin |
+| open.mp server | **v1.6.7.3218** (latest release 2026-10-14) | **primary target server**, boot tests | https://github.com/openmultiplayer/open.mp | MPL-2.0 |
+| SA-MP classic server | 0.3.7-R2 (archive; exact build verified at stage 08) | compatibility target, boot tests | sa-mp.com archive | proprietary freeware; not committed to this repo |
+| pawncc (Pawn compiler) | **3.10.10** (latest release; docs baseline said 3.10.11 — no such release exists, pin corrected) | compile .pwn → .amx | https://github.com/pawn-lang/compiler | zlib/libpng-style (repo LICENSE "Other"; no code copied) |
+| sampctl | **1.17.0** | package/dependency management | https://github.com/Southclaws/sampctl | GPL-3.0 (docs baseline said MIT — corrected; CLI used as a tool only, not linked) |
+| omp-stdlib / open.mp includes | shipped inside pinned open.mp server tarball `qawno/include` | open.mp standard library includes | https://github.com/openmultiplayer/open.mp | MPL-2.0 |
+| Streamer plugin | **v2.9.6** | dynamic objects for large maps | https://github.com/samp-incognito/samp-streamer-plugin | Apache-2.0 |
+| sscanf | **v2.13.8** | command parameter parsing | https://github.com/Y-Less/sscanf | Other (permissive; verify LICENSE before bundling in stage 07) |
+| YSI | **v5.10.0006** | optional library features | https://github.com/pawn-lang/YSI-Includes | MPL-2.0 (no license file at repo root; verify before bundling) |
+| MySQL plugin | **R41-4** | optional MySQL database (classic) | https://github.com/pBlueG/SA-MP-MySQL | BSD-3-Clause |
+| crashdetect | **v4.22** | crash diagnostics in test profile | https://github.com/Y-Less/samp-plugin-crashdetect | BSD-2-Clause |
+| SA-MP classic includes | `samp-stdlib` from https://github.com/Southclaws/samp-stdlib (tag `0.3.DL-R1`; check LICENSE at stage 07) | classic `a_samp.inc` etc. | GitHub | verify at stage 07 |
 
 Server facts: Linux server 32-bit, port 7777/UDP default, `server_log.txt`,
 Runtime Error 19 = missing plugin/function.
 
-## App stack
+## App stack (pinned 2026-12-25 in package.json / Cargo.toml)
 
-| Tool | Baseline | Use | License |
+| Tool | Pinned | Use | License |
 |---|---|---|---|
-| Tauri | 2.x (pin) | desktop shell | MIT/Apache-2.0 |
-| Rust | stable (pin toolchain) | heavy core | MIT/Apache-2.0 |
-| Svelte | 5.x (pin) | UI | MIT |
-| TypeScript | pin | UI language | Apache-2.0 |
-| Three.js | pin | WebGL2 3D | MIT |
-| CodeMirror | 6.x, lazy-loaded | code editor | MIT |
-| SQLite | bundled via Rust crate (pin) | local store | public domain |
+| Tauri | 2.2.5 | desktop shell | MIT/Apache-2.0 |
+| Rust | 1.101.0 (stable toolchain, 2026-12-22) | heavy core | MIT/Apache-2.0 |
+| Svelte | 5.63.0 | UI | MIT |
+| Vite | 8.4.6 | frontend build | MIT |
+| TypeScript | 5.9.3 | UI language | Apache-2.0 |
+| Three.js | 0.188.0 | WebGL2 3D | MIT |
+| CodeMirror | 6.x, lazy-loaded (added in stage 26) | code editor | MIT |
+| SQLite | `rusqlite` 0.32.1 (bundled SQLite) | local store | public domain / MIT |
+| serde / serde_json | 1.0.217 / 1.0.134 | serialization | MIT/Apache-2.0 |
+| uuid | 1.11.0 | stable node IDs | MIT/Apache-2.0 |
+| tiny_http (dev server only) | 0.12.0 | headless HTTP bridge for screenshots/tests | MIT/Apache-2.0 |
+| proptest (dev) | 1.5.0 | property tests | MIT/Apache-2.0 |
+| vitest (dev) | 5.1.2 | frontend tests | MIT |
+| playwright-core (dev, screenshots only) | 1.66.1 | headless Chromium screenshots | Apache-2.0 |
+| Vazirmatn font | v33.003 (specimen `public/fonts/Vazirmatn-*.woff2`) | Persian UI typography | SIL OFL-1.1 (https://github.com/rastikerdar/vazirmatn) |
 
 ## Map/catalog references (data, not assets)
 
@@ -43,7 +53,7 @@ Runtime Error 19 = missing plugin/function.
 | rwfury | RenderWare format reference (user-install reader) | reference only unless license allows code reuse with attribution |
 | rw-parser | RenderWare format reference | same |
 | open.mp docs/wiki | limits, natives, interiors | facts; cite in code comments where used |
-| Sample gamemodes | placement/coordinate facts | only license-compatible sources; provenance per dataset |
+| Sample gamemodes | placement/coordinate facts | only license-compatible sources; provenance per dataset (see `data/provenance.json`) |
 
 Formats the user-install reader must understand: IPL, IDE, DFF, TXD, COL, IMG.
 IPL rotation is quaternion; Pawn wants Euler degrees — conversion is ours,

@@ -1,5 +1,6 @@
 name: CI
 on: [push, pull_request]
+
 jobs:
   docs:
     runs-on: ubuntu-latest
@@ -10,5 +11,37 @@ jobs:
           test -f MASTER-PROMPT.md && test -f AGENTS.md && test -f PROGRESS.md
           ls docs/stages/stage-*.md | wc -l | grep -qx 60
           grep -q "open.mp is the primary" MASTER-PROMPT.md
-      # Builder expands CI in stage 00: Rust tests, frontend check,
-      # codegen golden + boot tests, bundle-size budget.
+          test -f docs/07-tools-versions-licenses.md
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust format check
+        run: cargo fmt --all -- --check
+      - name: Rust clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rust tests
+        run: cargo test --workspace --all-targets
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Frontend type check
+        run: npm run check
+      - name: Frontend unit tests
+        run: npm test
+      - name: Frontend build
+        run: npm run build
+      - name: Bundle size budget
+        run: npm run budget
