@@ -10,6 +10,7 @@ pub mod codegen;
 pub mod command;
 pub mod ir;
 pub mod mapdata;
+pub mod realmap;
 pub mod store;
 
 pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};
