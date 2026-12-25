@@ -1,0 +1,49 @@
+# AGENTS.md — SanForge repository rules
+
+You are the building agent. Moz supervises and writes documentation; you write
+the product code. Read `MASTER-PROMPT.md` first — it says exactly where every
+document lives (`docs/`, stage files in `docs/stages/`, skills in
+`.opencode/skills/`).
+
+## Locked decisions
+
+- **open.mp primary, SA-MP classic compatibility.** New features target open.mp
+  first (newer, stronger); the same project must also run on classic SA-MP via
+  the compatibility layer or a clear user warning. Never break the classic
+  export silently. Output runs on SAMP, both servers, open.mp first.
+- Tauri 2 + Rust core, Svelte 5 + TypeScript, Three.js WebGL2, local SQLite,
+  CodeMirror 6 lazy-loaded.
+- One IR + Command Bus; every authoring method and the in-tool AI mutate only
+  through commands. Undo/redo/history from commands.
+- No Rockstar assets in this repo, ever. Map coordinates/placements from public
+  sources; real mode reads the user's own GTA install.
+- Export = gamemode + includes + server config, standalone. Boot test on a real
+  test server mandatory; compile alone is not done. SQLite default, MySQL option.
+- UI: canvas ≥90% of the window, narrow top/right bars, lively animated modern
+  menus, human Persian copy, no vertical letter-under-letter text (screenshot
+  test), creator corner for Amin, weak-PC friendly, real graphics not mockups.
+
+## Stage protocol
+
+1. Earliest incomplete stage first (`docs/12-stage-plan.md`, `PROGRESS.md`).
+2. Load the skills named in the stage file from `.opencode/skills/`.
+3. Small steps, brief thinking, never wait for approval inside a stage.
+4. Stage done = pushed commit + green CI + `PROGRESS.md` evidence
+   (+ screenshots for visual stages). Never claim done without evidence.
+5. Red CI: read the failure log and fix first, same run, before anything else.
+6. Stuck >20 minutes on one bug: skip it, note it in `PROGRESS.md`, continue.
+
+## Hard stop after the first slice
+
+Stages 00–09 are the vertical slice (live 3D San Andreas map, place objects and
+vehicles, Pawn export, boot test). After stage 09: commit screenshots to
+`screenshots/`, record boot evidence, and STOP. No stage 10+ deep work until
+Amin visually approves the screenshots.
+
+## Never
+
+- No subagents.
+- No secrets/API keys in the repo. User AI keys live in the OS keyring only.
+- No Rockstar models/textures/audio distributed.
+- No AI-sounding Persian UI copy; write like a human.
+- No heavy dependency without checking the performance budget doc.

@@ -1,0 +1,14 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docs and stage files present
+        run: |
+          test -f MASTER-PROMPT.md && test -f AGENTS.md && test -f PROGRESS.md
+          ls docs/stages/stage-*.md | wc -l | grep -qx 60
+          grep -q "open.mp is the primary" MASTER-PROMPT.md
+      # Builder expands CI in stage 00: Rust tests, frontend check,
+      # codegen golden + boot tests, bundle-size budget.
