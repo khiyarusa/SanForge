@@ -14,7 +14,8 @@
     "perf": "node scripts/perf-smoke.mjs",
     "screenshots-placement": "node scripts/screenshots-placement.mjs",
     "screenshots-ui": "node scripts/screenshots-ui.mjs",
-    "screenshots-export": "node scripts/screenshots-export.mjs"
+    "screenshots-export": "node scripts/screenshots-export.mjs",
+    "screenshots-final": "node scripts/screenshots-final.mjs"
   },
   "dependencies": {
     "svelte": "5.63.0",
