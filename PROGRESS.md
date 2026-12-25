@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 02 (Map data pipeline)
+- Current stage: 04 (Placement editing on the map)
 - Visual gate: screenshots of the stage 00–09 slice are NOT yet approved by Amin.
   Deep work (stage 10+) is blocked until that approval.
 
@@ -16,7 +16,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 00 | Repo, CI and toolchain pins | done | `03ce1c5` | green (run 51775680184) | Rust workspace (`crates/core`, `crates/server`), Tauri 2 skeleton (`src-tauri`), Svelte 5 + TS + Vite shell with narrow top/right bars and creator corner; tests 2 Rust + 2 frontend; dist 244.8 KiB / JS 41.2 KiB within budget; docs/07 pinned + licenses re-checked 2026-12-25 (open.mp v1.6.7.3218, pawncc 3.10.10, …); app shell screenshot verified locally |
 | 01 | IR core and Command Bus | done | `751c179` | green (run 51777560860) | Typed IR nodes (Object/Vehicle/Spawn) with UUIDs, canonical JSON (sorted keys, normalized floats), typed Command enum with requires/ensure/apply→inverse, atomic transactions, undo/redo/history, SQLite save/load + autosave recovery; proptest: apply→inverse identity, transaction atomicity, canonical round-trip; 9 Rust tests + HTTP bridge smoke (422 out-of-range, undo restores) |
 | 02 | Map data pipeline (public sources) | done | `f595e82` | green (run 51786611917) | `scripts/fetch_map_data.py` downloads/normalizes public data; `data/provenance.json` records URL/license/date/transform/sha256 per dataset; vector map from Toliak/San-Andreas-vector-map (Apache-2.0) parsed to world coords (land 4 polys, roads 533+508 polys, offroad 22); terrain heightfield from MapAndreas SAmin.hmap resampled 512×512 cm (max 521.67 m at Mount Chiliad [-2436.4,-1614.5]); catalogs SQLite: 11,335 objects (Prineside 11,329 + 6 extra open.mp docs custom; baseline ~15,702 discrepancy noted — all entries unique in 0..19999), 212 vehicles (400–611), 311 skins (0–311 except nonexistent 74), 128 interiors, 110 places; Rust `height_at` bilinear lookup + catalog search tested (6 mapdata tests + 7 prior); HTTP smoke height/search/counts |
-| 03–09 | Vertical slice (see docs/12-stage-plan.md) | pending | — | — | — |
+| 03 | Stylized San Andreas 3D map | done | `5ed4894` | green (run 51800638377) | Three.js WebGL2 stylized island from extracted data: terrain heightfield relief (512² source, 256/128 LOD), water shader, compound-path road texture overlay, 3,589 instanced city buildings, 1,672 instanced trees, clouds, city/landmark markers; camera orbit/pan/zoom/fly + WASD + double-click + minimap teleport + 5 bookmarks; weak-PC tiers low/medium/high with auto-detect, culling, instancing, capped pixelRatio, adaptive downgrade; Persian RTL HUD, canvas ~91%; screenshot set 1 committed (`screenshots/stage-03/01..05`); perf smoke (medium default: 28 draw calls, 133k tris, ~24-29 fps SwiftShader) + 10 Rust + 6 frontend tests |
+| 04–09 | Vertical slice (see docs/12-stage-plan.md) | pending | — | — | — |
 | 10–59 | Deep build (blocked by visual gate) | pending | — | — | — |
 
 ## Notes
