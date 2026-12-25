@@ -1,0 +1,62 @@
+{
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "canvasShare": 0.9184,
+  "stageShare": 0.9184,
+  "topbarHeight": 40,
+  "sidebarWidth": 56,
+  "fonts": "loaded",
+  "labels": [
+    {
+      "text": "صحنه",
+      "w": 24,
+      "h": 13,
+      "writingMode": "horizontal-tb"
+    },
+    {
+      "text": "سیستم‌ها",
+      "w": 39,
+      "h": 13,
+      "writingMode": "horizontal-tb"
+    },
+    {
+      "text": "ساخت",
+      "w": 27,
+      "h": 13,
+      "writingMode": "horizontal-tb"
+    },
+    {
+      "text": "خروجی و تست",
+      "w": 37,
+      "h": 26,
+      "writingMode": "horizontal-tb"
+    }
+  ],
+  "creator": "ساختهٔ امین",
+  "keyboard": {
+    "systemsVisible": "سیستم‌های بازی",
+    "buildVisible": "ساخت منطق",
+    "exportVisible": "خروجی و تست",
+    "drawerClosed": true
+  },
+  "creatorCard": "SanForge کارگاه ساخت سرور سن آندریاس؛ نقشه، سیستم‌ها و خروجی open.mp و SA-MP کلاسیک. سازنده: امین",
+  "reducedMotion": {
+    "reducedMotion": true,
+    "canvasShare1024": 0.9062,
+    "ready": true
+  },
+  "pageErrors": [],
+  "checks": {
+    "canvasAtLeast90": true,
+    "smallCanvasAtLeast90": true,
+    "topbarNarrow": true,
+    "sidebarNarrow": true,
+    "noVerticalLabels": true,
+    "creatorPresent": true,
+    "keyboardAreas": true,
+    "reducedMotion": true,
+    "noPageErrors": true
+  }
+}

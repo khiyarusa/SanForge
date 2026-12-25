@@ -6,40 +6,56 @@
 
   type AreaId = 'scene' | 'systems' | 'build' | 'export';
 
-  const areas: { id: AreaId; label: string; icon: string }[] = [
-    { id: 'scene', label: 'صحنه', icon: '◈' },
-    { id: 'systems', label: 'سیستم‌ها', icon: '▦' },
-    { id: 'build', label: 'ساخت', icon: '⚙' },
-    { id: 'export', label: 'خروجی و تست', icon: '⇪' },
+  const areas: { id: AreaId; label: string; icon: string; key: string }[] = [
+    { id: 'scene', label: 'صحنه', icon: '◈', key: '۱' },
+    { id: 'systems', label: 'سیستم‌ها', icon: '▦', key: '۲' },
+    { id: 'build', label: 'ساخت', icon: '⚙', key: '۳' },
+    { id: 'export', label: 'خروجی و تست', icon: '⇪', key: '۴' },
+  ];
+
+  const systemCards = [
+    { icon: '💼', title: 'شغل‌ها', note: 'شیفت، حقوق و رنک' },
+    { icon: '🛡️', title: 'دسته‌ها', note: 'پلیس، اورژانس، ارتش' },
+    { icon: '🏪', title: 'فروشگاه و اقتصاد', note: 'قیمت، موجودی، بانک' },
+    { icon: '🏠', title: 'خانه و ملک', note: 'اجاره، خرید، اینتریور' },
+    { icon: '💬', title: 'دیالوگ و منو', note: 'فرم زنده با پیش‌نمایش' },
+    { icon: '🗺️', title: 'مأموریت و رویداد', note: 'تایم‌لاین روی نقشه' },
+  ];
+
+  const buildCards = [
+    { icon: '✍️', title: 'جمله‌ساز', note: 'قانون‌ها رو فارسی بنویس' },
+    { icon: '🧩', title: 'بلوک‌ها', note: 'منطق رو وصل کن' },
+    { icon: '⌨️', title: 'کد مستقیم', note: 'CodeMirror فقط وقت نیاز' },
+    { icon: '📦', title: 'قالب‌ها', note: 'سیستم آمادهٔ قابل‌تغییر' },
   ];
 
   let activeArea = $state<AreaId>('scene');
   let drawerOpen = $state(false);
   let creatorOpen = $state(false);
 
-  const drawerCopy: Record<Exclude<AreaId, 'scene'>, { title: string; body: string; note: string }> = {
-    systems: {
-      title: 'سیستم‌های بازی',
-      body: 'کارت‌های شغل، دسته، فروشگاه و خانه از مرحله‌های بعد میان این بخش.',
-      note: 'الان توی برش اول (نقشه، چیدن آبجکت و ماشین، خروجی و تست بوت) هستیم.',
-    },
-    build: {
-      title: 'ساخت منطق',
-      body: 'جمله‌ساز، بلوک‌ها و ادیتور کد بعداً اینجا جا می‌گیرن؛ همه روی همون Command Bus.',
-      note: 'همین حالا می‌تونی از صحنه آبجکت و ماشین بذاری.',
-    },
-    export: {
-      title: 'خروجی و تست',
-      body: 'از اینجا گیم‌مود open.mp (هدف اصلی) و بستهٔ سازگاری SA-MP کلاسیک رو می‌گیری و سرور تست رو بالا میاری.',
-      note: 'در مرحله‌های ۰۶ تا ۰۸ فعال می‌شه؛ خروجی همیشه قبلش اعتبارسنجی می‌شه.',
-    },
-  };
-
-  let drawer = $derived(activeArea === 'scene' ? null : drawerCopy[activeArea]);
+  let drawer = $derived(
+    activeArea === 'scene'
+      ? null
+      : activeArea === 'systems'
+        ? { title: 'سیستم‌های بازی', sub: 'هر سیستم کارت و فرم خودش رو داره؛ همه روی یک IR.' }
+        : activeArea === 'build'
+          ? { title: 'ساخت منطق', sub: 'از جمله تا کد، هر روش همون داده رو می‌بینه.' }
+          : { title: 'خروجی و تست', sub: 'هدف اصلی open.mp؛ سازگاری با SA-MP کلاسیک.' },
+  );
 
   function selectArea(id: AreaId) {
+    if (id === 'scene') {
+      activeArea = 'scene';
+      drawerOpen = false;
+      return;
+    }
+    if (activeArea === id && drawerOpen) {
+      drawerOpen = false;
+      activeArea = 'scene';
+      return;
+    }
     activeArea = id;
-    drawerOpen = id !== 'scene';
+    drawerOpen = true;
   }
 
   function closeDrawer() {
@@ -47,8 +63,25 @@
     activeArea = 'scene';
   }
 
+  function onKeydown(ev: KeyboardEvent) {
+    const target = ev.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    if (ev.key === 'Escape') {
+      if (creatorOpen) creatorOpen = false;
+      else if (drawerOpen) closeDrawer();
+      return;
+    }
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === '1') selectArea('scene');
+    else if (ev.key === '2') selectArea('systems');
+    else if (ev.key === '3') selectArea('build');
+    else if (ev.key === '4') selectArea('export');
+  }
+
   onMount(() => {
     project.refresh();
+    window.addEventListener('keydown', onKeydown);
+    return () => window.removeEventListener('keydown', onKeydown);
   });
 </script>
 
@@ -62,14 +95,14 @@
     <div class="toolbar">
       <button
         class="tool"
-        title={project.state?.undo_label_fa ? `واگرد: ${project.state.undo_label_fa}` : 'واگرد (Ctrl+Z)'}
+        title={project.state?.undo_label_fa ? `واگرد: ${project.state.undo_label_fa} (Ctrl+Z)` : 'واگرد (Ctrl+Z)'}
         aria-label="واگرد"
         disabled={!project.canUndo}
         onclick={() => project.undo()}
       >↩ واگرد</button>
       <button
         class="tool"
-        title={project.state?.redo_label_fa ? `از نو: ${project.state.redo_label_fa}` : 'از نو (Ctrl+Shift+Z)'}
+        title={project.state?.redo_label_fa ? `از نو: ${project.state.redo_label_fa} (Ctrl+Shift+Z)` : 'از نو (Ctrl+Shift+Z)'}
         aria-label="از نو"
         disabled={!project.canRedo}
         onclick={() => project.redo()}
@@ -81,7 +114,12 @@
       <button class="primary" onclick={() => selectArea('export')}>خروجی بگیر</button>
     </div>
     <div class="creator-wrap">
-      <button class="creator" onclick={() => (creatorOpen = !creatorOpen)} title="دربارهٔ SanForge و سازنده">
+      <button
+        class="creator"
+        onclick={() => (creatorOpen = !creatorOpen)}
+        title="دربارهٔ SanForge و سازنده"
+        aria-expanded={creatorOpen}
+      >
         <span class="creator-dot"></span>
         <span>ساختهٔ امین</span>
       </button>
@@ -99,20 +137,66 @@
     <MapView />
 
     {#if drawerOpen && drawer}
-      <aside class="drawer" dir="rtl">
+      <aside class="drawer" dir="rtl" aria-label={drawer.title}>
         <div class="drawer-head">
-          <h2>{drawer.title}</h2>
+          <div>
+            <h2>{drawer.title}</h2>
+            <p class="drawer-sub">{drawer.sub}</p>
+          </div>
           <button class="close" onclick={closeDrawer} aria-label="بستن">✕</button>
         </div>
-        <p class="drawer-body">{drawer.body}</p>
-        <p class="drawer-note">{drawer.note}</p>
-        {#if activeArea === 'export'}
+
+        {#if activeArea === 'systems'}
+          <div class="card-grid">
+            {#each systemCards as card (card.title)}
+              <div class="panel-card soon">
+                <span class="card-icon" aria-hidden="true">{card.icon}</span>
+                <strong>{card.title}</strong>
+                <small>{card.note}</small>
+                <span class="soon-badge">مرحله‌های بعد</span>
+              </div>
+            {/each}
+          </div>
+          <p class="drawer-note">الان توی برش اول هستیم: نقشهٔ زنده، چیدن آبجکت و ماشین، خروجی و تست بوت.</p>
+        {:else if activeArea === 'build'}
+          <div class="card-grid">
+            {#each buildCards as card (card.title)}
+              <div class="panel-card soon">
+                <span class="card-icon" aria-hidden="true">{card.icon}</span>
+                <strong>{card.title}</strong>
+                <small>{card.note}</small>
+                <span class="soon-badge">مرحله‌های بعد</span>
+              </div>
+            {/each}
+          </div>
+          <p class="drawer-note">همین حالا می‌تونی از صحنه آبجکت و ماشین بذاری؛ همه‌چیز از همون Command Bus رد می‌شه.</p>
+        {:else if activeArea === 'export'}
+          <div class="target-cards">
+            <div class="target-card primary-target">
+              <div class="target-head">
+                <strong>open.mp</strong>
+                <span class="tag">هدف اصلی</span>
+              </div>
+              <p>نسخهٔ ۱.۶.۷.۳۲۱۸ • گیم‌مود مدرن و کامل</p>
+            </div>
+            <div class="target-card">
+              <div class="target-head">
+                <strong>SA-MP کلاسیک</strong>
+                <span class="tag soft">سازگاری</span>
+              </div>
+              <p>لایهٔ سازگاری؛ هشدارها قبل از خروجی نشون داده می‌شن.</p>
+            </div>
+          </div>
           <div class="drawer-preview">
-            <div class="preview-row"><span>هدف اصلی</span><b>open.mp</b></div>
-            <div class="preview-row"><span>سازگاری</span><b>SA-MP کلاسیک</b></div>
             <div class="preview-row"><span>دیتابیس پیش‌فرض</span><b>SQLite</b></div>
             <div class="preview-row"><span>آیتم‌های صحنه</span><b>{formatCount(Object.keys(project.state?.ir.nodes ?? {}).length)}</b></div>
+            <div class="preview-row"><span>اعتبارسنجی</span><b class="good">قبل از خروجی اجرا می‌شه</b></div>
           </div>
+          <div class="export-actions">
+            <button class="action-btn primary" disabled title="در مرحلهٔ ۰۶ فعال می‌شه">ساختن خروجی</button>
+            <button class="action-btn" disabled title="در مرحلهٔ ۰۸ فعال می‌شه">تست بوت سرور</button>
+          </div>
+          <p class="drawer-note">خروجی از مرحلهٔ ۰۶ به بعد فعال می‌شه و همیشه با تست بوت واقعی چک می‌شه.</p>
         {/if}
       </aside>
     {/if}
@@ -123,7 +207,8 @@
       <button
         class={activeArea === area.id ? 'area active' : 'area'}
         onclick={() => selectArea(area.id)}
-        title={area.label}
+        title={`${area.label} (${area.key})`}
+        aria-current={activeArea === area.id ? 'page' : undefined}
       >
         <span class="area-icon" aria-hidden="true">{area.icon}</span>
         <span class="area-label">{area.label}</span>
@@ -137,8 +222,8 @@
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template-rows: 44px 1fr;
-    grid-template-columns: 1fr 64px;
+    grid-template-rows: 40px 1fr;
+    grid-template-columns: 1fr 56px;
     grid-template-areas:
       'top top'
       'stage side';
@@ -148,37 +233,38 @@
     grid-area: top;
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 0 12px;
-    background: rgba(10, 15, 24, 0.86);
+    gap: 12px;
+    padding: 0 11px;
+    background: rgba(9, 14, 23, 0.9);
     border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    backdrop-filter: blur(14px);
+    backdrop-filter: blur(16px);
     z-index: 10;
     min-width: 0;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     flex-shrink: 0;
   }
   .logo {
     color: #4fd1c5;
-    font-size: 18px;
+    font-size: 17px;
   }
   .name {
     font-weight: 700;
     letter-spacing: 0.02em;
     font-family: 'Inter', 'Vazirmatn', system-ui, sans-serif;
     direction: ltr;
+    font-size: 14px;
   }
   .project {
     color: #8b95a7;
-    font-size: 12px;
-    padding-inline-start: 10px;
+    font-size: 11.5px;
+    padding-inline-start: 9px;
     border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
     white-space: nowrap;
-    max-width: 200px;
+    max-width: 190px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -186,18 +272,18 @@
     margin-inline-start: auto;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     min-width: 0;
   }
   .tool,
   .primary {
     font-family: inherit;
-    font-size: 12px;
+    font-size: 11.5px;
     border-radius: 9px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.04);
     color: #dfe6f2;
-    padding: 6px 10px;
+    padding: 5px 9px;
     cursor: pointer;
     white-space: nowrap;
     transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
@@ -224,10 +310,10 @@
   .status {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12px;
+    gap: 5px;
+    font-size: 11.5px;
     color: #9be7c4;
-    padding: 0 4px;
+    padding: 0 3px;
     white-space: nowrap;
   }
   .status i {
@@ -252,8 +338,8 @@
     background: transparent;
     border: none;
     border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
-    padding-inline-start: 12px;
-    padding-block: 6px;
+    padding-inline-start: 11px;
+    padding-block: 5px;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -268,15 +354,16 @@
   }
   .creator-card {
     position: absolute;
-    top: 38px;
+    top: 36px;
     left: 0;
     width: 260px;
     padding: 14px;
     border-radius: 14px;
-    background: rgba(13, 20, 31, 0.96);
+    background: rgba(13, 20, 31, 0.97);
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5);
     z-index: 20;
+    animation: popIn 160ms ease;
   }
   .creator-card strong {
     font-size: 14px;
@@ -303,25 +390,31 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(330px, 78vw);
-    background: rgba(11, 17, 27, 0.94);
+    width: min(340px, 80vw);
+    background: rgba(11, 17, 27, 0.93);
     border-inline-start: 1px solid rgba(255, 255, 255, 0.09);
-    backdrop-filter: blur(16px);
-    padding: 16px;
-    z-index: 6;
-    box-shadow: -18px 0 50px rgba(0, 0, 0, 0.4);
-    animation: slideIn 220ms ease;
+    backdrop-filter: blur(18px);
+    padding: 15px;
+    z-index: 7;
+    box-shadow: -18px 0 50px rgba(0, 0, 0, 0.42);
+    animation: slideIn 220ms cubic-bezier(0.22, 0.9, 0.3, 1);
     overflow-y: auto;
   }
   .drawer-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
   }
   .drawer-head h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: 15.5px;
+  }
+  .drawer-sub {
+    margin: 6px 0 0;
+    color: #8ea1b8;
+    font-size: 11px;
+    line-height: 1.8;
   }
   .close {
     font-family: inherit;
@@ -329,65 +422,183 @@
     color: #cfdae9;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 9px;
-    width: 30px;
-    height: 30px;
+    width: 29px;
+    height: 29px;
     cursor: pointer;
+    flex-shrink: 0;
+    transition: background 150ms ease, transform 150ms ease;
   }
-  .drawer-body {
-    color: #c6d3e3;
-    font-size: 13px;
-    line-height: 1.95;
-    margin: 14px 0 8px;
+  .close:hover {
+    background: rgba(255, 120, 110, 0.16);
+    transform: translateY(-1px);
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .panel-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 10px;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    background: rgba(255, 255, 255, 0.035);
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+  .panel-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(84, 220, 208, 0.3);
+    background: rgba(84, 220, 208, 0.06);
+  }
+  .card-icon {
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  .panel-card strong {
+    font-size: 12.5px;
+    color: #eef4fb;
+  }
+  .panel-card small {
+    font-size: 10.5px;
+    color: #8da0b7;
+    line-height: 1.65;
+  }
+  .soon-badge {
+    margin-top: 5px;
+    align-self: flex-start;
+    font-size: 9.5px;
+    color: #b6a57b;
+    border: 1px solid rgba(246, 196, 83, 0.22);
+    background: rgba(246, 196, 83, 0.08);
+    border-radius: 999px;
+    padding: 2px 7px;
   }
   .drawer-note {
     color: #8698af;
     font-size: 11px;
     line-height: 1.9;
-    margin: 0 0 14px;
+    margin: 14px 2px 0;
+  }
+  .target-cards {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .target-card {
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    padding: 11px 12px;
+  }
+  .target-card.primary-target {
+    border-color: rgba(84, 220, 208, 0.3);
+    background: linear-gradient(135deg, rgba(47, 184, 173, 0.1), rgba(60, 140, 231, 0.07));
+  }
+  .target-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .target-head strong {
+    font-size: 13px;
+    font-family: 'Inter', 'Vazirmatn', sans-serif;
+  }
+  .target-card p {
+    margin: 6px 0 0;
+    font-size: 10.5px;
+    color: #93a5bb;
+    line-height: 1.8;
+  }
+  .tag {
+    font-size: 9.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(84, 220, 208, 0.18);
+    color: #a9f4ee;
+  }
+  .tag.soft {
+    background: rgba(255, 255, 255, 0.07);
+    color: #b8c7da;
   }
   .drawer-preview {
     border-radius: 13px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.035);
+    background: rgba(255, 255, 255, 0.03);
     padding: 10px 12px;
     display: grid;
-    gap: 9px;
+    gap: 8px;
+    margin-top: 10px;
   }
   .preview-row {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
+    gap: 10px;
+    font-size: 11.5px;
     color: #93a5bb;
   }
   .preview-row b {
     color: #e6eef9;
     font-weight: 600;
   }
+  .preview-row b.good {
+    color: #9be7c4;
+  }
+  .export-actions {
+    display: flex;
+    gap: 7px;
+    margin-top: 11px;
+  }
+  .action-btn {
+    flex: 1;
+    font-family: inherit;
+    font-size: 11.5px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.045);
+    color: #dfe9f5;
+    padding: 8px 8px;
+    cursor: pointer;
+  }
+  .action-btn.primary {
+    background: rgba(84, 220, 208, 0.14);
+    border-color: rgba(84, 220, 208, 0.3);
+    color: #d8fffb;
+  }
+  .action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
   .sidebar {
     grid-area: side;
-    width: 64px;
-    background: rgba(10, 14, 22, 0.94);
+    width: 56px;
+    background: rgba(9, 13, 21, 0.95);
     border-inline-start: 1px solid rgba(255, 255, 255, 0.07);
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    padding: 9px 6px;
+    gap: 6px;
+    padding: 8px 5px;
     overflow: hidden;
     z-index: 10;
   }
   .area {
+    position: relative;
     font-family: inherit;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     border: 1px solid rgba(255, 255, 255, 0.07);
     background: rgba(255, 255, 255, 0.03);
     color: #c8d5e5;
     border-radius: 11px;
     padding: 7px 3px;
-    min-height: 50px;
+    min-height: 48px;
     cursor: pointer;
     transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
   }
@@ -397,9 +608,21 @@
     transform: translateY(-1px);
   }
   .area.active {
-    background: linear-gradient(160deg, rgba(47, 184, 173, 0.2), rgba(60, 140, 231, 0.14));
+    background: linear-gradient(160deg, rgba(47, 184, 173, 0.22), rgba(60, 140, 231, 0.14));
     border-color: rgba(84, 220, 208, 0.48);
     color: #eafffd;
+  }
+  .area.active::before {
+    content: '';
+    position: absolute;
+    inset-inline-end: -5px;
+    top: 50%;
+    width: 3px;
+    height: 22px;
+    border-radius: 3px;
+    background: #5fe3d8;
+    transform: translateY(-50%);
+    box-shadow: 0 0 10px rgba(95, 227, 216, 0.8);
   }
   .area-icon {
     font-size: 13px;
@@ -407,7 +630,7 @@
     line-height: 1;
   }
   .area-label {
-    font-size: 10.5px;
+    font-size: 10px;
     line-height: 1.3;
     text-align: center;
     white-space: normal;
@@ -420,6 +643,32 @@
   @keyframes slideIn {
     from { transform: translateX(26px); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes popIn {
+    from { transform: translateY(-5px) scale(0.97); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  @media (max-width: 1100px) {
+    .shell {
+      grid-template-rows: 34px 1fr;
+      grid-template-columns: 1fr 44px;
+    }
+    .sidebar {
+      width: 44px;
+      padding: 6px 3px;
+    }
+    .area {
+      min-height: 42px;
+      border-radius: 9px;
+      padding: 5px 2px;
+    }
+    .area-label {
+      font-size: 9px;
+    }
+    .project,
+    .tool {
+      font-size: 10.5px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     * {

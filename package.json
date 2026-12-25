@@ -12,7 +12,8 @@
     "budget": "node scripts/bundle-budget.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "perf": "node scripts/perf-smoke.mjs",
-    "screenshots-placement": "node scripts/screenshots-placement.mjs"
+    "screenshots-placement": "node scripts/screenshots-placement.mjs",
+    "screenshots-ui": "node scripts/screenshots-ui.mjs"
   },
   "dependencies": {
     "svelte": "5.63.0",
