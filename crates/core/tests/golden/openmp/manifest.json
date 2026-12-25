@@ -1,0 +1,102 @@
+{
+  "counts": {
+    "objects": 2,
+    "spawns": 1,
+    "vehicles": 2
+  },
+  "features": [
+    {
+      "classic": "native",
+      "id": "placement.object",
+      "note_fa": "ساختن آبجکت با CreateObject در هر دو سرور",
+      "openmp": "native"
+    },
+    {
+      "classic": "fallback",
+      "id": "placement.vehicle",
+      "note_fa": "open.mp: CreateVehicle — کلاسیک: AddStaticVehicleEx",
+      "openmp": "native"
+    },
+    {
+      "classic": "native",
+      "id": "placement.spawn",
+      "note_fa": "کلاس اسپاون با AddPlayerClass",
+      "openmp": "native"
+    },
+    {
+      "classic": "fallback",
+      "id": "include.stdlib",
+      "note_fa": "open.mp: open.mp.inc — کلاسیک: a_samp.inc سازگاری",
+      "openmp": "native"
+    },
+    {
+      "classic": "plugin",
+      "id": "database.sqlite",
+      "note_fa": "open.mp: Databases component — کلاسیک: پلاگین SQLite (وقتی سیستم‌های دیتابیس اضافه بشن)",
+      "openmp": "native"
+    },
+    {
+      "classic": "plugin",
+      "id": "map.dynamic_objects",
+      "note_fa": "آبجکت‌های زیاد: کامپوننت Objects در open.mp — کلاسیک: پلاگین Streamer",
+      "openmp": "native"
+    }
+  ],
+  "files": [
+    "README-FA.md",
+    "config.json",
+    "database/schema.sql",
+    "gamemodes/golden_slice.pwn",
+    "includes/LICENSE-MPL-2.0.md",
+    "includes/_open_mp.inc",
+    "includes/a_actor.inc",
+    "includes/a_http.inc",
+    "includes/a_npc.inc",
+    "includes/a_objects.inc",
+    "includes/a_players.inc",
+    "includes/a_samp.inc",
+    "includes/a_sampdb.inc",
+    "includes/a_vehicles.inc",
+    "includes/args.inc",
+    "includes/console.inc",
+    "includes/core.inc",
+    "includes/datagram.inc",
+    "includes/file.inc",
+    "includes/float.inc",
+    "includes/omp_actor.inc",
+    "includes/omp_checkpoint.inc",
+    "includes/omp_class.inc",
+    "includes/omp_core.inc",
+    "includes/omp_database.inc",
+    "includes/omp_dialog.inc",
+    "includes/omp_gangzone.inc",
+    "includes/omp_http.inc",
+    "includes/omp_menu.inc",
+    "includes/omp_network.inc",
+    "includes/omp_npc.inc",
+    "includes/omp_object.inc",
+    "includes/omp_pickup.inc",
+    "includes/omp_player.inc",
+    "includes/omp_textdraw.inc",
+    "includes/omp_textlabel.inc",
+    "includes/omp_variable.inc",
+    "includes/omp_vehicle.inc",
+    "includes/open.mp.inc",
+    "includes/string.inc",
+    "includes/time.inc",
+    "manifest.json"
+  ],
+  "gamemode": "golden_slice",
+  "generator": "SanForge 0.1.0",
+  "project": "Golden Slice",
+  "target": "openmp",
+  "versions": {
+    "crashdetect": "v4.22",
+    "openMp": "v1.6.7.3218",
+    "pawncc": "3.10.10",
+    "sampctl": "1.17.0",
+    "sscanf": "v2.13.8",
+    "streamer": "v2.9.6"
+  },
+  "warnings": []
+}

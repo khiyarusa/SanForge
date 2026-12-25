@@ -3,6 +3,7 @@
   import MapView from './components/MapView.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
+  import { runExport, type ExportResult } from './lib/api';
 
   type AreaId = 'scene' | 'systems' | 'build' | 'export';
 
@@ -32,6 +33,35 @@
   let activeArea = $state<AreaId>('scene');
   let drawerOpen = $state(false);
   let creatorOpen = $state(false);
+  let exportBusy = $state(false);
+  let exportResult = $state<ExportResult | null>(null);
+  let exportError = $state('');
+  let exportFile = $state('');
+
+  let exportSelected = $derived.by(() => {
+    const files = exportResult?.files ?? [];
+    if (files.length === 0) return null;
+    return files.find((f) => f.path === exportFile) ?? files.find((f) => f.path.endsWith('.pwn')) ?? files[0];
+  });
+
+  async function doExport(target: 'openmp' | 'classic') {
+    exportBusy = true;
+    exportError = '';
+    try {
+      const res = await runExport(target);
+      if (!res.ok) {
+        exportResult = res;
+        exportError = res.issues?.[0]?.message_fa ?? res.error ?? 'خروجی ساخته نشد.';
+      } else {
+        exportResult = res;
+        exportFile = res.files?.find((f) => f.path.endsWith('.pwn'))?.path ?? res.files?.[0]?.path ?? '';
+      }
+    } catch (e) {
+      console.error(e);
+      exportError = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    }
+    exportBusy = false;
+  }
 
   let drawer = $derived(
     activeArea === 'scene'
@@ -193,10 +223,45 @@
             <div class="preview-row"><span>اعتبارسنجی</span><b class="good">قبل از خروجی اجرا می‌شه</b></div>
           </div>
           <div class="export-actions">
-            <button class="action-btn primary" disabled title="در مرحلهٔ ۰۶ فعال می‌شه">ساختن خروجی</button>
-            <button class="action-btn" disabled title="در مرحلهٔ ۰۸ فعال می‌شه">تست بوت سرور</button>
+            <button class="action-btn primary" disabled={exportBusy} onclick={() => doExport('openmp')}>
+              {exportBusy ? 'داره می‌سازه…' : 'خروجی open.mp'}
+            </button>
+            <button class="action-btn" disabled={exportBusy} onclick={() => doExport('classic')}>خروجی کلاسیک</button>
           </div>
-          <p class="drawer-note">خروجی از مرحلهٔ ۰۶ به بعد فعال می‌شه و همیشه با تست بوت واقعی چک می‌شه.</p>
+          <button class="action-btn wide" disabled title="در مرحلهٔ ۰۸ فعال می‌شه">تست بوت سرور</button>
+          {#if exportError}
+            <p class="export-error" role="alert">{exportError}</p>
+          {/if}
+          {#if exportResult?.ok && exportResult.files}
+            <div class="export-result">
+              <div class="export-result-head">
+                <span>{formatCount(exportResult.files.length)} فایل</span>
+                <span class="tag">{exportResult.target === 'classic' ? 'SA-MP کلاسیک' : 'open.mp'}</span>
+                <span dir="ltr">{exportResult.gamemode}.pwn</span>
+              </div>
+              {#if (exportResult.manifest?.warnings as string[] | undefined)?.length}
+                <ul class="export-warnings">
+                  {#each exportResult.manifest?.warnings as string[] as w}
+                    <li>{w}</li>
+                  {/each}
+                </ul>
+              {/if}
+              <div class="file-tabs">
+                {#each exportResult.files as file (file.path)}
+                  <button
+                    class={exportSelected?.path === file.path ? 'file-tab active' : 'file-tab'}
+                    onclick={() => (exportFile = file.path)}
+                    title={file.path}
+                    dir="ltr"
+                  >{file.path}</button>
+                {/each}
+              </div>
+              {#if exportSelected}
+                <pre class="code-preview" dir="ltr">{exportSelected.content.slice(0, 4000)}</pre>
+              {/if}
+            </div>
+          {/if}
+          <p class="drawer-note">خروجی همیشه قبلش اعتبارسنجی می‌شه؛ تست بوت واقعی از مرحلهٔ ۰۸ فعال می‌شه.</p>
         {/if}
       </aside>
     {/if}
@@ -572,6 +637,80 @@
   .action-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+  .action-btn.wide {
+    width: 100%;
+    margin-top: 7px;
+  }
+  .export-error {
+    margin: 10px 2px 0;
+    font-size: 11.5px;
+    line-height: 1.8;
+    color: #ffc4bd;
+    background: rgba(255, 110, 100, 0.09);
+    border: 1px solid rgba(255, 120, 110, 0.25);
+    border-radius: 10px;
+    padding: 7px 9px;
+  }
+  .export-result {
+    margin-top: 11px;
+    display: grid;
+    gap: 8px;
+  }
+  .export-result-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #9db0c6;
+  }
+  .export-warnings {
+    margin: 0;
+    padding: 8px 18px 8px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(246, 196, 83, 0.25);
+    background: rgba(246, 196, 83, 0.07);
+    color: #f1d798;
+    font-size: 10.5px;
+    line-height: 1.8;
+  }
+  .file-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .file-tab {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    white-space: nowrap;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: #aebdd0;
+    padding: 4px 7px;
+    cursor: pointer;
+  }
+  .file-tab.active {
+    background: rgba(84, 220, 208, 0.13);
+    border-color: rgba(84, 220, 208, 0.42);
+    color: #e7fffc;
+  }
+  .code-preview {
+    margin: 0;
+    max-height: 240px;
+    overflow: auto;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(3, 7, 12, 0.65);
+    color: #cfe0f2;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    line-height: 1.65;
+    text-align: left;
+    white-space: pre;
   }
   .sidebar {
     grid-area: side;

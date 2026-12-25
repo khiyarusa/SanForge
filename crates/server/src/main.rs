@@ -1,8 +1,9 @@
 //! Development/headless HTTP bridge to the same Rust core that Tauri embeds.
 //! Serves the built frontend (dist/) and a JSON API on 127.0.0.1:4815.
 
+use sanforge_core::codegen::{self, ExportOptions};
 use sanforge_core::mapdata::{self, Catalog};
-use sanforge_core::{sanforge_health, CommandBus, Ir, Transaction};
+use sanforge_core::{sanforge_health, CommandBus, Ir, Target, Transaction};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tiny_http::{Header, Method, Request, Response, Server};
@@ -213,6 +214,57 @@ fn main() {
                             respond_json(request, 422, out.to_string());
                         }
                     }
+                }
+            }
+            continue;
+        }
+        if method == Method::Post && url == "/api/export" {
+            let body = read_body(&mut request);
+            let (target, gamemode_name) = if body.trim().is_empty() {
+                (Target::OpenMp, None)
+            } else {
+                match serde_json::from_str::<serde_json::Value>(&body) {
+                    Ok(v) => {
+                        let t = match v.get("target").and_then(|x| x.as_str()) {
+                            Some("classic") => Target::Classic,
+                            _ => Target::OpenMp,
+                        };
+                        let name = v
+                            .get("gamemode_name")
+                            .and_then(|x| x.as_str())
+                            .map(|s| s.to_string());
+                        (t, name)
+                    }
+                    Err(e) => {
+                        respond_json(
+                            request,
+                            400,
+                            serde_json::json!({"ok": false, "error": format!("بدنهٔ درخواست خراب است: {e}")})
+                                .to_string(),
+                        );
+                        continue;
+                    }
+                }
+            };
+            let bus = bus.lock().unwrap();
+            let opts = ExportOptions {
+                target,
+                gamemode_name,
+            };
+            match codegen::generate(bus.ir(), &opts) {
+                Ok(pkg) => {
+                    let out = serde_json::json!({
+                        "ok": true,
+                        "target": if target == Target::OpenMp { "openmp" } else { "classic" },
+                        "gamemode": pkg.gamemode_slug,
+                        "files": pkg.files,
+                        "manifest": pkg.manifest,
+                    });
+                    respond_json(request, 200, out.to_string());
+                }
+                Err(issues) => {
+                    let out = serde_json::json!({"ok": false, "issues": issues});
+                    respond_json(request, 422, out.to_string());
                 }
             }
             continue;

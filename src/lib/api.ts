@@ -122,6 +122,30 @@ export async function postRedo(): Promise<TransactionResult> {
   return (await res.json()) as TransactionResult;
 }
 
+export interface ExportFile {
+  path: string;
+  content: string;
+}
+
+export interface ExportResult {
+  ok: boolean;
+  target?: string;
+  gamemode?: string;
+  files?: ExportFile[];
+  manifest?: Record<string, unknown>;
+  issues?: Issue[];
+  error?: string;
+}
+
+export async function runExport(target: 'openmp' | 'classic'): Promise<ExportResult> {
+  const res = await fetch('/api/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target }),
+  });
+  return (await res.json()) as ExportResult;
+}
+
 export async function searchCatalog(q: string, kind = 'all', limit = 24): Promise<SearchHit[]> {
   const url = `/api/catalog/search?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}&limit=${limit}`;
   return getJson<SearchHit[]>(url);

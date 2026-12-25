@@ -1,0 +1,69 @@
+{
+  "counts": {
+    "objects": 2,
+    "spawns": 1,
+    "vehicles": 2
+  },
+  "features": [
+    {
+      "classic": "native",
+      "id": "placement.object",
+      "note_fa": "ساختن آبجکت با CreateObject در هر دو سرور",
+      "openmp": "native"
+    },
+    {
+      "classic": "fallback",
+      "id": "placement.vehicle",
+      "note_fa": "open.mp: CreateVehicle — کلاسیک: AddStaticVehicleEx",
+      "openmp": "native"
+    },
+    {
+      "classic": "native",
+      "id": "placement.spawn",
+      "note_fa": "کلاس اسپاون با AddPlayerClass",
+      "openmp": "native"
+    },
+    {
+      "classic": "fallback",
+      "id": "include.stdlib",
+      "note_fa": "open.mp: open.mp.inc — کلاسیک: a_samp.inc سازگاری",
+      "openmp": "native"
+    },
+    {
+      "classic": "plugin",
+      "id": "database.sqlite",
+      "note_fa": "open.mp: Databases component — کلاسیک: پلاگین SQLite (وقتی سیستم‌های دیتابیس اضافه بشن)",
+      "openmp": "native"
+    },
+    {
+      "classic": "plugin",
+      "id": "map.dynamic_objects",
+      "note_fa": "آبجکت‌های زیاد: کامپوننت Objects در open.mp — کلاسیک: پلاگین Streamer",
+      "openmp": "native"
+    }
+  ],
+  "files": [
+    "README-FA.md",
+    "database/schema.sql",
+    "gamemodes/golden_slice.pwn",
+    "includes/README-FA.md",
+    "manifest.json",
+    "server.cfg"
+  ],
+  "gamemode": "golden_slice",
+  "generator": "SanForge 0.1.0",
+  "project": "Golden Slice",
+  "target": "classic",
+  "versions": {
+    "crashdetect": "v4.22",
+    "openMp": "v1.6.7.3218",
+    "pawncc": "3.10.10",
+    "sampctl": "1.17.0",
+    "sscanf": "v2.13.8",
+    "streamer": "v2.9.6"
+  },
+  "warnings": [
+    "کلاسیک: CreateVehicle به AddStaticVehicleEx برمی‌گرده (لایهٔ سازگاری).",
+    "کلاسیک: برای سیستم‌های دیتابیسی بعداً پلاگین SQLite لازم می‌شه؛ این برش هنوز جدولی از دیتابیس استفاده نمی‌کنه."
+  ]
+}

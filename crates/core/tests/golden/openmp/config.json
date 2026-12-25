@@ -1,0 +1,32 @@
+{
+  "announce": false,
+  "enable_query": true,
+  "language": "",
+  "logging": {
+    "enable": true,
+    "file": "log.txt",
+    "log_chat": true,
+    "log_deaths": true,
+    "log_queries": false,
+    "use_prefix": true,
+    "use_timestamp": true
+  },
+  "max_players": 50,
+  "name": "Golden Slice",
+  "network": {
+    "bind": "",
+    "port": 7777
+  },
+  "pawn": {
+    "legacy_plugins": [],
+    "main_scripts": [
+      "golden_slice 1"
+    ],
+    "side_scripts": []
+  },
+  "rcon": {
+    "enable": false,
+    "password": "CHANGE_ME_BEFORE_PUBLIC"
+  },
+  "website": "open.mp"
+}

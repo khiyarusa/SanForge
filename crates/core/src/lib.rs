@@ -5,6 +5,7 @@
 
 pub mod bus;
 pub mod canonical;
+pub mod codegen;
 pub mod command;
 pub mod ir;
 pub mod mapdata;
