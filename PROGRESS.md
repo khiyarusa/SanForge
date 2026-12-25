@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 00 (not started)
+- Current stage: 01 (IR core and Command Bus)
 - Visual gate: screenshots of the stage 00–09 slice are NOT yet approved by Amin.
   Deep work (stage 10+) is blocked until that approval.
 
@@ -13,7 +13,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 | Stage | Title | Status | Commit | CI | Evidence |
 |---|---|---|---|---|---|
-| 00–09 | Vertical slice (see docs/12-stage-plan.md) | pending | — | — | — |
+| 00 | Repo, CI and toolchain pins | done | `03ce1c5` | green (run 51775680184) | Rust workspace (`crates/core`, `crates/server`), Tauri 2 skeleton (`src-tauri`), Svelte 5 + TS + Vite shell with narrow top/right bars and creator corner; tests 2 Rust + 2 frontend; dist 244.8 KiB / JS 41.2 KiB within budget; docs/07 pinned + licenses re-checked 2026-12-25 (open.mp v1.6.7.3218, pawncc 3.10.10, …); app shell screenshot verified locally |
+| 01–09 | Vertical slice (see docs/12-stage-plan.md) | pending | — | — | — |
 | 10–59 | Deep build (blocked by visual gate) | pending | — | — | — |
 
 ## Notes
