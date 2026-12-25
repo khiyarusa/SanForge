@@ -21,9 +21,10 @@ import {
   type WaterMesh,
 } from './geometry';
 import { faPlaceName } from '../places';
+import { buildNodeObject, type SceneNode } from './placements';
 import { detectQualityTier, pixelRatioFor, QUALITY_CONFIGS, type QualityTier } from './quality';
 
-export type { QualityTier };
+export type { QualityTier, SceneNode };
 
 export interface SceneOptions {
   canvas: HTMLCanvasElement;
@@ -35,6 +36,20 @@ export interface SceneOptions {
   markers: Place[];
   quality?: QualityTier;
   onStats?: (stats: { fps: number; p95Ms: number; quality: QualityTier; drawCalls: number }) => void;
+  onSelect?: (id: string | null) => void;
+  onPlaceAt?: (x: number, y: number) => void;
+  onMoveCommit?: (id: string, pos: { x: number; y: number; z: number }) => void;
+}
+
+interface DragState {
+  kind: 'ground' | 'axis';
+  axis?: 'x' | 'y' | 'z';
+  id: string;
+  startPos: { x: number; y: number; z: number };
+  pending: { x: number; y: number; z: number };
+  startClientX: number;
+  startClientY: number;
+  moved: boolean;
 }
 
 export interface PerfSnapshot {
@@ -124,6 +139,16 @@ export class SanAndreasScene {
   private terrainLod: THREE.LOD;
   private markerLabelsHover: string | null = null;
   private roadMaterial: THREE.MeshLambertMaterial;
+  private placementGroup = new THREE.Group();
+  private nodeGroups = new Map<string, THREE.Group>();
+  private nodeData = new Map<string, SceneNode>();
+  private selectedId: string | null = null;
+  private placingMode = false;
+  private snapEnabled = true;
+  private gizmo = new THREE.Group();
+  private dragState: DragState | null = null;
+  private downInfo: { x: number; y: number; moved: boolean } | null = null;
+  private raycaster = new THREE.Raycaster();
 
   constructor(opts: SceneOptions) {
     this.opts = opts;
@@ -187,6 +212,9 @@ export class SanAndreasScene {
     this.scene.add(this.clouds.group);
 
     this.buildMarkers(opts.markers);
+    this.scene.add(this.placementGroup);
+    this.createGizmo();
+    this.scene.add(this.gizmo);
 
     this.minimapCtx = opts.minimap.getContext('2d');
     this.minimapBase = this.renderMinimapBase(opts.vector);
@@ -323,12 +351,331 @@ export class SanAndreasScene {
     return canvas;
   }
 
+  private createGizmo(): void {
+    const axisColors: Record<'x' | 'y' | 'z', number> = { x: 0xff5b5b, y: 0x5fe07a, z: 0x5aa8ff };
+    const axes: ('x' | 'y' | 'z')[] = ['x', 'y', 'z'];
+    for (const axis of axes) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: axisColors[axis],
+        depthTest: false,
+        transparent: true,
+        opacity: 0.95,
+      });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 9, 8), mat);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.6, 10), mat);
+      if (axis === 'x') {
+        shaft.rotation.z = -Math.PI / 2;
+        shaft.position.set(4.5, 0, 0);
+        tip.rotation.z = -Math.PI / 2;
+        tip.position.set(10.3, 0, 0);
+      } else if (axis === 'z') {
+        shaft.rotation.x = Math.PI / 2;
+        shaft.position.set(0, 0, 4.5);
+        tip.rotation.x = Math.PI / 2;
+        tip.position.set(0, 0, 10.3);
+      } else {
+        shaft.position.set(0, 4.5, 0);
+        tip.position.set(0, 10.3, 0);
+      }
+      shaft.userData.axis = axis;
+      tip.userData.axis = axis;
+      shaft.renderOrder = 30;
+      tip.renderOrder = 30;
+      this.gizmo.add(shaft, tip);
+    }
+    const center = new THREE.Mesh(
+      new THREE.SphereGeometry(1.1, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 }),
+    );
+    center.userData.axis = 'y';
+    center.renderOrder = 30;
+    this.gizmo.add(center);
+    this.gizmo.visible = false;
+  }
+
+  private updateGizmoTransform(): void {
+    if (!this.selectedId) {
+      this.gizmo.visible = false;
+      return;
+    }
+    const group = this.nodeGroups.get(this.selectedId);
+    if (!group) {
+      this.gizmo.visible = false;
+      return;
+    }
+    this.gizmo.visible = true;
+    this.gizmo.position.copy(group.position);
+    const dist = this.camera.position.distanceTo(group.position);
+    const s = THREE.MathUtils.clamp(dist / 680, 0.6, 3.2);
+    this.gizmo.scale.setScalar(s);
+  }
+
+  private clearPlacementGroup(): void {
+    for (const child of [...this.placementGroup.children]) {
+      child.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else if (mat) mat.dispose();
+      });
+      this.placementGroup.remove(child);
+    }
+    this.nodeGroups.clear();
+    this.nodeData.clear();
+  }
+
+  /** Rebuilds placed nodes from IR state (called after commands/undo/redo). */
+  setNodes(nodes: SceneNode[], selectedId: string | null): void {
+    this.clearPlacementGroup();
+    for (const node of nodes) {
+      const group = buildNodeObject(node);
+      this.placementGroup.add(group);
+      this.nodeGroups.set(node.id, group);
+      this.nodeData.set(node.id, { ...node, pos: { ...node.pos }, rot: { ...node.rot } });
+    }
+    this.selectedId = selectedId && this.nodeGroups.has(selectedId) ? selectedId : null;
+    this.updateGizmoTransform();
+  }
+
+  setSelected(id: string | null): void {
+    this.selectedId = id && this.nodeGroups.has(id) ? id : null;
+    this.updateGizmoTransform();
+  }
+
+  setPlacingMode(enabled: boolean): void {
+    this.placingMode = enabled;
+    this.opts.canvas.style.cursor = enabled ? 'crosshair' : '';
+  }
+
+  setSnap(enabled: boolean): void {
+    this.snapEnabled = enabled;
+  }
+
+  /** Ground point under the current camera target (for quick placement). */
+  getFocusGroundPoint(): { x: number; y: number; z: number } {
+    const x = THREE.MathUtils.clamp(this.controls.target.x, -2990, 2990);
+    const y = THREE.MathUtils.clamp(-this.controls.target.z, -2990, 2990);
+    return { x, y, z: this.opts.field.groundAt(x, y) };
+  }
+
+  groundAt(x: number, y: number): number {
+    return this.opts.field.groundAt(x, y);
+  }
+
+  private activeTerrainMeshes(): THREE.Object3D[] {
+    const level = this.terrainLod.children.find((c) => c.visible) ?? this.terrainLod.children[0];
+    return level ? [level] : [];
+  }
+
+  private pointerNdc(ev: PointerEvent | MouseEvent): THREE.Vector2 {
+    const rect = this.opts.canvas.getBoundingClientRect();
+    return new THREE.Vector2(
+      ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+      -((ev.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+  }
+
+  private raycastTerrain(ev: PointerEvent | MouseEvent): THREE.Vector3 | null {
+    this.raycaster.setFromCamera(this.pointerNdc(ev), this.camera);
+    const hits = this.raycaster.intersectObjects(this.activeTerrainMeshes(), true);
+    return hits.length > 0 ? hits[0].point : null;
+  }
+
+  private findNodeId(obj: THREE.Object3D | null): string | null {
+    let cur: THREE.Object3D | null = obj;
+    while (cur) {
+      if (typeof cur.userData.nodeId === 'string') return cur.userData.nodeId;
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  private findAxis(obj: THREE.Object3D | null): 'x' | 'y' | 'z' | null {
+    let cur: THREE.Object3D | null = obj;
+    while (cur) {
+      if (cur.userData.axis === 'x' || cur.userData.axis === 'y' || cur.userData.axis === 'z') {
+        return cur.userData.axis;
+      }
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  private consume(ev: PointerEvent): void {
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    this.controls.enabled = false;
+  }
+
+  private handlePlacementPointerDown(ev: PointerEvent): void {
+    if (ev.button !== 0) return;
+    if (this.placingMode) {
+      const hit = this.raycastTerrain(ev);
+      if (hit) {
+        this.consume(ev);
+        this.opts.onPlaceAt?.(hit.x, -hit.z);
+      }
+      return;
+    }
+    this.raycaster.setFromCamera(this.pointerNdc(ev), this.camera);
+    if (this.selectedId && this.gizmo.visible) {
+      const gizmoHits = this.raycaster.intersectObjects(this.gizmo.children, true);
+      if (gizmoHits.length > 0) {
+        const axis = this.findAxis(gizmoHits[0].object);
+        const data = this.nodeData.get(this.selectedId);
+        if (axis && data) {
+          this.consume(ev);
+          this.dragState = {
+            kind: 'axis',
+            axis,
+            id: this.selectedId,
+            startPos: { ...data.pos },
+            pending: { ...data.pos },
+            startClientX: ev.clientX,
+            startClientY: ev.clientY,
+            moved: false,
+          };
+          return;
+        }
+      }
+    }
+    const nodeHits = this.raycaster.intersectObjects(this.placementGroup.children, true);
+    if (nodeHits.length > 0) {
+      const id = this.findNodeId(nodeHits[0].object);
+      const data = id ? this.nodeData.get(id) : null;
+      if (id && data) {
+        this.consume(ev);
+        this.selectedId = id;
+        this.updateGizmoTransform();
+        this.opts.onSelect?.(id);
+        this.dragState = {
+          kind: 'ground',
+          id,
+          startPos: { ...data.pos },
+          pending: { ...data.pos },
+          startClientX: ev.clientX,
+          startClientY: ev.clientY,
+          moved: false,
+        };
+        return;
+      }
+    }
+    this.downInfo = { x: ev.clientX, y: ev.clientY, moved: false };
+  }
+
+  private snapVal(v: number, grid = 1): number {
+    if (!this.snapEnabled) return v;
+    return Math.round(v / grid) * grid;
+  }
+
+  private handlePlacementPointerMove(ev: PointerEvent): void {
+    if (this.downInfo && Math.hypot(ev.clientX - this.downInfo.x, ev.clientY - this.downInfo.y) > 4) {
+      this.downInfo.moved = true;
+    }
+    const drag = this.dragState;
+    if (!drag) return;
+    const data = this.nodeData.get(drag.id);
+    if (!data) return;
+    if (Math.hypot(ev.clientX - drag.startClientX, ev.clientY - drag.startClientY) > 2) drag.moved = true;
+    this.raycaster.setFromCamera(this.pointerNdc(ev), this.camera);
+    const next = { ...drag.pending };
+    const start = drag.startPos;
+
+    if (drag.kind === 'axis' && drag.axis === 'x') {
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(start.x, start.z, -start.y),
+      );
+      const hit = new THREE.Vector3();
+      if (this.raycaster.ray.intersectPlane(plane, hit)) {
+        next.x = this.snapVal(THREE.MathUtils.clamp(hit.x, -2990, 2990));
+        if (this.snapEnabled) next.z = this.opts.field.groundAt(next.x, next.y);
+        else next.z = start.z;
+      }
+    } else if (drag.kind === 'axis' && drag.axis === 'z') {
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+        new THREE.Vector3(0, 0, 1),
+        new THREE.Vector3(start.x, start.z, -start.y),
+      );
+      const hit = new THREE.Vector3();
+      if (this.raycaster.ray.intersectPlane(plane, hit)) {
+        next.y = this.snapVal(THREE.MathUtils.clamp(-hit.z, -2990, 2990));
+        if (this.snapEnabled) next.z = this.opts.field.groundAt(next.x, next.y);
+        else next.z = start.z;
+      }
+    } else if (drag.kind === 'axis' && drag.axis === 'y') {
+      const dist = this.camera.position.distanceTo(new THREE.Vector3(start.x, start.z, -start.y));
+      const scale = Math.max(0.02, dist * 0.0014);
+      const dz = (drag.startClientY - ev.clientY) * scale;
+      next.z = THREE.MathUtils.clamp(this.snapEnabled ? Math.round((start.z + dz) * 2) / 2 : start.z + dz, -50, 900);
+    } else {
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(start.x, start.z, -start.y),
+      );
+      const hit = new THREE.Vector3();
+      if (this.raycaster.ray.intersectPlane(plane, hit)) {
+        next.x = this.snapVal(THREE.MathUtils.clamp(hit.x, -2990, 2990));
+        next.y = this.snapVal(THREE.MathUtils.clamp(-hit.z, -2990, 2990));
+        next.z = this.snapEnabled ? this.opts.field.groundAt(next.x, next.y) : start.z;
+      }
+    }
+    drag.pending = next;
+    const group = this.nodeGroups.get(drag.id);
+    if (group) {
+      group.position.set(next.x, next.z, -next.y);
+      data.pos = next;
+      if (this.selectedId === drag.id) this.updateGizmoTransform();
+    }
+  }
+
+  private finishDrag(ev: PointerEvent): void {
+    if (this.dragState) {
+      const drag = this.dragState;
+      this.dragState = null;
+      this.controls.enabled = true;
+      if (drag.moved) {
+        const data = this.nodeData.get(drag.id);
+        if (data) {
+          const pos = { ...data.pos };
+          if (this.opts.onMoveCommit) this.opts.onMoveCommit(drag.id, pos);
+          else this.syncNodeMesh(drag.id, pos);
+        }
+      } else {
+        const data = this.nodeData.get(drag.id);
+        if (data) this.syncNodeMesh(drag.id, drag.startPos);
+      }
+      return;
+    }
+    const down = this.downInfo;
+    this.downInfo = null;
+    if (down && !down.moved && ev.button === 0 && !this.placingMode) {
+      this.opts.onSelect?.(null);
+    }
+  }
+
+  private syncNodeMesh(id: string, pos: { x: number; y: number; z: number }): void {
+    const data = this.nodeData.get(id);
+    const group = this.nodeGroups.get(id);
+    if (!data || !group) return;
+    data.pos = { ...pos };
+    group.position.set(pos.x, pos.z, -pos.y);
+    if (this.selectedId === id) this.updateGizmoTransform();
+  }
+
   private attachEvents(): void {
     const canvas = this.opts.canvas;
-    this.onPointerDown = () => {
+    this.onPointerDown = (ev: PointerEvent) => {
       this.flight = null;
+      this.handlePlacementPointerDown(ev);
     };
-    canvas.addEventListener('pointerdown', this.onPointerDown);
+    canvas.addEventListener('pointerdown', this.onPointerDown, true);
+    this.onPointerMove = (ev: PointerEvent) => this.handlePlacementPointerMove(ev);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    this.onPointerUp = (ev: PointerEvent) => this.finishDrag(ev);
+    canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointercancel', this.onPointerUp);
     this.onDoubleClick = (ev: MouseEvent) => this.handleDoubleClick(ev);
     canvas.addEventListener('dblclick', this.onDoubleClick);
     this.onKeyDown = (ev: KeyboardEvent) => {
@@ -355,7 +702,9 @@ export class SanAndreasScene {
     }
   }
 
-  private onPointerDown: () => void = () => {};
+  private onPointerDown: (ev: PointerEvent) => void = () => {};
+  private onPointerMove: (ev: PointerEvent) => void = () => {};
+  private onPointerUp: (ev: PointerEvent) => void = () => {};
   private onDoubleClick: (ev: MouseEvent) => void = () => {};
   private onKeyDown: (ev: KeyboardEvent) => void = () => {};
   private onKeyUp: (ev: KeyboardEvent) => void = () => {};
@@ -593,6 +942,7 @@ export class SanAndreasScene {
       }
       for (const m of this.markers) markerPulse(m.marker, this.elapsed);
       this.updateLabels();
+      this.updateGizmoTransform();
       this.renderer.render(this.scene, this.camera);
       this.drawMinimap();
       this.trackPerf(dt, now);
@@ -648,11 +998,13 @@ export class SanAndreasScene {
     return this.quality;
   }
 
-  debugState(): { camera: number[]; target: number[]; flying: boolean } {
+  debugState(): { camera: number[]; target: number[]; flying: boolean; selected: string | null; placing: boolean } {
     return {
       camera: this.camera.position.toArray(),
       target: this.controls.target.toArray(),
       flying: Boolean(this.flight),
+      selected: this.selectedId,
+      placing: this.placingMode,
     };
   }
 
@@ -660,7 +1012,10 @@ export class SanAndreasScene {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     const canvas = this.opts.canvas;
-    canvas.removeEventListener('pointerdown', this.onPointerDown);
+    canvas.removeEventListener('pointerdown', this.onPointerDown, true);
+    canvas.removeEventListener('pointermove', this.onPointerMove);
+    canvas.removeEventListener('pointerup', this.onPointerUp);
+    canvas.removeEventListener('pointercancel', this.onPointerUp);
     canvas.removeEventListener('dblclick', this.onDoubleClick);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);

@@ -1,10 +1,29 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { fetchBinary, fetchPlaces, fetchVector, type Place } from '$lib/api';
+  import {
+    fetchBinary,
+    fetchPlaces,
+    fetchVector,
+    postTransaction,
+    searchCatalog,
+    type Place,
+    type SearchHit,
+  } from '$lib/api';
+  import { project } from '$lib/project.svelte';
   import { TerrainField } from '$lib/map/elevation';
-  import { SanAndreasScene, type QualityTier } from '$lib/map/scene';
+  import { SanAndreasScene, type QualityTier, type SceneNode } from '$lib/map/scene';
   import { bookmarkPlaces, faPlaceName } from '$lib/places';
   import { formatCount } from '$lib/format';
+
+  interface IrNodeEntry {
+    id: string;
+    name: string;
+    node: Record<string, unknown>;
+  }
+
+  interface IrState {
+    ir: { project: { name: string; target: string; database: string }; nodes: Record<string, IrNodeEntry> };
+  }
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let labelLayer: HTMLDivElement | undefined = $state();
@@ -25,11 +44,375 @@
   });
 
   let scene: SanAndreasScene | null = null;
+  let sceneReady = $state(false);
   let destroyed = false;
 
+  let searchQuery = $state('');
+  let searchKind = $state<'all' | 'object' | 'vehicle'>('all');
+  let searchResults = $state<SearchHit[]>([]);
+  let searchBusy = $state(false);
+  let searchError = $state('');
+  let pendingPlacement = $state<SearchHit | null>(null);
+  let selectedId = $state<string | null>(null);
+  let snapOn = $state(true);
+  let toast = $state<{ text: string; kind: 'ok' | 'error' } | null>(null);
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function genUuid(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for (let i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  function toSceneNode(entry: IrNodeEntry): SceneNode {
+    const n = entry.node as {
+      type?: string;
+      model?: number;
+      skin?: number;
+      pos?: { x: number; y: number; z: number };
+      rot?: { x: number; y: number; z: number } | number;
+      color1?: number;
+      color2?: number;
+    };
+    const pos = n.pos ?? { x: 0, y: 0, z: 0 };
+    if (n.type === 'vehicle') {
+      const rot = (n.rot as { x: number; y: number; z: number }) ?? { x: 0, y: 0, z: 0 };
+      return {
+        id: entry.id,
+        name: entry.name,
+        type: 'vehicle',
+        model: Number(n.model ?? 400),
+        pos,
+        rot,
+        color1: n.color1,
+        color2: n.color2,
+      };
+    }
+    if (n.type === 'spawn') {
+      return {
+        id: entry.id,
+        name: entry.name,
+        type: 'spawn',
+        skin: Number(n.skin ?? 0),
+        pos,
+        rot: { x: 0, y: 0, z: typeof n.rot === 'number' ? n.rot : 0 },
+      };
+    }
+    const rot = (n.rot as { x: number; y: number; z: number }) ?? { x: 0, y: 0, z: 0 };
+    return { id: entry.id, name: entry.name, type: 'object', model: Number(n.model ?? 0), pos, rot };
+  }
+
+  function extractNodes(state: IrState | null): SceneNode[] {
+    if (!state) return [];
+    return Object.values(state.ir.nodes).map(toSceneNode);
+  }
+
+  let stateNodes = $derived.by(() => extractNodes(project.state as IrState | null));
+  let selectedEntry = $derived.by(() => {
+    const state = project.state as IrState | null;
+    if (!selectedId || !state) return null;
+    return state.ir.nodes[selectedId] ?? null;
+  });
+  let selectedNode = $derived.by(() => (selectedEntry ? toSceneNode(selectedEntry) : null));
+  let nodeCount = $derived(stateNodes.length);
+
+  $effect(() => {
+    if (!sceneReady || !scene) return;
+    const nodes = stateNodes;
+    const sel = selectedId;
+    const armed = pendingPlacement !== null;
+    scene.setNodes(nodes, sel);
+    scene.setPlacingMode(armed);
+  });
+
   const qualityFa = (q: QualityTier): string => (q === 'low' ? 'سبک' : q === 'medium' ? 'متوسط' : 'بالا');
+  const kindLabel = (t: string): string => (t === 'vehicle' ? 'ماشین' : t === 'spawn' ? 'اسپاون' : 'آبجکت');
+
+  function showToast(text: string, kind: 'ok' | 'error' = 'ok') {
+    toast = { text, kind };
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast = null;
+    }, 3600);
+  }
+
+  async function runTx(label_fa: string, commands: unknown[]): Promise<boolean> {
+    try {
+      const res = await postTransaction({ label_fa, actor: 'human', commands });
+      if (!res.ok) {
+        showToast(res.issues?.[0]?.message_fa ?? res.error ?? 'انجام نشد.', 'error');
+        return false;
+      }
+      project.applyResult(res);
+      return true;
+    } catch (e) {
+      console.error(e);
+      showToast('ارتباط با هستهٔ برنامه برقرار نشد.', 'error');
+      return false;
+    }
+  }
+
+  async function runTxWithId(label_fa: string, commands: unknown[]): Promise<boolean> {
+    return runTx(label_fa, commands);
+  }
+
+  async function placeHit(hit: SearchHit, x: number, y: number): Promise<void> {
+    if (!scene) return;
+    const z = scene.groundAt(x, y);
+    const id = genUuid();
+    let command: unknown;
+    let label = '';
+    if (hit.kind === 'vehicle') {
+      command = {
+        type: 'place_vehicle',
+        id,
+        name: hit.name,
+        model: Number(hit.id),
+        pos: { x, y, z },
+        rot: { x: 0, y: 0, z: 0 },
+        color1: 0,
+        color2: 0,
+      };
+      label = `گذاشتن ماشین «${hit.name}»`;
+    } else if (hit.kind === 'object') {
+      command = {
+        type: 'place_object',
+        id,
+        name: hit.name,
+        model: Number(hit.id),
+        pos: { x, y, z },
+        rot: { x: 0, y: 0, z: 0 },
+      };
+      label = `گذاشتن آبجکت «${hit.name}»`;
+    } else {
+      return;
+    }
+    const ok = await runTxWithId(label, [command]);
+    if (ok) {
+      selectedId = id;
+      pendingPlacement = null;
+    }
+  }
+
+  async function placeAtFocus(hit: SearchHit): Promise<void> {
+    if (!scene) return;
+    const focus = scene.getFocusGroundPoint();
+    const n = nodeCount;
+    const ox = ((n % 5) - 2) * 9;
+    const oy = ((Math.floor(n / 5) % 5) - 2) * 9;
+    await placeHit(hit, focus.x + ox, focus.y + oy);
+  }
+
+  function armPlacement(hit: SearchHit) {
+    pendingPlacement = hit;
+    showToast(`روی نقشه کلیک کن تا «${hit.name}» گذاشته بشه؛ Esc برای لغو.`, 'ok');
+  }
+
+  function cancelPlacement() {
+    pendingPlacement = null;
+  }
+
+  function onSearchInput(ev: Event) {
+    searchQuery = (ev.currentTarget as HTMLInputElement).value;
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => void runSearch(), 160);
+  }
+
+  async function runSearch() {
+    const q = searchQuery.trim();
+    if (!q) {
+      searchResults = [];
+      searchError = '';
+      return;
+    }
+    searchBusy = true;
+    try {
+      const hits = await searchCatalog(q, searchKind, 24);
+      searchResults = hits.filter((h) => h.kind === 'object' || h.kind === 'vehicle').slice(0, 18);
+      searchError = searchResults.length === 0 ? 'چیزی پیدا نشد؛ اسم دیگه‌ای امتحان کن.' : '';
+    } catch (e) {
+      console.error(e);
+      searchError = 'جستجو انجام نشد.';
+    }
+    searchBusy = false;
+  }
+
+  function setKind(kind: 'all' | 'object' | 'vehicle') {
+    searchKind = kind;
+    if (searchQuery.trim()) void runSearch();
+  }
+
+  async function commitMove(id: string, pos: { x: number; y: number; z: number }) {
+    const state = project.state as IrState | null;
+    const name = state?.ir.nodes[id]?.name ?? 'آیتم';
+    const ok = await runTx(`جابه‌جایی «${name}»`, [{ type: 'move_node', id, pos }]);
+    if (!ok && scene) scene.setNodes(extractNodes(state), selectedId);
+  }
+
+  async function renameSelected(ev: Event) {
+    const input = ev.currentTarget as HTMLInputElement;
+    const node = selectedNode;
+    if (!node) return;
+    const name = input.value.trim();
+    if (!name) {
+      input.value = node.name;
+      showToast('اسم نمی‌تونه خالی باشه.', 'error');
+      return;
+    }
+    const ok = await runTx(`تغییر اسم به «${name}»`, [{ type: 'rename_node', id: node.id, name }]);
+    if (!ok) input.value = node.name;
+  }
+
+  async function moveField(axis: 'x' | 'y' | 'z', ev: Event) {
+    const input = ev.currentTarget as HTMLInputElement;
+    const node = selectedNode;
+    if (!node) return;
+    const val = Number(input.value);
+    if (!Number.isFinite(val)) {
+      input.value = node.pos[axis].toFixed(2);
+      showToast('عدد معتبر وارد کن.', 'error');
+      return;
+    }
+    const pos = { ...node.pos, [axis]: val };
+    if ((axis === 'x' || axis === 'y') && snapOn && scene) {
+      pos.z = scene.groundAt(pos.x, pos.y);
+    }
+    const ok = await runTx(`جابه‌جایی «${node.name}»`, [{ type: 'move_node', id: node.id, pos }]);
+    if (!ok) input.value = node.pos[axis].toFixed(2);
+  }
+
+  async function rotateField(ev: Event) {
+    const input = ev.currentTarget as HTMLInputElement;
+    const node = selectedNode;
+    if (!node) return;
+    const val = Number(input.value);
+    if (!Number.isFinite(val)) {
+      input.value = node.rot.z.toFixed(0);
+      return;
+    }
+    const ok = await runTx(`چرخوندن «${node.name}»`, [
+      { type: 'rotate_node', id: node.id, rot: { ...node.rot, z: val } },
+    ]);
+    if (!ok) input.value = node.rot.z.toFixed(0);
+  }
+
+  async function rotateSelected(delta: number) {
+    const node = selectedNode;
+    if (!node) return;
+    const z = (((node.rot.z + delta) % 360) + 360) % 360;
+    await runTx(`چرخوندن «${node.name}»`, [
+      { type: 'rotate_node', id: node.id, rot: { ...node.rot, z } },
+    ]);
+  }
+
+  async function groundSnapSelected() {
+    const node = selectedNode;
+    if (!node || !scene) return;
+    const z = scene.groundAt(node.pos.x, node.pos.y);
+    await runTx(`چسبوندن «${node.name}» به زمین`, [
+      { type: 'move_node', id: node.id, pos: { ...node.pos, z } },
+    ]);
+  }
+
+  async function duplicateSelected() {
+    const node = selectedNode;
+    if (!node || !scene) return;
+    const id = genUuid();
+    const x = node.pos.x + 6;
+    const y = node.pos.y + 6;
+    const z = scene.groundAt(x, y);
+    const name = `${node.name} — کپی`;
+    let command: unknown;
+    if (node.type === 'vehicle') {
+      command = {
+        type: 'place_vehicle',
+        id,
+        name,
+        model: node.model ?? 400,
+        pos: { x, y, z },
+        rot: node.rot,
+        color1: node.color1 ?? 0,
+        color2: node.color2 ?? 0,
+      };
+    } else if (node.type === 'spawn') {
+      command = {
+        type: 'place_spawn',
+        id,
+        name,
+        skin: node.skin ?? 0,
+        pos: { x, y, z },
+        rot: node.rot.z,
+      };
+    } else {
+      command = {
+        type: 'place_object',
+        id,
+        name,
+        model: node.model ?? 0,
+        pos: { x, y, z },
+        rot: node.rot,
+      };
+    }
+    const ok = await runTx(`کپی «${node.name}»`, [command]);
+    if (ok) selectedId = id;
+  }
+
+  async function deleteSelected() {
+    const node = selectedNode;
+    if (!node) return;
+    const ok = await runTx(`حذف «${node.name}»`, [{ type: 'remove_node', id: node.id }]);
+    if (ok) selectedId = null;
+  }
+
+  function setSnap(on: boolean) {
+    snapOn = on;
+    scene?.setSnap(on);
+  }
+
+  function onKeydown(ev: KeyboardEvent) {
+    const target = ev.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    const key = ev.key.toLowerCase();
+    if ((ev.ctrlKey || ev.metaKey) && key === 'z') {
+      ev.preventDefault();
+      if (ev.shiftKey) void project.redo();
+      else void project.undo();
+      return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && key === 'y') {
+      ev.preventDefault();
+      void project.redo();
+      return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && key === 'd' && selectedId) {
+      ev.preventDefault();
+      void duplicateSelected();
+      return;
+    }
+    if (ev.key === 'Escape') {
+      if (pendingPlacement) cancelPlacement();
+      else if (selectedId) selectedId = null;
+      return;
+    }
+    if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
+      ev.preventDefault();
+      void deleteSelected();
+      return;
+    }
+    if ((key === 'r') && selectedId) {
+      void rotateSelected(ev.shiftKey ? -90 : 90);
+    }
+  }
 
   onMount(async () => {
+    window.addEventListener('keydown', onKeydown);
+    void project.refresh();
     if (!canvas || !labelLayer || !minimap) return;
     try {
       progress = 18;
@@ -62,9 +445,20 @@
         onStats: (s) => {
           stats = s;
         },
+        onSelect: (id) => {
+          selectedId = id;
+        },
+        onPlaceAt: (x, y) => {
+          if (pendingPlacement) void placeHit(pendingPlacement, x, y);
+        },
+        onMoveCommit: (id, pos) => {
+          void commitMove(id, pos);
+        },
       });
-      console.info(`scene built in ${Math.round(performance.now() - t0)}ms`);
+      scene.setSnap(snapOn);
       scene.start();
+      sceneReady = true;
+      console.info(`scene built in ${Math.round(performance.now() - t0)}ms`);
       progress = 100;
       loading = false;
     } catch (e) {
@@ -76,8 +470,12 @@
 
   onDestroy(() => {
     destroyed = true;
+    window.removeEventListener('keydown', onKeydown);
+    if (toastTimer) clearTimeout(toastTimer);
+    if (searchTimer) clearTimeout(searchTimer);
     scene?.dispose();
     scene = null;
+    sceneReady = false;
   });
 
   function flyToPlace(place: Place) {
@@ -96,22 +494,122 @@
   }
 </script>
 
-<div class="map-wrap">
+<div class={pendingPlacement !== null ? 'map-wrap placing' : 'map-wrap'}>
   <canvas bind:this={canvas} id="viewport" aria-label="نقشهٔ سه‌بعدی سن آندریاس"></canvas>
   <div class="label-layer" bind:this={labelLayer} aria-hidden="true"></div>
 
   <div class="map-meta" dir="rtl">
     <div class="meta-title">سن آندریاس</div>
-    <div class="meta-sub">نقشهٔ زنده • داده‌های عمومی</div>
+    <div class="meta-sub">نقشهٔ زنده • {formatCount(nodeCount)} آیتم روی نقشه</div>
   </div>
 
   <div class="controls-hint" dir="rtl">
     <span>کشیدن: چرخش</span>
     <span>اسکرول: زوم</span>
-    <span>راست‌کلیک: جابه‌جایی</span>
     <span>WASD: پرواز</span>
-    <span>دابل‌کلیک: پرش به نقطه</span>
+    <span>دابل‌کلیک: پرش</span>
+    <span>R: چرخش • Del: حذف</span>
   </div>
+
+  <section class="search-panel" dir="rtl" aria-label="جستجو و چیدمان">
+    <div class="panel-head">
+      <div>
+        <strong>بذار روی نقشه</strong>
+        <span class="panel-sub">دنبال آبجکت یا ماشین بگرد</span>
+      </div>
+      {#if pendingPlacement}
+        <button class="mini-btn" onclick={cancelPlacement}>لغو</button>
+      {/if}
+    </div>
+    <div class="search-row">
+      <input
+        class="search-input"
+        type="search"
+        placeholder="مثلاً درخت، دیوار، Infernus"
+        value={searchQuery}
+        oninput={onSearchInput}
+        aria-label="جستجوی کاتالوگ"
+      />
+      {#if searchBusy}<span class="spinner" aria-hidden="true"></span>{/if}
+    </div>
+    <div class="kind-tabs" role="tablist" aria-label="نوع آیتم">
+      <button class={searchKind === 'all' ? 'kind active' : 'kind'} onclick={() => setKind('all')}>همه</button>
+      <button class={searchKind === 'object' ? 'kind active' : 'kind'} onclick={() => setKind('object')}>آبجکت</button>
+      <button class={searchKind === 'vehicle' ? 'kind active' : 'kind'} onclick={() => setKind('vehicle')}>ماشین</button>
+    </div>
+    {#if pendingPlacement}
+      <div class="armed-hint">روی نقشه کلیک کن تا «{pendingPlacement.name}» بذاری • Esc برای لغو</div>
+    {/if}
+    {#if searchError}
+      <p class="search-note">{searchError}</p>
+    {:else if searchResults.length === 0 && !searchBusy}
+      <p class="search-note">اسم آبجکت یا ماشین رو بنویس؛ فارسی هم قبوله.</p>
+    {/if}
+    {#if searchResults.length > 0}
+      <ul class="results">
+        {#each searchResults as hit (`${hit.kind}-${hit.id}`)}
+          <li class={pendingPlacement?.kind === hit.kind && pendingPlacement?.id === hit.id ? 'result armed' : 'result'}>
+            <button class="result-main" onclick={() => armPlacement(hit)} title="بذار روی نقشه">
+              <span class="badge">{hit.kind === 'vehicle' ? 'ماشین' : 'آبجکت'}</span>
+              <span class="result-name" dir="ltr">{hit.name}</span>
+              <span class="result-id" dir="ltr">#{hit.id}</span>
+            </button>
+            <button class="result-quick" onclick={() => placeAtFocus(hit)} title="بذار وسط صحنه">وسط</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+
+  {#if selectedNode}
+    <aside class="inspector" dir="rtl" aria-label="ویژگی‌های آیتم انتخاب‌شده">
+      <div class="panel-head">
+        <div>
+          <strong>ویژگی‌ها</strong>
+          <span class="panel-sub">
+            {kindLabel(selectedNode.type)} •
+            <span dir="ltr">#{selectedNode.model ?? selectedNode.skin}</span>
+          </span>
+        </div>
+        <button class="mini-btn" onclick={() => (selectedId = null)} aria-label="بستن">✕</button>
+      </div>
+      <label class="field">
+        <span>اسم</span>
+        <input value={selectedNode.name} onchange={renameSelected} />
+      </label>
+      <div class="coord-grid">
+        <label class="field">
+          <span>X</span>
+          <input type="number" step="0.5" value={selectedNode.pos.x.toFixed(2)} onchange={(e) => moveField('x', e)} />
+        </label>
+        <label class="field">
+          <span>Y</span>
+          <input type="number" step="0.5" value={selectedNode.pos.y.toFixed(2)} onchange={(e) => moveField('y', e)} />
+        </label>
+        <label class="field">
+          <span>Z</span>
+          <input type="number" step="0.5" value={selectedNode.pos.z.toFixed(2)} onchange={(e) => moveField('z', e)} />
+        </label>
+      </div>
+      <label class="field">
+        <span>چرخش (درجه)</span>
+        <input type="number" step="15" value={selectedNode.rot.z.toFixed(0)} onchange={rotateField} />
+      </label>
+      <label class="check-row">
+        <input type="checkbox" checked={snapOn} onchange={(e) => setSnap((e.currentTarget as HTMLInputElement).checked)} />
+        <span>چسبیدن به زمین و شبکهٔ ۱ متری</span>
+      </label>
+      <div class="btn-row">
+        <button class="action" onclick={() => rotateSelected(90)}>۹۰° بچرخون</button>
+        <button class="action" onclick={groundSnapSelected}>بچسبون به زمین</button>
+      </div>
+      <div class="btn-row">
+        <button class="action" onclick={duplicateSelected}>کپی</button>
+        <button class="action danger" onclick={deleteSelected}>حذف</button>
+      </div>
+      <p class="inspector-hint">با کلیک و کشیدن روی نقشه جابه‌جا کن؛ فلش‌های رنگی برای محورها هستن.</p>
+    </aside>
+  {/if}
 
   <div class="minimap-box" dir="ltr">
     <canvas bind:this={minimap} class="minimap" width="360" height="360" aria-label="نقشهٔ کوچک"></canvas>
@@ -143,6 +641,10 @@
     <span dir="ltr">{formatCount(Math.round(stats.fps))} fps</span>
     <span>کیفیت {qualityFa(stats.quality)}</span>
   </div>
+
+  {#if toast}
+    <div class={toast.kind === 'error' ? 'toast error' : 'toast'} role="status">{toast.text}</div>
+  {/if}
 
   {#if loading}
     <div class="loading-layer" dir="rtl">
@@ -179,6 +681,9 @@
     display: block;
     touch-action: none;
   }
+  .map-wrap.placing canvas#viewport {
+    cursor: crosshair;
+  }
   .label-layer {
     position: absolute;
     inset: 0;
@@ -211,14 +716,14 @@
   }
   .controls-hint {
     position: absolute;
-    top: 12px;
+    bottom: 206px;
     left: 14px;
     z-index: 4;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    max-width: 430px;
-    font-size: 11px;
+    max-width: 270px;
+    font-size: 10.5px;
     color: #a8b8cc;
   }
   .controls-hint span {
@@ -227,6 +732,273 @@
     padding: 3px 8px;
     border-radius: 999px;
     backdrop-filter: blur(8px);
+  }
+  .search-panel,
+  .inspector {
+    position: absolute;
+    z-index: 5;
+    width: 286px;
+    background: rgba(9, 15, 25, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 11px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38);
+  }
+  .search-panel {
+    top: 74px;
+    left: 14px;
+  }
+  .inspector {
+    top: 82px;
+    right: 14px;
+    width: 274px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+  .panel-head strong {
+    display: block;
+    font-size: 13.5px;
+    color: #f1f7ff;
+  }
+  .panel-sub {
+    display: block;
+    font-size: 10.5px;
+    color: #8496ad;
+    margin-top: 2px;
+  }
+  .mini-btn {
+    font-family: inherit;
+    font-size: 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #d5e0ee;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+  .mini-btn:hover {
+    background: rgba(79, 209, 197, 0.14);
+  }
+  .search-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.05);
+    color: #eef4fb;
+    outline: none;
+  }
+  .search-input::placeholder {
+    color: #6f8198;
+  }
+  .search-input:focus {
+    border-color: rgba(84, 220, 208, 0.55);
+  }
+  .spinner {
+    position: absolute;
+    left: 10px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    border-top-color: #5fe3d8;
+    animation: spin 0.7s linear infinite;
+  }
+  .kind-tabs {
+    display: flex;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  .kind {
+    font-family: inherit;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: #b8c7da;
+    cursor: pointer;
+  }
+  .kind.active {
+    background: rgba(79, 209, 197, 0.16);
+    border-color: rgba(84, 220, 208, 0.5);
+    color: #dffffb;
+  }
+  .armed-hint {
+    margin-top: 7px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: #ffe6a8;
+    background: rgba(246, 196, 83, 0.1);
+    border: 1px solid rgba(246, 196, 83, 0.25);
+    border-radius: 9px;
+    padding: 5px 8px;
+  }
+  .search-note {
+    margin: 9px 2px 0;
+    font-size: 11px;
+    line-height: 1.8;
+    color: #8ea1b8;
+  }
+  .results {
+    list-style: none;
+    margin: 9px 0 0;
+    padding: 0;
+    max-height: 214px;
+    overflow-y: auto;
+    display: grid;
+    gap: 5px;
+  }
+  .result {
+    display: flex;
+    gap: 4px;
+  }
+  .result-main {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.035);
+    color: #e4edf8;
+    cursor: pointer;
+    text-align: right;
+  }
+  .result.armed .result-main {
+    border-color: rgba(246, 196, 83, 0.55);
+    background: rgba(246, 196, 83, 0.12);
+  }
+  .result-main:hover {
+    background: rgba(84, 220, 208, 0.11);
+    border-color: rgba(84, 220, 208, 0.35);
+  }
+  .badge {
+    flex-shrink: 0;
+    font-size: 9.5px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(84, 220, 208, 0.14);
+    color: #9befE6;
+  }
+  .result-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11.5px;
+    direction: ltr;
+    text-align: left;
+  }
+  .result-id {
+    flex-shrink: 0;
+    font-size: 10px;
+    color: #7d90a8;
+  }
+  .result-quick {
+    font-family: inherit;
+    font-size: 10.5px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd8e8;
+    padding: 0 7px;
+    cursor: pointer;
+  }
+  .result-quick:hover {
+    background: rgba(79, 209, 197, 0.14);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+    font-size: 10.5px;
+    color: #8ea1b8;
+  }
+  .field input {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.045);
+    color: #eef4fb;
+    direction: ltr;
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .field input:focus {
+    outline: none;
+    border-color: rgba(84, 220, 208, 0.55);
+  }
+  .coord-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: #b9c8da;
+    margin: 2px 0 9px;
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .action {
+    flex: 1;
+    font-family: inherit;
+    font-size: 11px;
+    padding: 7px 6px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.045);
+    color: #dbe6f4;
+    cursor: pointer;
+    transition: transform 150ms ease, background 150ms ease;
+  }
+  .action:hover {
+    background: rgba(84, 220, 208, 0.13);
+    transform: translateY(-1px);
+  }
+  .action.danger {
+    color: #ffb4ad;
+    border-color: rgba(255, 120, 110, 0.28);
+    background: rgba(255, 110, 100, 0.08);
+  }
+  .action.danger:hover {
+    background: rgba(255, 110, 100, 0.18);
+  }
+  .inspector-hint {
+    margin: 4px 0 0;
+    font-size: 10px;
+    line-height: 1.7;
+    color: #7d90a8;
   }
   .minimap-box {
     position: absolute;
@@ -332,11 +1104,33 @@
     background: #f6c453;
     box-shadow: 0 0 8px #f6c453;
   }
+  .toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9;
+    background: rgba(13, 30, 27, 0.94);
+    border: 1px solid rgba(84, 220, 208, 0.4);
+    color: #d8fffa;
+    font-size: 12px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    max-width: 70%;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .toast.error {
+    background: rgba(38, 17, 17, 0.95);
+    border-color: rgba(255, 120, 110, 0.45);
+    color: #ffd7d2;
+  }
   .loading-layer,
   .error-layer {
     position: absolute;
     inset: 0;
-    z-index: 8;
+    z-index: 12;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -395,8 +1189,27 @@
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.65; transform: scale(0.94); }
   }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @media (max-width: 980px) {
+    .search-panel,
+    .inspector {
+      width: 240px;
+    }
+    .controls-hint {
+      display: none;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .loader-logo { animation: none; }
-    .loader-fill, .chip { transition: none; }
+    .loader-logo,
+    .spinner {
+      animation: none !important;
+    }
+    .loader-fill,
+    .chip,
+    .action {
+      transition: none !important;
+    }
   }
 </style>

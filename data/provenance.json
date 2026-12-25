@@ -14,11 +14,11 @@
     "min": -3000.0,
     "max": 3000.0,
     "encoding": "u16_le_cm",
-    "source": "SAmin.hmap (MapAndreas minimal 3m grid, resampled bilinearly to 512x512 over [-3000,3000])",
-    "max_height_m": 521.67,
+    "source": "SAmin.hmap (MapAndreas minimal 3m grid, resampled bilinearly to 512x512 over [-3000,3000], 7x7 median filter + urban >40m compression to remove building-roof spikes)",
+    "max_height_m": 500.03,
     "max_height_at": [
-      -2436.4,
-      -1614.5
+      -2424.7,
+      -1626.2
     ],
     "landmask_size": 256
   },
@@ -42,8 +42,8 @@
       "license": "Public community height dataset (MapAndreas plugin MIT at https://github.com/Southclaws/samp-plugin-mapandreas; factual terrain heights, not a Rockstar asset)",
       "license_url": "https://github.com/Southclaws/samp-plugin-mapandreas/blob/master/LICENSE",
       "fetched": "2026-12-25",
-      "transformation": "Resampled MapAndreas SAmin 3m height grid (uint16 cm) to 512x512 over [-3000,3000]^2",
-      "sha256": "2c423c998d738bd0cba8d9b86a3ae379e398ac8992eecd4214cbbb88960a719d"
+      "transformation": "Resampled MapAndreas SAmin 3m height grid (uint16 cm) to 512x512 over [-3000,3000]^2, 7x7 median filter removes buildings, preserves terrain",
+      "sha256": "a8bc4bf6c36be270bfa4f0ae0c99dda840ce12d79cb824fb3bb7757383245b63"
     },
     {
       "dataset": "data/map/heightfield.json",
@@ -54,7 +54,7 @@
       "license_url": "https://github.com/Southclaws/samp-plugin-mapandreas/blob/master/LICENSE",
       "fetched": "2026-12-25",
       "transformation": "Heightfield metadata and max-height point",
-      "sha256": "e5f941a11f74df15d9b398eba874f3abb8170ce60ea723cbeacdef1b503a8bff"
+      "sha256": "e547a4fcaf2b95d5c3ed8aed9bd36012d1e7363d2c6c9d6e9c22ab042880d70a"
     },
     {
       "dataset": "data/map/landmask.bin",
@@ -87,7 +87,7 @@
       "license_url": "https://github.com/openmultiplayer/web",
       "fetched": "2026-12-25",
       "transformation": "Objects (Prineside + open.mp custom objects), vehicles, skins, interiors from open.mp/web, places from MIT gamemode spawns + heightfield peak",
-      "sha256": "13d4ec8071d7ec034bca424c474c02de0242c3f448d1aa07f9c46b63fd619e2c"
+      "sha256": "6dfa307d87268fab58fbb6bfe1377b7be93a8f92fc623314008242a8bd1397fe"
     },
     {
       "dataset": "spawns",

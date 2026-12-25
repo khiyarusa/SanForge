@@ -3,10 +3,10 @@
   "min": -3000.0,
   "max": 3000.0,
   "encoding": "u16_le_cm",
-  "source": "SAmin.hmap (MapAndreas minimal 3m grid, resampled bilinearly to 512x512 over [-3000,3000])",
-  "max_height_m": 521.67,
+  "source": "SAmin.hmap (MapAndreas minimal 3m grid, resampled bilinearly to 512x512 over [-3000,3000], 7x7 median filter + urban >40m compression to remove building-roof spikes)",
+  "max_height_m": 500.03,
   "max_height_at": [
-    -2436.4,
-    -1614.5
+    -2424.7,
+    -1626.2
   ]
 }

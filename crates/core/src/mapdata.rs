@@ -176,6 +176,50 @@ pub struct Catalog {
     conn: Connection,
 }
 
+/// Expands common Persian search words into English catalog terms / kinds so
+/// search-to-place works in both Persian and English (names stay factual).
+fn expand_query(query: &str, kind: &str) -> (String, String) {
+    let mut kind_out = kind.trim().to_string();
+    let q = query.trim().to_lowercase();
+    let aliases: &[(&str, &str, &str)] = &[
+        ("ماشین", "vehicle", ""),
+        ("خودرو", "vehicle", ""),
+        ("ماشین‌ها", "vehicle", ""),
+        ("آبجکت", "object", ""),
+        ("شیء", "object", ""),
+        ("درخت", "object", "tree"),
+        ("درخت‌ها", "object", "tree"),
+        ("دیوار", "object", "wall"),
+        ("خانه", "object", "house"),
+        ("چراغ", "object", "light"),
+        ("نور", "object", "light"),
+        ("ستون", "object", "pole"),
+        ("نیمکت", "object", "bench"),
+        ("نرده", "object", "fence"),
+        ("فنس", "object", "fence"),
+        ("سنگ", "object", "rock"),
+        ("پلیس", "vehicle", "police"),
+        ("آمبولانس", "vehicle", "ambulance"),
+        ("تاکسی", "vehicle", "taxi"),
+        ("اتوبوس", "vehicle", "bus"),
+        ("موتور", "vehicle", "Bikes"),
+        ("هلیکوپتر", "vehicle", "Helicopters"),
+        ("قایق", "vehicle", "Boats"),
+        ("کامیون", "vehicle", "truck"),
+        ("اسکین", "skin", ""),
+        ("مکان", "place", ""),
+    ];
+    for (fa, k, en) in aliases {
+        if q.contains(fa) {
+            if kind_out.is_empty() || kind_out == "all" {
+                kind_out = (*k).to_string();
+            }
+            return ((*en).to_string(), kind_out);
+        }
+    }
+    (query.trim().to_string(), kind_out)
+}
+
 impl Catalog {
     pub fn open() -> Result<Self, String> {
         let path = catalog_path()?;
@@ -198,19 +242,26 @@ impl Catalog {
         })
     }
 
-    /// Search objects/vehicles/skins by ID or name (case-insensitive substring).
+    /// Search objects/vehicles/skins/places by ID or name (case-insensitive
+    /// substring), with Persian alias expansion (e.g. «درخت» → tree).
     pub fn search(&self, query: &str, kind: &str, limit: usize) -> Result<Vec<SearchHit>, String> {
-        let q = query.trim();
+        let (expanded, kind) = expand_query(query, kind);
+        let kind = kind.as_str();
+        let q = expanded.trim().to_string();
         let like = format!("%{}%", q.replace(['%', '_'], ""));
         let limit = limit.clamp(1, 200) as i64;
-        let as_id = q.parse::<i64>().ok();
+        let as_id = if q.is_empty() {
+            None
+        } else {
+            q.parse::<i64>().ok()
+        };
         let mut hits = Vec::new();
         if kind.is_empty() || kind == "all" || kind == "object" || kind == "objects" {
             let mut stmt = self
                 .conn
                 .prepare(
                     "SELECT id, name, width, length, height FROM objects
-                     WHERE (?1 IS NOT NULL AND id = ?1) OR (?2 != '' AND name LIKE ?3 COLLATE NOCASE)
+                     WHERE (?1 IS NOT NULL AND id = ?1) OR (name LIKE ?3 COLLATE NOCASE)
                      ORDER BY (id = ?1) DESC, id ASC LIMIT ?4",
                 )
                 .map_err(|e| e.to_string())?;
@@ -239,7 +290,7 @@ impl Catalog {
                 .conn
                 .prepare(
                     "SELECT id, name, category FROM vehicles
-                     WHERE (?1 IS NOT NULL AND id = ?1) OR (?2 != '' AND name LIKE ?3 COLLATE NOCASE)
+                     WHERE (?1 IS NOT NULL AND id = ?1) OR (name LIKE ?3 COLLATE NOCASE) OR (category LIKE ?3 COLLATE NOCASE)
                      ORDER BY (id = ?1) DESC, id ASC LIMIT ?4",
                 )
                 .map_err(|e| e.to_string())?;
@@ -268,7 +319,7 @@ impl Catalog {
                 .conn
                 .prepare(
                     "SELECT id, name, location FROM skins
-                     WHERE (?1 IS NOT NULL AND id = ?1) OR (?2 != '' AND name LIKE ?3 COLLATE NOCASE)
+                     WHERE (?1 IS NOT NULL AND id = ?1) OR (name LIKE ?3 COLLATE NOCASE)
                      ORDER BY (id = ?1) DESC, id ASC LIMIT ?4",
                 )
                 .map_err(|e| e.to_string())?;
@@ -292,12 +343,14 @@ impl Catalog {
                 hits.push(row.map_err(|e| e.to_string())?);
             }
         }
-        if kind.is_empty() || kind == "all" || kind == "place" || kind == "places" {
+        if !q.is_empty()
+            && (kind.is_empty() || kind == "all" || kind == "place" || kind == "places")
+        {
             let mut stmt = self
                 .conn
                 .prepare(
                     "SELECT id, name, category, city, x, y, z FROM places
-                     WHERE ?1 != '' AND name LIKE ?2 COLLATE NOCASE
+                     WHERE name LIKE ?2 COLLATE NOCASE
                      ORDER BY name ASC LIMIT ?3",
                 )
                 .map_err(|e| e.to_string())?;
@@ -321,6 +374,21 @@ impl Catalog {
                 hits.push(row.map_err(|e| e.to_string())?);
             }
         }
+        let ql = q.to_lowercase();
+        hits.sort_by_key(|h| {
+            let name = h.name.to_lowercase();
+            if !ql.is_empty() && h.id == q {
+                0
+            } else if !ql.is_empty() && name == ql {
+                1
+            } else if !ql.is_empty() && name.starts_with(&ql) {
+                2
+            } else if !ql.is_empty() && name.contains(&ql) {
+                3
+            } else {
+                4
+            }
+        });
         hits.truncate(limit as usize);
         Ok(hits)
     }
@@ -413,6 +481,12 @@ mod tests {
         assert!(by_id.iter().any(|h| h.name == "Infernus"));
         let objects = cat.search("tree", "object", 10).unwrap();
         assert!(!objects.is_empty());
+        let persian = cat.search("درخت", "all", 10).unwrap();
+        assert!(!persian.is_empty());
+        assert!(persian.iter().all(|h| h.kind == "object"));
+        let cars = cat.search("ماشین", "all", 10).unwrap();
+        assert!(!cars.is_empty());
+        assert!(cars.iter().all(|h| h.kind == "vehicle"));
         let places = cat.search("Los Santos", "place", 10).unwrap();
         assert!(places.iter().any(|p| p.name == "Los Santos"));
     }

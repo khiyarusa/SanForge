@@ -439,25 +439,53 @@ def build_heightfield() -> dict:
         idx = (gy // 3) * 2000 + gx // 3
         return vals[idx] / 100.0
 
-    out = array.array("H", [0]) * (HF_SIZE * HF_SIZE)
-    max_h = -1.0
-    max_xy = (0.0, 0.0)
+    import numpy as np
+
+    grid = np.zeros((HF_SIZE, HF_SIZE), dtype=np.float32)
     for iy in range(HF_SIZE):
         wy = -3000.0 + iy * 6000.0 / (HF_SIZE - 1)
         for ix in range(HF_SIZE):
             wx = -3000.0 + ix * 6000.0 / (HF_SIZE - 1)
-            h = sample(wx, wy)
-            cm = max(0, min(65535, int(round(h * 100.0))))
-            out[iy * HF_SIZE + ix] = cm
-            if h > max_h:
-                max_h = h
-                max_xy = (wx, wy)
+            grid[iy, ix] = sample(wx, wy)
+    # MapAndreas heights include downtown skyscraper roofs (e.g. ~328m in LS).
+    # A 7x7 (≈82m) median filter removes narrow building spikes while keeping
+    # real terrain relief (Mount Chiliad stays ~490m).
+    pad = 3
+    padded = np.pad(grid, pad, mode="edge")
+    windows = np.lib.stride_tricks.sliding_window_view(padded, (7, 7))
+    filtered = np.median(windows, axis=(2, 3))
+    # In the three urban boxes the public heightmap still contains wide
+    # skyscraper-roof clusters (e.g. ~186m in downtown Los Santos). Compress
+    # heights above 40m there so city ground stays usable for placement and
+    # the generated city skyline reads naturally; natural terrain outside the
+    # cities (including Mount Chiliad) is preserved.
+    xs = -3000.0 + np.arange(HF_SIZE) * 6000.0 / (HF_SIZE - 1)
+    ys = -3000.0 + np.arange(HF_SIZE) * 6000.0 / (HF_SIZE - 1)
+    xx, yy = np.meshgrid(xs, ys)
+    urban = (
+        ((xx > 0) & (xx < 2950) & (yy > -2800) & (yy < -450))
+        | ((xx > -2950) & (xx < -1150) & (yy > -950) & (yy < 1250))
+        | ((xx > 1150) & (xx < 2950) & (yy > 1200) & (yy < 2950))
+    )
+    excess = np.maximum(0.0, filtered - 40.0)
+    filtered = np.where(urban, filtered - excess * 0.85, filtered)
+    max_idx = np.unravel_index(int(np.argmax(filtered)), filtered.shape)
+    max_h = float(filtered[max_idx])
+    max_xy = (
+        -3000.0 + max_idx[1] * 6000.0 / (HF_SIZE - 1),
+        -3000.0 + max_idx[0] * 6000.0 / (HF_SIZE - 1),
+    )
+    out = array.array("H", [0]) * (HF_SIZE * HF_SIZE)
+    for iy in range(HF_SIZE):
+        for ix in range(HF_SIZE):
+            cm = int(round(float(filtered[iy, ix]) * 100.0))
+            out[iy * HF_SIZE + ix] = max(0, min(65535, cm))
     meta = {
         "size": HF_SIZE,
         "min": -3000.0,
         "max": 3000.0,
         "encoding": "u16_le_cm",
-        "source": "SAmin.hmap (MapAndreas minimal 3m grid, resampled bilinearly to 512x512 over [-3000,3000])",
+        "source": "SAmin.hmap (MapAndreas minimal 3m grid, resampled bilinearly to 512x512 over [-3000,3000], 7x7 median filter + urban >40m compression to remove building-roof spikes)",
         "max_height_m": round(max_h, 2),
         "max_height_at": [round(max_xy[0], 1), round(max_xy[1], 1)],
     }
@@ -692,7 +720,7 @@ def write_provenance(counts: dict, hf_meta: dict) -> None:
         ("data/map/vector.json", "vector_map",
          "Parsed SVG compound paths/polygons/rects preserving contours; SVG pixels -> world coords x=svgx-3000, y=3000-svgy; Douglas-Peucker 0.8 units; layers land/offroad/road_casing/road_core/road_detail"),
         ("data/map/heightfield.bin", "heightmap",
-         "Resampled MapAndreas SAmin 3m height grid (uint16 cm) to 512x512 over [-3000,3000]^2"),
+         "Resampled MapAndreas SAmin 3m height grid (uint16 cm) to 512x512 over [-3000,3000]^2, 7x7 median filter removes buildings, preserves terrain"),
         ("data/map/heightfield.json", "heightmap", "Heightfield metadata and max-height point"),
         ("data/map/landmask.bin", "vector_map", "Rasterized land/water mask (256x256, 255=land) from Outline polygons"),
         ("data/map/landmask.json", "vector_map", "Land mask metadata"),
