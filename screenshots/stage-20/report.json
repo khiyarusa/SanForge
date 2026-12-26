@@ -1,0 +1,25 @@
+{
+  "canvasShare": 0.9184,
+  "extra": {
+    "panel": "vehicles"
+  },
+  "counts": {
+    "jobs": 8,
+    "factions": 5,
+    "shops": 1,
+    "businesses": 1,
+    "houses": 1,
+    "items": 4,
+    "missions": 0,
+    "dialogs": 0,
+    "rules": 0,
+    "nodes": 18
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "vehiclesEnabled": true
+  },
+  "errors": []
+}

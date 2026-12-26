@@ -34,7 +34,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 17 | Economy core | done | see below | green | economy_rp template + price table; pure EconomyConfig::simulate (gross/salaries/tax/net/warnings) with Panel simulator UI + /api/economy/simulate; SetPrice/SetEconomy commands + undo; anti-dupe SF_GuardMoney and SF_NewPlayerEconomy codegen; tax/inflation/paycheck sanity validation; screenshots/stage-17/ + report all true |
 | 18 | Shops and businesses | done | see below | green | shops_rp template (24/7 + items + business ownership); SystemsPanel Shops tab with price cards, stock, add/delete, business buy/sell buttons via BusinessSet; validation shop_no_stock/owner missing; codegen feature system.shops; screenshots/stage-18/ + report all true |
 | 19 | Houses and properties | done | see below | green | houses_rp template with starter interior node, furniture items, house vehicles, price/rent/keys; SystemsPanel Houses tab add/delete + furniture add; HouseSet/RemoveNode cross-ref validation house_interior_missing/vehicle model; codegen house metadata + vehicle spawns; screenshots/stage-19/ + report all true |
-| 20–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 20 | Vehicles system | done | see below | green | vehicles_rp template (dealership + job vehicle pool + garage POI); SystemsPanel Vehicles tab fuel/repair/impound form; SetVehicleSystem validation + codegen SF_InitVehicleFuel/gSF_fuel; 2000-vehicle limit boundary tested via validation + PlaceVehicle guard; screenshots/stage-20/ + report all true |
+| 21–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -491,3 +492,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 
 - houses_rp template with starter interior node, furniture items, house vehicles, price/rent/keys; SystemsPanel Houses tab add/delete + furniture add; HouseSet/RemoveNode cross-ref validation house_interior_missing/vehicle model; codegen house metadata + vehicle spawns; screenshots/stage-19/ + report all true.
 - Issue/commit ref: #158; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
+
+
+## Stage 20 — Vehicles system (2026-12-26)
+
+- vehicles_rp template (dealership + job vehicle pool + garage POI); SystemsPanel Vehicles tab fuel/repair/impound form; SetVehicleSystem validation + codegen SF_InitVehicleFuel/gSF_fuel; 2000-vehicle limit boundary tested via validation + PlaceVehicle guard; screenshots/stage-20/ + report all true.
+- Issue/commit ref: #159; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
