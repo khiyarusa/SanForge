@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 39 — next stage (in progress through 59).
+- Current stage: 40 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -53,7 +53,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 36 | World atmosphere and dynamic systems | done | see below | green | Atmosphere/minigames templates wire weather cycles, ambience zones, speed/time/weather codegen, race checkpoints/routes; atmosphere validation tests (empty weather/interval, ambience invalid, missing race checkpoint); 2 tests; full_rp boots with SetWeather/races both targets |
 | 37 | Validation depth and fix-it actions | done | see below | green | `validation.rs` issue summary grouped by area + fix_commands/fix_all_commands atomic Command-Bus fixes (rename/coords/rot/jobs/shops/houses/items/missions/layers/factions/dialog truncate/accounts); `/api/validation/suite` + `/api/validation/fix`; Issue Center UI in ExportTools with summary chips, clean state checklist, issue list + fix-all; 3 tests incl. 50-case proptest Persian messages & fix validity; screenshot stage-37 + report |
 | 38 | Export packaging polish | done | see below | green | `zip.rs` deterministic store-only ZIP writer/reader with CRC32 + path/truncation checks; `package_zip`; manifest packaging block (zip/standalone/clean_machine/RUN-FA/stream distance/rate/boot_evidence command); RUN-FA one-click guide; classic config tuned by map size/layers; `/api/export/zip` + `sanforge-export --zip`; 2 tests (zip entries==files==manifest, config tuning); clean-machine standalone verified |
-| 39–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 39 | Performance hardening (weak PC) | done | see below | green | `perf-gate.mjs` CI gate (dist ≤4MiB, JS ≤2MiB, entry ≤1.2MiB, lazy CodeMirror chunk separate, quality caps 1/1.25/1.5, reduced-motion CSS, instancing, texture LRU cache); CI frontend step; weak-PC low-tier screenshot + report (canvas 90.62%, draw 17, tris 24.9k, pixelRatio 1); perf smoke snapshot (28 draw, 45.4k tris, 22.5 fps SwiftShader); budget 1566 KiB / JS 1317 KiB |
+| 40–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -617,3 +618,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 38 — Export packaging polish (2026-12-26)
 
 - `zip.rs` deterministic store-only ZIP writer/reader with CRC32 + path/truncation checks; `package_zip`; manifest packaging block (zip/standalone/clean_machine/RUN-FA/stream distance/rate/boot_evidence command); RUN-FA one-click guide; classic config tuned by map size/layers; `/api/export/zip` + `sanforge-export --zip`; 2 tests (zip entries==files==manifest, config tuning); clean-machine standalone verified.
+
+
+## Stage 39 — Performance hardening (weak PC) (2026-12-26)
+
+- `perf-gate.mjs` CI gate (dist ≤4MiB, JS ≤2MiB, entry ≤1.2MiB, lazy CodeMirror chunk separate, quality caps 1/1.25/1.5, reduced-motion CSS, instancing, texture LRU cache); CI frontend step; weak-PC low-tier screenshot + report (canvas 90.62%, draw 17, tris 24.9k, pixelRatio 1); perf smoke snapshot (28 draw, 45.4k tris, 22.5 fps SwiftShader); budget 1566 KiB / JS 1317 KiB.

@@ -1,0 +1,28 @@
+{
+  "errors": [],
+  "canvasShare": 0.9062,
+  "metrics": {
+    "canvasShare": 0.90618896484375,
+    "perf": {
+      "ready": true,
+      "fps": 21,
+      "p95Ms": 50,
+      "quality": "low",
+      "drawCalls": 17,
+      "triangles": 24892,
+      "buildings": 263,
+      "trees": 14
+    },
+    "quality": "low",
+    "creator": true,
+    "pixelRatio": 1
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "lowQualityForced": true,
+    "drawCallsUnder80": true,
+    "trianglesUnder400k": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  }
+}
