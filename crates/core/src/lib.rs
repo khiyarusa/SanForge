@@ -11,6 +11,7 @@ pub mod command;
 pub mod ir;
 pub mod mapdata;
 pub mod realmap;
+pub mod renderware;
 pub mod store;
 
 pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};
