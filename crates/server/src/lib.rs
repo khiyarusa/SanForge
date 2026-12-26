@@ -1812,6 +1812,20 @@ fn handle_request(
         respond_json(request, 200, out.to_string());
         return;
     }
+    if method == Method::Get && url == "/api/balance" {
+        let players = query_param(&raw_url, "players")
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(10)
+            .clamp(1, 1000);
+        let bus = bus.lock().unwrap();
+        let report = sanforge_core::balance::balance_report(bus.ir(), players);
+        respond_json(
+            request,
+            200,
+            serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".into()),
+        );
+        return;
+    }
     if method == Method::Get && url == "/api/economy/simulate" {
         let players = query_param(&raw_url, "players")
             .and_then(|v| v.parse::<u32>().ok())

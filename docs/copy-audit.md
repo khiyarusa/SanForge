@@ -62,3 +62,10 @@
 - [x] Check labels are human: «اعتبارسنجی قبل از کدجن»، «خروجی تکرارپذیر»، «کامنت‌های خوانا»، «ناحیه‌های کد کاربر حفظ شدن»، «بدون TODO/FIXME».
 - [x] No fake compile claim: UI only shows the real static checks + warning count and points to boot tests for compile evidence.
 - [x] English toggle covers title, explanation, target buttons, status pills and all check labels.
+
+## Stage 73 — balance dashboard copy
+
+- [x] Header states the truth plainly: «همهٔ عددها مستقیم از IR همین پروژه میاد؛ هیچ عدد پولی ثابتی اضافه نمی‌شه.»
+- [x] Warnings say «فقط هشدار — هیچ اصلاح خودکاری انجام نمی‌شه.»; each warning explains the value + a concrete next step (مالیات، تورم، بازگشت سرمایه، اجاره، قیمت بنزین).
+- [x] Chart/legend/summary labels are human: «نمودار یک روز سرور (۲۴ ساعت)»، «درآمد تجمعی»، «خالص»، «مالیات»، «سقف فروش فروشگاه/روز»، «پول شروع با تورم»، «عددها از کجا اومدن؟».
+- [x] English toggle covers dashboard title, subtitle, controls, chart title, day summary, price sanity, warnings heading and source summary label.

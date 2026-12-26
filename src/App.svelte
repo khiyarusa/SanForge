@@ -502,7 +502,7 @@
             {#if sceneToast}<p class="scene-toast">{sceneToast}</p>{/if}
           </div>
         {:else if activeArea === 'systems'}
-          <SystemsPanel />
+          <SystemsPanel {lang} />
         {:else if activeArea === 'build'}
           <div class="build-tabs four">
             <button class={buildTab === 'dialog' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'dialog')}>دیالوگ</button>

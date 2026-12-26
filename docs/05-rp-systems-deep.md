@@ -100,3 +100,37 @@ checks, speed/teleport sanity) with honest limits explained.
   mission references warns with the list of dependents.
 - Persian names and messages by default, English toggle per project; generated
   player-facing text is human, not AI-sounding.
+
+## Stage 73 — balance dashboards: economy day simulation + price sanity (2026-12-26)
+
+- `crates/core/src/balance.rs` (pure, IR-derived only): `balance_report(ir,
+  players)` schema `sanforge-balance-report/v1` with job rows (entry/top
+  paycheck, paychecks/day from `paycheck_interval_s`, income/day), faction
+  payroll rows, business income/day + payback days (`price / (income_per_hour
+  × 24)`), house rent/day + payback days (`price / rent`), shop stock value +
+  sales cap/day (`price × restock_amount × 86400 / restock_interval_s`),
+  vehicle costs (`cost_per_100km = consumption × 100 × fuel price from IR
+  price table`, tank range), totals (gross, tax from IR `tax_percent`, net,
+  per-player income, starting money/bank after IR inflation), 25-point hourly
+  day curve (hour 0 = 0, hour 24 = daily totals, monotonic; salary steps at
+  paycheck intervals + other income linearised) and `sources_fa` explaining
+  each formula. Scenario players count is the only input; no money constants
+  are hardcoded.
+- `balance_warnings(ir)` returns Persian `balance_*` warnings for tax >30%,
+  |inflation| >20%, non-positive job paychecks/items/shop prices/restock
+  interval/faction salary, no money sink for active jobs, scenario daily
+  income >10× starting money, business payback >60 days, house rent > price,
+  shop price below item base price, missing fuel price, invalid vehicle
+  consumption/capacity. They appear in `validation::issue_summary` as
+  warnings (counted in warnings + economy area) and `fix_commands` returns
+  none for them — never auto-fixed, never block export.
+- Server `GET /api/balance?players=N`; UI `BalanceDashboard.svelte` in
+  Systems → «توازن اقتصاد» tab (FA+EN): SVG day curve, day summary stats, job
+  income bars, business/house/shop payback rows, vehicle cost chips, balance
+  warning list with «فقط هشدار — هیچ اصلاح خودکاری انجام نمی‌شه.», collapsible
+  formula sources, players recalc.
+- Tests `crates/core/tests/stage73_balance.rs` (3 tests): exact math from
+  custom IR, warnings set + Issue Center warning counts + never-autofix +
+  export not blocked, proptest 64 cases (curve endpoint/monotonic/tax/
+  determinism/player scaling). Evidence `screenshots/stage-73/` (3 shots FA/EN
+  + `balance-report.json` + `report.json` 13 checks true).

@@ -264,7 +264,10 @@ pub fn fixable_codes() -> &'static [&'static str] {
 
 /// Summary for the issue center UI: grouped counts by category.
 pub fn issue_summary(ir: &Ir) -> serde_json::Value {
-    let issues = ir.validate();
+    let mut issues = ir.validate();
+    issues.extend(crate::balance::balance_warnings(ir));
+    issues.sort_by(|a, b| a.code.cmp(&b.code).then(a.node.cmp(&b.node)));
+    issues.dedup_by(|a, b| a.code == b.code && a.node == b.node);
     let count = |pred: fn(&str) -> bool| issues.iter().filter(|i| pred(&i.code)).count();
     serde_json::json!({
         "total": issues.len(),
@@ -274,7 +277,7 @@ pub fn issue_summary(ir: &Ir) -> serde_json::Value {
             "scene": count(|c| c.starts_with("coord") || c.starts_with("rot") || c.contains("model") || c.starts_with("zone") || c.starts_with("interior") || c.starts_with("layer") || c.starts_with("pickup") || c.starts_with("checkpoint") || c.starts_with("text_label") || c.starts_with("map_icon")),
             "systems": count(|c| c.starts_with("job") || c.starts_with("faction") || c.starts_with("mission") || c.starts_with("police") || c.starts_with("shop") || c.starts_with("business") || c.starts_with("house") || c.starts_with("item") || c.starts_with("inventory") || c.starts_with("event") || c.starts_with("rule") || c.starts_with("race") || c.starts_with("ambience") || c.starts_with("weather") || c.starts_with("audio") || c.starts_with("prefab") || c.starts_with("extension") || c.starts_with("fragment")),
             "ui": count(|c| c.starts_with("dialog") || c.starts_with("textdraw") || c.starts_with("menu") || c.starts_with("ui_")),
-            "economy": count(|c| c.starts_with("price") || c.starts_with("tax") || c.starts_with("inflation") || c.starts_with("paycheck") || c.starts_with("economy") || c.starts_with("shop_price")),
+            "economy": count(|c| c.starts_with("price") || c.starts_with("tax") || c.starts_with("inflation") || c.starts_with("paycheck") || c.starts_with("economy") || c.starts_with("shop_price") || c.starts_with("balance")),
             "database": count(|c| c.starts_with("sql") || c.starts_with("account") || c.starts_with("character") || c.starts_with("password")),
         },
         "fixable": issues.iter().filter(|i| fix_commands(ir, i).is_some()).count(),
@@ -284,7 +287,7 @@ pub fn issue_summary(ir: &Ir) -> serde_json::Value {
 }
 
 fn is_warning_code(code: &str) -> bool {
-    code.contains("spacing") || code == "fragment_symbol_conflict"
+    code.contains("spacing") || code == "fragment_symbol_conflict" || code.starts_with("balance_")
 }
 
 pub fn now_ts() -> u64 {

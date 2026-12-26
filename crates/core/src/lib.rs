@@ -4,6 +4,7 @@
 //! only through typed commands on the bus.
 
 pub mod ai;
+pub mod balance;
 pub mod boot;
 pub mod bus;
 pub mod canonical;

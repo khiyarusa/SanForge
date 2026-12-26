@@ -1,0 +1,65 @@
+{
+  "errors": [],
+  "checks": {
+    "templateApplied": true,
+    "numbersDerivedFromIr": true,
+    "chartRendered": true,
+    "uiShowsSummaryAndChart": true,
+    "balanceWarningsVisible": true,
+    "validationSuiteIncludesWarnings": true,
+    "warningsNeverAutofixed": true,
+    "recalculateScaledPlayers": true,
+    "englishLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "api10": {
+      "players": 10,
+      "totals": {
+        "paychecks_per_day": 24,
+        "scenario_salary_per_paycheck": 8363.64,
+        "job_payroll_per_day": 200727.27,
+        "faction_payroll_per_day": 96000,
+        "business_income_per_day": 43200,
+        "house_rent_per_day": 2000,
+        "shop_sales_cap_per_day": 64800,
+        "gross_income_per_day": 310727.27,
+        "tax_per_day": 124290.91,
+        "net_per_day": 186436.36,
+        "per_player_income_per_day": 20072.73,
+        "starting_money_after_inflation": 5000,
+        "starting_bank_after_inflation": 1000,
+        "bank_interest_bps": 25,
+        "paycheck_interval_s": 3600
+      },
+      "jobs": 11,
+      "warnings": [
+        "balance_tax_high"
+      ],
+      "curvePoints": 25
+    },
+    "api25Gross": 611818.18,
+    "chartPaths": 3,
+    "chartTicks": 5,
+    "jobBars": 11,
+    "warnItems": 1,
+    "suiteWarnings": 1,
+    "suiteErrors": 0,
+    "panelAttrs10": {
+      "balancePanel": "",
+      "players": "10",
+      "gross": "310727",
+      "warnings": "1"
+    },
+    "panelAttrs25": {
+      "balancePanel": "",
+      "players": "25",
+      "gross": "611818",
+      "warnings": "1"
+    }
+  },
+  "templateApplied": true
+}

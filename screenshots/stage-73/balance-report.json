@@ -1,0 +1,366 @@
+{
+  "schema": "sanforge-balance-report/v1",
+  "players": 25,
+  "economy_enabled": true,
+  "tax_percent": 40,
+  "inflation_percent": 0,
+  "jobs": [
+    {
+      "job_id": "0ac46e2a-942c-4747-9596-8bae9c7970a9",
+      "name_fa": "کشاورز",
+      "entry_paycheck": 650,
+      "top_paycheck": 975,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 15600,
+      "income_per_day_top": 23400
+    },
+    {
+      "job_id": "2e5c1ff9-61ed-459e-9fe8-c70e7954e02e",
+      "name_fa": "معدن‌کار",
+      "entry_paycheck": 1200,
+      "top_paycheck": 1800,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 28800,
+      "income_per_day_top": 43200
+    },
+    {
+      "job_id": "3a5cdc08-6c4e-4f0e-ba37-cc340086fec2",
+      "name_fa": "خبرنگار",
+      "entry_paycheck": 900,
+      "top_paycheck": 900,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 21600,
+      "income_per_day_top": 21600
+    },
+    {
+      "job_id": "6c3ce8b1-a49b-4bea-b4ae-e6ca40f73e50",
+      "name_fa": "مکانیک",
+      "entry_paycheck": 900,
+      "top_paycheck": 1350,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 21600,
+      "income_per_day_top": 32400
+    },
+    {
+      "job_id": "9fd994c4-3e93-49d0-a080-7919d9965d60",
+      "name_fa": "راننده کامیون",
+      "entry_paycheck": 1100,
+      "top_paycheck": 1650,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 26400,
+      "income_per_day_top": 39600
+    },
+    {
+      "job_id": "abff94a2-aa3f-4157-888a-74be04811126",
+      "name_fa": "ماهی‌گیر",
+      "entry_paycheck": 800,
+      "top_paycheck": 1200,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 19200,
+      "income_per_day_top": 28800
+    },
+    {
+      "job_id": "b0cc0381-8c3d-4f9f-9656-07565b85d9a9",
+      "name_fa": "مأمور زباله",
+      "entry_paycheck": 600,
+      "top_paycheck": 900,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 14400,
+      "income_per_day_top": 21600
+    },
+    {
+      "job_id": "ca399e1c-0076-4bc4-a30a-e678893b3552",
+      "name_fa": "راننده تاکسی",
+      "entry_paycheck": 700,
+      "top_paycheck": 1050,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 16800,
+      "income_per_day_top": 25200
+    },
+    {
+      "job_id": "d6c49fa8-14b2-4709-82e3-1e3c075c53b7",
+      "name_fa": "پزشک",
+      "entry_paycheck": 900,
+      "top_paycheck": 900,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 21600,
+      "income_per_day_top": 21600
+    },
+    {
+      "job_id": "d8cd021c-be71-46b3-8549-44f63ddb08f1",
+      "name_fa": "پیک موتوری",
+      "entry_paycheck": 550,
+      "top_paycheck": 825,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 13200,
+      "income_per_day_top": 19800
+    },
+    {
+      "job_id": "e3c68b09-6e53-42d9-bd9e-fdcf3cc74a63",
+      "name_fa": "کارمند دولت",
+      "entry_paycheck": 900,
+      "top_paycheck": 900,
+      "paychecks_per_day": 24,
+      "income_per_day_entry": 21600,
+      "income_per_day_top": 21600
+    }
+  ],
+  "factions": [
+    {
+      "faction_id": "af58ae76-1dd3-4610-8f42-3daea4e97fd2",
+      "name_fa": "دولت",
+      "entry_salary": 400,
+      "paychecks_per_day": 24,
+      "payroll_per_day": 9600
+    },
+    {
+      "faction_id": "bbd721aa-528a-4635-8876-28a107b21e81",
+      "name_fa": "خبرگزاری",
+      "entry_salary": 400,
+      "paychecks_per_day": 24,
+      "payroll_per_day": 9600
+    },
+    {
+      "faction_id": "bf76645a-015c-4b3e-a9fa-008b3d3db7bb",
+      "name_fa": "گنگ خیابان",
+      "entry_salary": 400,
+      "paychecks_per_day": 24,
+      "payroll_per_day": 9600
+    },
+    {
+      "faction_id": "d2460a55-8486-4abf-9996-8b1303105de2",
+      "name_fa": "اورژانس",
+      "entry_salary": 400,
+      "paychecks_per_day": 24,
+      "payroll_per_day": 9600
+    },
+    {
+      "faction_id": "e469b824-25ab-4a75-9791-aa62b31b5089",
+      "name_fa": "پلیس لس سانتوس",
+      "entry_salary": 400,
+      "paychecks_per_day": 24,
+      "payroll_per_day": 9600
+    }
+  ],
+  "businesses": [
+    {
+      "id": "26fc68e7-11cd-49fe-af5d-827d357202d4",
+      "name_fa": "سوپرمارکت محله",
+      "price": 60000,
+      "income_per_hour": 1800,
+      "income_per_day": 43200,
+      "payback_days": 1.39
+    }
+  ],
+  "houses": [
+    {
+      "id": "53535f3b-5a6c-421e-996c-d9c49c5c4917",
+      "name_fa": "خانهٔ نمونهٔ لس سانتوس",
+      "price": 85000,
+      "rent_per_day": 2000,
+      "payback_days": 42.5
+    }
+  ],
+  "shops": [
+    {
+      "id": "59455ebb-b3c9-40d4-bf0d-35f570e27fd3",
+      "name_fa": "سوپرمارکت ۲۴ ساعته",
+      "stock_lines": 2,
+      "stock_value": 1250,
+      "potential_sales_per_day": 64800
+    }
+  ],
+  "vehicle_costs": {
+    "enabled": true,
+    "fuel_price": 4,
+    "fuel_capacity_l": 50,
+    "consumption_per_km": 0.12,
+    "cost_per_100km": 48,
+    "range_per_tank_km": 416.67,
+    "impound_fee": 1500,
+    "repair_cost_per_hp": 50
+  },
+  "totals": {
+    "paychecks_per_day": 24,
+    "scenario_salary_per_paycheck": 20909.09,
+    "job_payroll_per_day": 501818.18,
+    "faction_payroll_per_day": 240000,
+    "business_income_per_day": 43200,
+    "house_rent_per_day": 2000,
+    "shop_sales_cap_per_day": 64800,
+    "gross_income_per_day": 611818.18,
+    "tax_per_day": 244727.27,
+    "net_per_day": 367090.91,
+    "per_player_income_per_day": 20072.73,
+    "starting_money_after_inflation": 5000,
+    "starting_bank_after_inflation": 1000,
+    "bank_interest_bps": 25,
+    "paycheck_interval_s": 3600
+  },
+  "hourly_curve": [
+    {
+      "hour": 0,
+      "income": 0,
+      "tax": 0,
+      "net": 0
+    },
+    {
+      "hour": 1,
+      "income": 25492.42,
+      "tax": 10196.97,
+      "net": 15295.45
+    },
+    {
+      "hour": 2,
+      "income": 50984.85,
+      "tax": 20393.94,
+      "net": 30590.91
+    },
+    {
+      "hour": 3,
+      "income": 76477.27,
+      "tax": 30590.91,
+      "net": 45886.36
+    },
+    {
+      "hour": 4,
+      "income": 101969.7,
+      "tax": 40787.88,
+      "net": 61181.82
+    },
+    {
+      "hour": 5,
+      "income": 127462.12,
+      "tax": 50984.85,
+      "net": 76477.27
+    },
+    {
+      "hour": 6,
+      "income": 152954.55,
+      "tax": 61181.82,
+      "net": 91772.73
+    },
+    {
+      "hour": 7,
+      "income": 178446.97,
+      "tax": 71378.79,
+      "net": 107068.18
+    },
+    {
+      "hour": 8,
+      "income": 203939.39,
+      "tax": 81575.76,
+      "net": 122363.64
+    },
+    {
+      "hour": 9,
+      "income": 229431.82,
+      "tax": 91772.73,
+      "net": 137659.09
+    },
+    {
+      "hour": 10,
+      "income": 254924.24,
+      "tax": 101969.7,
+      "net": 152954.55
+    },
+    {
+      "hour": 11,
+      "income": 280416.67,
+      "tax": 112166.67,
+      "net": 168250
+    },
+    {
+      "hour": 12,
+      "income": 305909.09,
+      "tax": 122363.64,
+      "net": 183545.45
+    },
+    {
+      "hour": 13,
+      "income": 331401.52,
+      "tax": 132560.61,
+      "net": 198840.91
+    },
+    {
+      "hour": 14,
+      "income": 356893.94,
+      "tax": 142757.58,
+      "net": 214136.36
+    },
+    {
+      "hour": 15,
+      "income": 382386.36,
+      "tax": 152954.55,
+      "net": 229431.82
+    },
+    {
+      "hour": 16,
+      "income": 407878.79,
+      "tax": 163151.52,
+      "net": 244727.27
+    },
+    {
+      "hour": 17,
+      "income": 433371.21,
+      "tax": 173348.48,
+      "net": 260022.73
+    },
+    {
+      "hour": 18,
+      "income": 458863.64,
+      "tax": 183545.45,
+      "net": 275318.18
+    },
+    {
+      "hour": 19,
+      "income": 484356.06,
+      "tax": 193742.42,
+      "net": 290613.64
+    },
+    {
+      "hour": 20,
+      "income": 509848.48,
+      "tax": 203939.39,
+      "net": 305909.09
+    },
+    {
+      "hour": 21,
+      "income": 535340.91,
+      "tax": 214136.36,
+      "net": 321204.55
+    },
+    {
+      "hour": 22,
+      "income": 560833.33,
+      "tax": 224333.33,
+      "net": 336500
+    },
+    {
+      "hour": 23,
+      "income": 586325.76,
+      "tax": 234530.3,
+      "net": 351795.45
+    },
+    {
+      "hour": 24,
+      "income": 611818.18,
+      "tax": 244727.27,
+      "net": 367090.91
+    }
+  ],
+  "warnings": [
+    {
+      "code": "balance_tax_high",
+      "message_fa": "مالیات 40٪ بالاست؛ شاید بازیکن‌ها نتونن رشد کنن. یه عدد کمتر برای مالیات امتحان کن."
+    }
+  ],
+  "sources_fa": [
+    "حقوق شغل‌ها و دسته‌ها از paycheck/interval واقعی IR حساب می‌شه.",
+    "درآمد کسب‌وکار = income_per_hour × ۲۴ و درآمد اجاره = rent روزانهٔ خانه‌های IR.",
+    "سقف فروش فروشگاه = قیمت × مقدار شارژ × (۸۶۴۰۰ ÷ فاصلهٔ شارژ)؛ اگر هر شارژ کامل فروش بره.",
+    "سناریوی بازیکن‌ها: هر بازیکن یک شغل با میانگین حقوق پایهٔ شغل‌های فعال دارد؛ تعداد بازیکن ورودی خودته.",
+    "هزینهٔ ماشین = مصرف هر کیلومتر × ۱۰۰ × قیمت بنزین از جدول قیمت IR.",
+    "هیچ عدد پولی ثابتی از طرف SanForge اضافه نشده؛ همه‌چیز از همین پروژه میاد."
+  ]
+}

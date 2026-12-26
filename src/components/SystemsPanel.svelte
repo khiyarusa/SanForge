@@ -5,10 +5,13 @@
   import { formatCount } from '$lib/format';
   import EmptyState from './EmptyState.svelte';
   import Skeleton from './Skeleton.svelte';
+  import BalanceDashboard from './BalanceDashboard.svelte';
+
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
 
   type Section =
     | 'jobs' | 'factions' | 'economy' | 'shops' | 'houses' | 'vehicles'
-    | 'inventory' | 'police' | 'missions' | 'world' | 'templates';
+    | 'inventory' | 'police' | 'missions' | 'world' | 'balance' | 'templates';
 
   type Job = { id: string; name_fa: string; enabled: boolean; ranks: { level: number; title_fa: string; paycheck: number; skin: number }[]; work_points: { label_fa: string; pos: { x: number; y: number; z: number }; radius: number; vehicle_model?: number }[]; uniform_skin?: number };
   type Faction = { id: string; name_fa: string; kind: string; hq: { x: number; y: number; z: number }; ranks: unknown[]; vehicles: unknown[]; treasury: number; turfs: string[] };
@@ -119,6 +122,7 @@
     { id: 'police', label: 'پلیس و زندان' },
     { id: 'missions', label: 'مأموریت' },
     { id: 'world', label: 'جهان و رویداد' },
+    { id: 'balance', label: 'توازن اقتصاد' },
     { id: 'templates', label: 'قالب‌ها' },
   ];
 
@@ -351,7 +355,7 @@
 <section class="sys-panel" dir="rtl">
   <div class="sys-tabs">
     {#each tabs as t (t.id)}
-      <button class={tab === t.id ? 'stab active' : 'stab'} onclick={() => (tab = t.id)}>{t.label}</button>
+      <button class={tab === t.id ? 'stab active' : 'stab'} onclick={() => (tab = t.id)}>{t.id === 'balance' && lang === 'en' ? 'Economy balance' : t.label}</button>
     {/each}
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
@@ -576,6 +580,8 @@
         <small>هنوز پریفبی نداری؛ از قالب «درمان، خبر و دولت» یا پک کامل استفاده کن.</small>
       {/each}
     </div>
+  {:else if tab === 'balance'}
+    <BalanceDashboard {lang} />
   {:else}
     <div class="head"><strong>گالری قالب‌ها</strong><span class="tag">{formatCount(templates.length)} قالب</span></div>
     {#if templatesLoading}
