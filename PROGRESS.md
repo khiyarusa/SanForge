@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 56 — next stage (in progress through 59).
+- Current stage: 57 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -70,7 +70,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 53 | Hardening: fuzzing and edge cases | done | see below | green | `fuzz_edges.rs` deterministic fuzz smoke (120 seeds random bytes into DFF/TXD/COL/IMG/IPL/JSON parsers, truncated headers, random commands/IR JSON) + 64-case proptest arbitrary bytes/boundaries; CI runs all tests; no panics; 5 tests green |
 | 54 | Security audit pass | done | see below | green | `scripts/secret-scan.mjs` scans repo for key patterns (sk-/ghp_/AKIA/private key), banned asset extensions, and staged banned assets; CI docs job runs it; export secret scan test (no assets/keys, placeholder rcon only); docs/security-audit.md key handling/sandbox/agent/export/dependencies audit; existing sandbox escape tests in ai.rs; scan clean 285 files |
 | 55 | Full RP golden server | done | see below | green | Golden RP project fixture `crates/core/tests/fixtures/full_rp.json` (= `examples/golden-rp/project.json`, 26 nodes + all systems) committed; boot evidence `screenshots/stage-55/boot-fullrp-openmp.json` & classic (ok true, 0 warnings, gamemode initialized) and real UI Export & Test boot shots 03/04 both ok; CI boot job runs full RP both targets; screenshots/stage-55 map + systems + boot shots |
-| 56–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 56 | Polish: animation and feel | done | see below | green | App.css polish: unified button press/transition feedback, card/target/guide hover elevation shadow, selection color, reduced-motion disables animation+transition to 0.001ms; screenshot polish normal + reduced-motion; report reducedMotionRespected true canvas 91.84% no errors |
+| 57–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -719,3 +720,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 55 — Full RP golden server (2026-12-26)
 
 - Golden RP project fixture `crates/core/tests/fixtures/full_rp.json` (= `examples/golden-rp/project.json`, 26 nodes + all systems) committed; boot evidence `screenshots/stage-55/boot-fullrp-openmp.json` & classic (ok true, 0 warnings, gamemode initialized) and real UI Export & Test boot shots 03/04 both ok; CI boot job runs full RP both targets; screenshots/stage-55 map + systems + boot shots.
+
+
+## Stage 56 — Polish: animation and feel (2026-12-26)
+
+- App.css polish: unified button press/transition feedback, card/target/guide hover elevation shadow, selection color, reduced-motion disables animation+transition to 0.001ms; screenshot polish normal + reduced-motion; report reducedMotionRespected true canvas 91.84% no errors.
