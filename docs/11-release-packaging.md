@@ -59,3 +59,20 @@
 - Gatekeeper instructions (FA+EN) are shown in Help: right-click SanForge.app →
   Open, or System Settings → Privacy & Security → Open Anyway. No Apple
   account/certificate/notarization was used.
+
+## Multi-platform release pipeline v2 (stage 62)
+
+- `.github/workflows/release.yml` is tag-driven (`v*`) and also supports
+  `workflow_dispatch` with a tag. Jobs: `linux` (portable tar.gz), `windows`
+  (unsigned NSIS + portable zip), `macos` (unsigned `.app` zip + DMG); each runs
+  secret-scan, builds, stages with `scripts/release-package.mjs` and uploads
+  per-platform manifest + smoke evidence.
+- `finalize` merges `manifest-<platform>.json` into one `release-manifest.json`
+  (`signed:false`, `notarized:false`, version, tag, commit, toolchain pins
+  parsed from `crates/core/src/lib.rs`, asset hashes/sizes), writes
+  `SHA256SUMS`, verifies checksums, rejects banned asset extensions inside
+  archives, creates/updates a draft GitHub Release idempotently.
+- `publish` verifies checksums + unsigned flags then publishes the release
+  (`gh release edit --draft=false`). Re-running on the same tag is idempotent.
+- Build/test/verification evidence is recorded in `PROGRESS.md` under the stage
+  62/78/79 entries.

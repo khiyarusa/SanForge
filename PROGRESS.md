@@ -830,4 +830,27 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   `02-gatekeeper-note-en.png`, `report.json` all checks true (canvas 91.84%,
   creator, horizontal labels, no errors).
 - Local: cargo fmt/clippy/tests, npm check/tests/build/budget/perf-gate green.
-- Commit/CI: pending push (filled after CI run).
+- Commit `155e2cb`; CI run **51938099742** all jobs green including
+  `desktop-macos`: `sanforge-1.0.0-macos-arm64.dmg` 7,506,100 bytes (≤60 MB) +
+  portable `.app` zip + `manifest-macos-arm64.json` (`signed:false`,
+  `notarized:false`), packaged-binary smoke all true (health 1.0.0, signedFalse,
+  open.mp primary, creatorCorner, unsignedNote, platform macos/aarch64).
+
+## Stage 62 — Multi-platform release pipeline v2 (2026-12-26)
+
+- New tag-driven `.github/workflows/release.yml` (`push: tags v*` +
+  `workflow_dispatch` tag input): Linux job runs `scripts/build-release.sh`
+  (now emits `manifest-linux-x64.json` via `scripts/release-package.mjs`),
+  Windows job builds unsigned NSIS + portable zip + manifest + smoke, macOS
+  job builds unsigned `.app` zip + DMG + manifest + smoke. `finalize` job merges
+  per-platform manifests via `scripts/release-finalize.mjs` into one
+  `release-manifest.json` (version, tag, commit, `signed:false`,
+  `notarized:false`, FA/EN signing notes, pins parsed from `lib.rs`, platforms,
+  all assets with sha256/size) + `SHA256SUMS`, verifies every hash, scans
+  archives for banned asset extensions, creates/updates draft GitHub release
+  idempotently (`gh release upload --clobber`), uploads release bundle;
+  `publish` job re-verifies `SHA256SUMS` + manifest unsigned flags then flips
+  the release to published (`gh release edit --draft=false`).
+- Idempotent re-run on same tag replaces assets cleanly; secrets never needed
+  beyond `GITHUB_TOKEN`; secret-scan runs in every build job.
+- End-to-end run evidence: pending tag `v2.0.0-beta.1` dispatch (filled after run).

@@ -58,17 +58,10 @@ sha256sum "$TAR" > "$TAR.sha256"
 SIZE=$(stat -c%s "$TAR")
 echo "artifact: $TAR ($SIZE bytes)"
 if [ "$SIZE" -gt $((60*1024*1024)) ]; then echo "FAIL: artifact exceeds 60MB budget"; exit 1; fi
-cat > "$OUT/release-manifest.json" <<JSON
-{
-  "version": "$VERSION",
-  "platform": "linux-x64",
-  "signed": false,
-  "signing_note_fa": "بیلد امضا نشده؛ تا وقتی امین گواهی امضا نده صادقانه unsigned برچسب می‌خورد.",
-  "artifact": "$(basename "$TAR")",
-  "size_bytes": $SIZE,
-  "sha256": "$(cut -d' ' -f1 "$TAR.sha256")",
-  "includes": ["dist web app", "sanforge-server", "sanforge-boot", "sanforge-export", "docs", "golden RP project", "provenance/license notes"],
-  "excludes_rockstar_assets": true
-}
-JSON
+node scripts/release-package.mjs \
+  --platform linux-x64 \
+  --version "$VERSION" \
+  --out "$OUT" \
+  --asset "installer=$TAR" >/dev/null
+cp "$OUT/manifest-linux-x64.json" "$OUT/release-manifest.json"
 cat "$OUT/release-manifest.json"

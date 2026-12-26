@@ -1,0 +1,188 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing or new tag to build and publish (e.g. v2.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - name: Secret and banned-asset scan
+        run: node scripts/secret-scan.mjs
+      - name: Build Linux portable artifact
+        run: bash scripts/build-release.sh release
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: |
+            release/sanforge-*.tar.gz
+            release/manifest-linux-x64.json
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - name: Secret and banned-asset scan
+        run: node scripts/secret-scan.mjs
+      - name: Build Tauri Windows NSIS bundle (unsigned)
+        run: npx tauri build --bundles nsis
+      - name: Stage portable zip + unsigned manifest
+        run: node scripts/stage-windows.mjs
+      - name: Smoke test packaged desktop app
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PKG="release/stage-windows-${VERSION}/sanforge-${VERSION}-windows-x64"
+          node scripts/smoke-desktop.mjs --exe "$PKG/SanForge.exe" --dist "$PKG/dist" --port 4821 --version "$VERSION" | tee release/windows-smoke.json
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            release/*windows*-portable.zip
+            release/*windows*-setup.exe
+            release/manifest-windows-x64.json
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - name: Secret and banned-asset scan
+        run: node scripts/secret-scan.mjs
+      - name: Build Tauri macOS app + DMG (unsigned, no notarization)
+        run: npx tauri build --bundles app,dmg
+      - name: Stage .app zip + DMG + unsigned manifest
+        run: node scripts/stage-macos.mjs
+      - name: Smoke test packaged macOS app
+        run: |
+          EXE=$(sed -n '1p' release/macos-exe-path.txt)
+          DIST=$(sed -n '2p' release/macos-exe-path.txt)
+          VERSION=$(node -p "require('./package.json').version")
+          node scripts/smoke-desktop.mjs --exe "$EXE" --dist "$DIST" --port 4822 --version "$VERSION" | tee release/macos-smoke.json
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: |
+            release/*macos*.zip
+            release/*macos*.dmg
+            release/manifest-macos-*.json
+
+  finalize:
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          pattern: release-*
+          merge-multiple: true
+      - name: Merge manifests + SHA256SUMS and verify checksums
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="${{ inputs.tag || github.ref_name }}"
+          node scripts/release-finalize.mjs --version "$VERSION" --tag "$TAG" --commit "${GITHUB_SHA}" --out release
+          sha256sum -c release/SHA256SUMS --quiet
+      - name: Scan archives for banned assets
+        run: |
+          node - <<'NODE'
+          const { readdirSync, readFileSync, statSync } = require('fs');
+          const { execFileSync } = require('child_process');
+          const bad = /\.(dff|txd|col|img|amx|wav|mp3|ogg|samp)$/i;
+          for (const f of readdirSync('release')) {
+            if (f.endsWith('.zip')) {
+              const out = execFileSync('python3', ['-c', `import zipfile,sys\nfor n in zipfile.ZipFile(sys.argv[1]).namelist():\n print(n)`, `release/${f}`], { encoding: 'utf8' });
+              for (const line of out.split('\n')) if (bad.test(line)) { console.error('banned asset in', f, line); process.exit(1); }
+            } else if (f.endsWith('.tar.gz')) {
+              const out = execFileSync('tar', ['-tzf', `release/${f}`], { encoding: 'utf8' });
+              for (const line of out.split('\n')) if (bad.test(line)) { console.error('banned asset in', f, line); process.exit(1); }
+            }
+          }
+          console.log('archive scan OK: no banned asset extensions');
+          NODE
+      - name: Publish draft GitHub release (idempotent)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p upload
+          cp release/sanforge-* release/SHA256SUMS release/release-manifest.json release/manifest-*.json upload/
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "SanForge $TAG" --notes "SanForge $VERSION — unsigned builds (Linux, Windows, macOS). Signing is an owner item; signed:false. See release-manifest.json and SHA256SUMS."
+          fi
+          gh release upload "$TAG" upload/* --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Upload final release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: upload/*
+
+  publish:
+    needs: finalize
+    if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+          path: bundle
+      - name: Verify checksums before publishing
+        run: |
+          cd bundle
+          sha256sum -c SHA256SUMS --quiet
+          node -e "const m=require('./release-manifest.json'); if(m.signed!==false||m.notarized!==false) process.exit(1); console.log('manifest verified unsigned, assets:', m.assets.length)"
+      - name: Publish release (draft=false)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '{url, assets:[.assets[].name]}'
