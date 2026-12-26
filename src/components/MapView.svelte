@@ -22,6 +22,16 @@
   import { TerrainField } from '$lib/map/elevation';
   import { SanAndreasScene, type QualityTier, type RealMapStats, type SceneNode } from '$lib/map/scene';
   import { bookmarkPlaces, faPlaceName } from '$lib/places';
+  import {
+    addCameraBookmark,
+    formatDistance,
+    loadCameraBookmarks,
+    measureDistance,
+    removeCameraBookmark,
+    saveCameraBookmarks,
+    searchPlaces,
+    type CameraBookmark,
+  } from '$lib/map/nav';
   import { formatCount } from '$lib/format';
 
   interface IrNodeEntry {
@@ -44,6 +54,15 @@
   let progress = $state(8);
   let error = $state('');
   let bookmarks = $state<Place[]>([]);
+  let allPlaces = $state<Place[]>([]);
+  let placeQuery = $state('');
+  let placeInput: HTMLInputElement | undefined = $state();
+  let placeResults = $derived(searchPlaces(allPlaces, placeQuery, 6));
+  let cameraBookmarks = $state<CameraBookmark[]>([]);
+  let bookmarkName = $state('');
+  let measureMode = $state(false);
+  let measurePoints = $state<{ x: number; y: number; z: number }[]>([]);
+  let measured = $state<number | null>(null);
   let activeBookmark = $state('overview');
   let autoRotate = $state(false);
   let stats = $state<{ fps: number; p95Ms: number; quality: QualityTier; drawCalls: number }>({
@@ -704,7 +723,33 @@
       void duplicateSelected();
       return;
     }
+    if (!ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      if (key === 'm') {
+        ev.preventDefault();
+        toggleMeasure();
+        return;
+      }
+      if (key === 'l') {
+        ev.preventDefault();
+        placeInput?.focus();
+        return;
+      }
+      if (key === 'b') {
+        ev.preventDefault();
+        saveCameraBookmark();
+        return;
+      }
+      if (key === 'f' && selectedId) {
+        ev.preventDefault();
+        jumpToNode(selectedId);
+        return;
+      }
+    }
     if (ev.key === 'Escape') {
+      if (measureMode) {
+        toggleMeasure();
+        return;
+      }
       if (pendingPlacement) cancelPlacement();
       else if (selectedId) selectedId = null;
       return;
@@ -744,6 +789,8 @@
       const field = new TerrainField(hfBytes, maskBytes);
       const marks = bookmarkPlaces(places);
       bookmarks = marks;
+      allPlaces = places;
+      cameraBookmarks = loadCameraBookmarks();
       void fetchCatalogCategories()
         .then((cats) => {
           categories = cats;
@@ -806,6 +853,56 @@
     scene?.flyToPlace(place);
   }
 
+  function jumpToNode(id: string) {
+    if (!id) return;
+    selectedId = id;
+    if (!scene?.flyToNode(id)) showToast('این آیتم روی نقشه پیدا نشد.', 'error');
+  }
+
+  function saveCameraBookmark() {
+    if (!scene) return;
+    const pose = scene.getCameraPose();
+    const id = genUuid();
+    cameraBookmarks = addCameraBookmark(cameraBookmarks, bookmarkName, pose, id);
+    saveCameraBookmarks(cameraBookmarks);
+    bookmarkName = '';
+    showToast('نمای دوربین ذخیره شد.', 'ok');
+  }
+
+  function applyCameraBookmark(b: CameraBookmark) {
+    scene?.setCameraPose(b.pos, b.target);
+    showToast(`نما «${b.name}» اعمال شد.`, 'ok');
+  }
+
+  function deleteCameraBookmark(id: string) {
+    cameraBookmarks = removeCameraBookmark(cameraBookmarks, id);
+    saveCameraBookmarks(cameraBookmarks);
+  }
+
+  function toggleMeasure() {
+    measureMode = !measureMode;
+    if (!measureMode) {
+      measurePoints = [];
+      measured = null;
+      scene?.setMeasurePoints([]);
+    }
+  }
+
+  function handleMapClick(ev: MouseEvent) {
+    if (!measureMode || !scene) return;
+    const p = scene.screenToGround(ev.clientX, ev.clientY);
+    if (!p) return;
+    if (measurePoints.length === 0 || measurePoints.length >= 2) {
+      measurePoints = [p];
+      measured = null;
+    } else {
+      const next = [measurePoints[0], p];
+      measurePoints = next;
+      measured = measureDistance(next[0], next[1]);
+    }
+    scene.setMeasurePoints(measurePoints);
+  }
+
   function flyOverview() {
     activeBookmark = 'overview';
     scene?.flyToOverview();
@@ -817,8 +914,8 @@
   }
 </script>
 
-<div class={pendingPlacement !== null ? 'map-wrap placing' : 'map-wrap'}>
-  <canvas bind:this={canvas} id="viewport" aria-label="نقشهٔ سه‌بعدی سن آندریاس"></canvas>
+<div class={pendingPlacement !== null ? 'map-wrap placing' : measureMode ? 'map-wrap measuring' : 'map-wrap'}>
+  <canvas bind:this={canvas} id="viewport" aria-label="نقشهٔ سه‌بعدی سن آندریاس" onclick={handleMapClick}></canvas>
   <div class="label-layer" bind:this={labelLayer} aria-hidden="true"></div>
 
   {#if fixtureMode}
@@ -1099,6 +1196,91 @@
       <p class="inspector-hint">با کلیک و کشیدن روی نقشه جابه‌جا کن؛ فلش‌های رنگی برای محورها هستن.</p>
     </aside>
   {/if}
+
+  <section class="nav-panel" dir="rtl" aria-label="ناوبری سریع نقشه">
+    <div class="nav-head">
+      <strong>ناوبری سریع</strong>
+      <span class="nav-hint">L جستجو • M اندازه‌گیری • B ذخیرهٔ نما</span>
+    </div>
+    <div class="nav-block">
+      <input
+        bind:this={placeInput}
+        class="nav-input place-input"
+        type="search"
+        placeholder="جستجوی مکان از دادهٔ عمومی… (L)"
+        aria-label="جستجوی مکان"
+        value={placeQuery}
+        oninput={(e) => (placeQuery = (e.currentTarget as HTMLInputElement).value)}
+      />
+      {#if placeQuery.trim()}
+        <div class="place-results">
+          {#each placeResults as place (place.id)}
+            <button class="place-hit" onclick={() => flyToPlace(place)}>
+              <span>{faPlaceName(place.name)}</span>
+              <small dir="ltr">{place.category}</small>
+            </button>
+          {:else}
+            <p class="nav-empty">جایی با این اسم توی دادهٔ عمومی پیدا نشد.</p>
+          {/each}
+        </div>
+      {/if}
+      <small class="nav-source">مکان‌ها فقط از دیتاست عمومی پروژه (data/provenance.json)؛ چیزی ساخته نمی‌شه.</small>
+    </div>
+    <div class="nav-block">
+      <label class="nav-label" for="node-jump">پرش به آیتم روی نقشه</label>
+      {#if stateNodes.length > 0}
+        <select id="node-jump" class="nav-input node-jump" aria-label="پرش به آیتم" onchange={(e) => jumpToNode((e.currentTarget as HTMLSelectElement).value)}>
+          <option value="">انتخاب کن…</option>
+          {#each stateNodes as node (node.id)}
+            <option value={node.id}>{node.name}</option>
+          {/each}
+        </select>
+      {:else}
+        <p class="nav-empty">هنوز آیتمی روی نقشه نیست.</p>
+      {/if}
+    </div>
+    <div class="nav-block">
+      <div class="nav-row">
+        <input
+          class="nav-input bookmark-name"
+          type="text"
+          placeholder="اسم نمای دوربین"
+          aria-label="اسم نمای دوربین"
+          value={bookmarkName}
+          oninput={(e) => (bookmarkName = (e.currentTarget as HTMLInputElement).value)}
+        />
+        <button class="nav-btn save-bookmark" onclick={saveCameraBookmark}>ذخیرهٔ نما</button>
+      </div>
+      {#if cameraBookmarks.length > 0}
+        <div class="camera-bookmarks">
+          {#each cameraBookmarks as b (b.id)}
+            <span class="cam-chip">
+              <button class="cam-go" onclick={() => applyCameraBookmark(b)} title="پرش به این نما">{b.name}</button>
+              <button class="cam-del" onclick={() => deleteCameraBookmark(b.id)} aria-label={`حذف ${b.name}`}>✕</button>
+            </span>
+          {/each}
+        </div>
+      {:else}
+        <p class="nav-empty">نمای دوربین ذخیره نشده؛ با دکمه یا کلید B ذخیره کن.</p>
+      {/if}
+    </div>
+    <div class="nav-block measure-block">
+      <button class={measureMode ? 'nav-btn measure-toggle on' : 'nav-btn measure-toggle'} aria-pressed={measureMode} onclick={toggleMeasure}>
+        {measureMode ? 'اندازه‌گیری فعال — دو نقطه بزن (Esc)' : 'اندازه‌گیری فاصله (M)'}
+      </button>
+      {#if measureMode}
+        <p class="nav-measure" role="status">
+          {#if measured !== null}
+            فاصله: <b dir="ltr">{formatDistance(measured)}</b> — برای اندازه‌گیری دوباره کلیک کن.
+          {:else if measurePoints.length === 1}
+            نقطهٔ دوم را روی نقشه کلیک کن.
+          {:else}
+            نقطهٔ اول را روی نقشه کلیک کن.
+          {/if}
+        </p>
+      {/if}
+    </div>
+  </section>
 
   <div class="minimap-box" dir="ltr">
     <canvas bind:this={minimap} class="minimap" width="360" height="360" aria-label="نقشهٔ کوچک"></canvas>
@@ -1787,6 +1969,145 @@
   .helper-title {
     font-size: 10px;
     color: #9be7c4;
+  }
+  .nav-panel {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    width: 368px;
+    max-width: calc(100vw - 420px);
+    background: rgba(9, 15, 25, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 9px 10px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38);
+    display: grid;
+    gap: 7px;
+  }
+  .nav-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .nav-hint {
+    font-size: 9px;
+    color: #7f93aa;
+    direction: ltr;
+  }
+  .nav-block {
+    display: grid;
+    gap: 4px;
+  }
+  .nav-row {
+    display: flex;
+    gap: 5px;
+  }
+  .nav-input {
+    font-family: inherit;
+    font-size: 10.5px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e6eef8;
+    padding: 6px 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .nav-label {
+    font-size: 9.5px;
+    color: #8da0b7;
+  }
+  .nav-btn {
+    font-family: inherit;
+    font-size: 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #dfe9f5;
+    padding: 6px 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .nav-btn.on {
+    border-color: rgba(246, 196, 83, 0.6);
+    background: rgba(246, 196, 83, 0.16);
+    color: #ffe6aa;
+  }
+  .place-results {
+    display: grid;
+    gap: 3px;
+    max-height: 150px;
+    overflow: auto;
+  }
+  .place-hit {
+    font-family: inherit;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.035);
+    color: #dbe7f4;
+    padding: 5px 8px;
+    cursor: pointer;
+  }
+  .place-hit small {
+    color: #7f93aa;
+    font-size: 8.5px;
+  }
+  .nav-empty,
+  .nav-source {
+    margin: 0;
+    font-size: 9px;
+    line-height: 1.6;
+    color: #7f93aa;
+  }
+  .camera-bookmarks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .cam-chip {
+    display: inline-flex;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(84, 220, 208, 0.3);
+    background: rgba(47, 184, 173, 0.1);
+  }
+  .cam-go,
+  .cam-del {
+    font-family: inherit;
+    border: 0;
+    background: transparent;
+    color: #d9fffa;
+    font-size: 9.5px;
+    padding: 4px 7px;
+    cursor: pointer;
+  }
+  .cam-del {
+    color: #ffb4ac;
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .nav-measure {
+    margin: 0;
+    font-size: 9.5px;
+    color: #ffe0a3;
+  }
+  .map-wrap.measuring #viewport {
+    cursor: crosshair;
+  }
+  @media (max-width: 1100px) {
+    .nav-panel {
+      width: 300px;
+      max-width: calc(100vw - 330px);
+    }
   }
   .minimap-box {
     position: absolute;

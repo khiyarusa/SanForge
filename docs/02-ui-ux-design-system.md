@@ -83,3 +83,16 @@ loses work and the other views update live.
   does. Budget details in `09-performance-weak-pc.md`.
 - Screenshot QA gate every visual stage: real screenshots committed, checked
   for layout, Persian shaping, canvas share ≥90%, and "alive" look.
+
+## Map navigation UX (stage 65)
+
+- Quick navigation panel (top centre, Persian RTL): place search over the
+  public place dataset only (no invented names/coords; source line points to
+  `data/provenance.json`), teleport-to-node dropdown (IR nodes), camera
+  bookmarks (max 5, localStorage `sanforge.cameraBookmarks.v1`), measure tool
+  with two clicks and distance label. Minimap click teleport retained.
+- Keyboard-first: `L` focuses place search, `M` toggles measure (Esc cancels),
+  `B` saves current camera view, `F` flies to selected node; all controls are
+  native focusable elements with labels/aria-pressed.
+- Pure helpers in `src/lib/map/nav.ts` (place search, distance formatting,
+  bookmark validation/cap) are unit-tested.

@@ -912,3 +912,23 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Local: cargo fmt/clippy/tests (56 core unit tests incl. new), npm check 0/0,
   17 frontend tests, build/budget/perf-gate green; CI boot job unchanged (no
   export/codegen changes).
+
+## Stage 65 — Map editor navigation UX (2026-12-26)
+
+- `src/lib/map/nav.ts` (+ `nav.test.ts`, 3 tests): dataset-only place search
+  (English/Persian, ranked, no invented places), world distance formatting,
+  camera bookmark validation/cap 5 + localStorage persistence.
+- Scene: `getCameraPose`, `screenToGround` (raycast terrain), `flyToNode`,
+  `setMeasurePoints` (line + endpoint markers).
+- MapView quick navigation panel (`nav-panel`): place search with dataset
+  results + provenance note, teleport-to-node `<select>`, camera bookmark
+  save/list/apply/delete, measure toggle with result; keyboard shortcuts
+  L/M/B/F/Esc; minimap teleport retained. Works with canvas ≥90%.
+- Fixture-free screenshots `screenshots/stage-65/01-place-search-fa.png`,
+  `02-bookmarks-measure-fa.png`, `03-navigation-en.png`, `report.json` all 14
+  checks true (keyboard L focus, place search hit سن فیرو from public dataset,
+  fly changed camera, node select/jump moved camera, bookmark saved in
+  localStorage + restored pose, M measure + distance shown, provenance shown,
+  canvas 91.84%, horizontal labels, creator, no errors).
+- Local: npm check 0/0, 20 frontend tests, build/budget/perf-gate green.
+- Commit/CI: pending push (normal CI run filled after green).

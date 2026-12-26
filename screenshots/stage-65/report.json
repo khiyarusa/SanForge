@@ -1,0 +1,103 @@
+{
+  "errors": [],
+  "checks": {
+    "nodeCreated": true,
+    "keyboardLFocusesSearch": true,
+    "placeSearchHasDatasetHit": true,
+    "placeFlyMovedCamera": true,
+    "nodeJumpSelected": true,
+    "nodeJumpMovedCamera": true,
+    "bookmarkSavedPersisted": true,
+    "bookmarkRestoredPose": true,
+    "measureShortcutOn": true,
+    "measureDistanceShown": true,
+    "provenanceShown": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "nodeCreated": true,
+  "placeHits": [
+    "سن فیرو\ncity",
+    "airport\nspawn",
+    "baseball parking lot\nspawn",
+    "burger shot\nspawn",
+    "car shop\nspawn",
+    "church\nspawn"
+  ],
+  "measureText": "فاصله: 211 m — برای اندازه‌گیری دوباره کلیک کن.",
+  "metrics": {
+    "canvasShare": 0.9184,
+    "horizontal": true,
+    "creator": "Made by Amin",
+    "source": "مکان‌ها فقط از دیتاست عمومی پروژه (data/provenance.json)؛ چیزی ساخته نمی‌شه.",
+    "placeResults": 0
+  },
+  "camera": {
+    "beforePlace": {
+      "camera": [
+        99.99999999999996,
+        3550,
+        4200
+      ],
+      "target": [
+        0,
+        60,
+        0
+      ],
+      "flying": false,
+      "selected": null,
+      "placing": false,
+      "aiCursor": null
+    },
+    "afterPlace": {
+      "camera": [
+        -1509.5405135389158,
+        470.2400550718562,
+        454.16619512219717
+      ],
+      "target": [
+        -1936.4014106573509,
+        50.75151285109494,
+        -140.45906090476075
+      ],
+      "flying": true,
+      "selected": null,
+      "placing": false,
+      "aiCursor": null
+    },
+    "afterNode": {
+      "camera": [
+        1950,
+        422.9935250000001,
+        2210
+      ],
+      "target": [
+        1520,
+        32.993525,
+        1650
+      ],
+      "flying": false,
+      "selected": "11111111-2222-4333-8444-555555555555",
+      "placing": false,
+      "aiCursor": null
+    },
+    "restored": {
+      "camera": [
+        899.9999999999997,
+        700.0000000000002,
+        899.9999999999998
+      ],
+      "target": [
+        0,
+        100,
+        0
+      ],
+      "flying": false,
+      "selected": "11111111-2222-4333-8444-555555555555",
+      "placing": false,
+      "aiCursor": null
+    }
+  }
+}

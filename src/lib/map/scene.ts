@@ -211,6 +211,7 @@ export class SanAndreasScene {
   private realMapInstancesByModel = new Map<string, RealGtaMap['instances']>();
   private realMapBasis = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
   private realMapColGroup = new THREE.Group();
+  private measureGroup = new THREE.Group();
   private realMapColBoxes = 0;
   private realMapVertexColoredModels = 0;
   private realMapMaxMipLevels = 1;
@@ -298,6 +299,7 @@ export class SanAndreasScene {
     this.scene.add(this.realMapGroup);
     this.realMapColGroup.visible = false;
     this.scene.add(this.realMapColGroup);
+    this.scene.add(this.measureGroup);
     this.createGizmo();
     this.scene.add(this.gizmo);
     {
@@ -1445,6 +1447,65 @@ export class SanAndreasScene {
     this.camera.position.set(pos[0], pos[1], pos[2]);
     this.controls.target.set(target[0], target[1], target[2]);
     this.controls.update();
+  }
+
+  /** Current camera pose for user camera bookmarks (stage 65). */
+  getCameraPose(): { pos: [number, number, number]; target: [number, number, number] } {
+    return {
+      pos: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
+      target: [this.controls.target.x, this.controls.target.y, this.controls.target.z],
+    };
+  }
+
+  /** Converts a screen click to a world ground point (read-only navigation/measure). */
+  screenToGround(clientX: number, clientY: number): { x: number; y: number; z: number } | null {
+    const rect = this.opts.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.activeTerrainMeshes(), true);
+    if (hits.length === 0) return null;
+    const hit = hits[0].point;
+    return { x: hit.x, y: -hit.z, z: hit.y };
+  }
+
+  /** Flies to an IR node by id (teleport-to-node). */
+  flyToNode(id: string): boolean {
+    const group = this.nodeGroups.get(id);
+    if (!group) return false;
+    this.flyToGround(group.position.x, -group.position.z, 800);
+    return true;
+  }
+
+  /** Draws up to two measure points and the line between them (world coords). */
+  setMeasurePoints(points: { x: number; y: number; z: number }[]): void {
+    for (const child of [...this.measureGroup.children]) {
+      const mesh = child as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+      const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+      else if (mat) mat.dispose();
+      this.measureGroup.remove(child);
+    }
+    if (points.length === 0) return;
+    const toVec = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.z + 1.5, -p.y);
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false });
+    for (const p of points) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(3.2, 12, 10), dotMat);
+      dot.position.copy(toVec(p));
+      dot.renderOrder = 45;
+      this.measureGroup.add(dot);
+    }
+    if (points.length >= 2) {
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 });
+      const geo = new THREE.BufferGeometry().setFromPoints(points.slice(0, 2).map(toVec));
+      const line = new THREE.Line(geo, lineMat);
+      line.renderOrder = 45;
+      this.measureGroup.add(line);
+    }
   }
 
   setAutoRotate(enabled: boolean): void {
