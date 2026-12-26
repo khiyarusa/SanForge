@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "canvasAtLeast90": true,
+    "codeMirrorLoaded": true,
+    "fragmentSaved": true,
+    "protectedRegionShown": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "errors": [],
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "cm": true,
+    "cmBadge": "CodeMirror 6",
+    "fragments": 1,
+    "regionCount": "1 protected regions",
+    "creator": true
+  }
+}

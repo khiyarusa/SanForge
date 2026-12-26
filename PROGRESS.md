@@ -40,7 +40,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 23 | Missions and events | done | see below | green | missions_rp template (2-step mission chain + scheduled race event); SystemsPanel Missions tab timeline + add mission/add step/delete; AddMissionStep/ReorderSteps commands with undo; validation mission_steps_empty/refs; codegen SF_MissionStepReached; screenshots/stage-23/ + report all true |
 | 24 | Sentence builder for logic | done | see below | green | logic.rs render_sentence/parse_sentence over full RuleTrigger/RuleCondition/RuleAction set; LogicBuilder tab in Build drawer (Persian sentence -> parse -> save RuleSet via commands); 4 tests incl. 40-case proptest roundtrip + Persian parse errors; screenshots/stage-24/ + report all true |
 | 25 | Block builder for logic | done | see below | green | logic.rs rule_to_blocks/blocks_to_rule lossless view over same LogicRule IR; LogicBuilder block pane with remove-block syncing sentence + RuleSet; sync property/unit tests (same IR one source of truth); screenshots/stage-25/ + report all true |
-| 26–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 26 | Direct code editing | done | see below | green | CodeMirror 6 lazy-loaded via dynamic import in CodeEditor.svelte (codemirror + @codemirror/lang-cpp, separate chunk; bundle 1500.7 KiB OK); CodeFragment regions emitted verbatim between SF-USER-BEGIN/END; preserve_user_regions/extract_user_regions regen merge; generated-symbol conflict validation; 2 tests; screenshots/stage-26/ + report all true |
+| 27–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -533,3 +534,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 
 - logic.rs rule_to_blocks/blocks_to_rule lossless view over same LogicRule IR; LogicBuilder block pane with remove-block syncing sentence + RuleSet; sync property/unit tests (same IR one source of truth); screenshots/stage-25/ + report all true.
 - Issue/commit ref: #164; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
+
+
+## Stage 26 — Direct code editing (2026-12-26)
+
+- CodeMirror 6 lazy-loaded via dynamic import in CodeEditor.svelte (codemirror + @codemirror/lang-cpp, separate chunk; bundle 1500.7 KiB OK); CodeFragment regions emitted verbatim between SF-USER-BEGIN/END; preserve_user_regions/extract_user_regions regen merge; generated-symbol conflict validation; 2 tests; screenshots/stage-26/ + report all true.
+- Issue/commit ref: #165; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
