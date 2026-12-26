@@ -985,3 +985,12 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Real boot evidence local (`screenshots/stage-70/boot-*.json`): golden slice + full RP compile with 0 warnings and boot `[SanForge] gamemode initialized` on open.mp v1.6.7.3218 and SA-MP classic 0.3.7-R2-2-1 (ok true); CI boot job also green.
 - Screenshots `screenshots/stage-70/`: `01-parity-panel-fa.png`, `02-openmp-options-saved-fa.png` (max 90/language fa/draw 420), `03-classic-warnings-fa.png` (real fallback warnings), `04-parity-panel-en.png`, `report.json` all 13 checks true (canvas 91.84%, horizontal labels, creator, no errors, undo restores options).
 - Commit `ab825b4`; CI run **51999594532** all jobs green (docs, rust, frontend, boot, desktop-windows, desktop-macos).
+
+## Stage 70 — open.mp parity deepening (2026-12-26)
+
+- Core: parity matrix/rows in codegen metadata (modern open.mp natives, component-aware server config via new typed command with requires/ensures + undo), classic fallback warnings in codegen when open.mp-only features are selected (per-player weather → global SetWeather, CreateObject draw distance ignored, SQLite plugin note), `docs/04-pawn-codegen-samp-openmp.md` parity matrix updated.
+- New UI `src/components/OpenMpParity.svelte` (FA+EN): parity matrix rows with open.mp/classic status, component list (open.mp bundled vs classic plugin/include), open.mp options form saved through the Command Bus with Undo, classic warning list (never silent).
+- Tests: `crates/core/tests/stage70_openmp_parity.rs` (336 lines), golden manifest classic+openmp updated, existing Rust + frontend tests green.
+- Evidence: `screenshots/stage-70/` — `01-parity-panel-fa.png`, `02-openmp-options-saved-fa.png`, `03-classic-warnings-fa.png`, `04-parity-panel-en.png`, `report.json` all 13 checks true (26 parity rows, 3 classic warnings, components listed, options max_players=90/language=fa/per_player_weather=true/object_draw_distance=420 saved through bus + undo restores, EN labels, canvas 91.84%, horizontal labels, creator, no page errors).
+- Boot evidence `screenshots/stage-70/boot-*.json`: golden + full-RP, open.mp v1.6.7.3218 (22 components loaded, gamemode initialized/starting, 22ms log) and classic 0.3.7-R2-2-1 both compile 0 warnings and boot ok (all `ok:true`).
+- Commit `ab825b4`; final green CI run **51999594532** all jobs green (docs, rust, frontend, boot, desktop-windows, desktop-macos after rerun).
