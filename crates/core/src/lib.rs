@@ -13,6 +13,7 @@ pub mod mapdata;
 pub mod realmap;
 pub mod renderware;
 pub mod store;
+pub mod txd;
 
 pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};
 pub use canonical::{canonical_json, canonical_pretty, canonical_value, from_canonical};

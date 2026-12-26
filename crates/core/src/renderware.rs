@@ -40,7 +40,7 @@ pub fn parse_chunk_header(data: &[u8]) -> Result<ChunkHeader, RwError> {
     read_chunk(data, 0).map(|(header, _)| header)
 }
 
-fn read_chunk(data: &[u8], offset: usize) -> Result<(ChunkHeader, &[u8]), RwError> {
+pub(crate) fn read_chunk(data: &[u8], offset: usize) -> Result<(ChunkHeader, &[u8]), RwError> {
     let available = data.len().saturating_sub(offset);
     if available < CHUNK_HEADER_LEN {
         return Err(RwError::Truncated(offset, CHUNK_HEADER_LEN, available));
@@ -84,7 +84,7 @@ fn u32_at(data: &[u8], offset: usize) -> Result<u32, RwError> {
     Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
 }
 
-fn child_chunks(payload: &[u8]) -> Result<Vec<(ChunkHeader, &[u8])>, RwError> {
+pub(crate) fn child_chunks(payload: &[u8]) -> Result<Vec<(ChunkHeader, &[u8])>, RwError> {
     let mut chunks = Vec::new();
     let mut offset = 0;
     while offset < payload.len() {
