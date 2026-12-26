@@ -32,7 +32,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 15 | Jobs system | done | see below | green | jobs_rp template (8 ready Persian jobs with ranks, paychecks, work points, uniforms, duty vehicles); SystemsPanel Jobs tab cards+form+paycheck edit+delete via commands; JobSet/SetPaycheck validation (paycheck>0/no work point/skin range) tested; codegen SF_JobPaycheck + jobs manifest; screenshots/stage-15/ + report all true |
 | 16 | Factions system | done | see below | green | factions_rp template (police/medical/government/gang/news with HQ, ranks, treasury, vehicles, gang turf zone via Zone node); SystemsPanel Factions tab+form; cross-ref validation turf missing/owner/vehicle model; map turf rendered via zone; codegen GangZoneCreate/faction vehicles; screenshots/stage-16/ + report all true |
 | 17 | Economy core | done | see below | green | economy_rp template + price table; pure EconomyConfig::simulate (gross/salaries/tax/net/warnings) with Panel simulator UI + /api/economy/simulate; SetPrice/SetEconomy commands + undo; anti-dupe SF_GuardMoney and SF_NewPlayerEconomy codegen; tax/inflation/paycheck sanity validation; screenshots/stage-17/ + report all true |
-| 18–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 18 | Shops and businesses | done | see below | green | shops_rp template (24/7 + items + business ownership); SystemsPanel Shops tab with price cards, stock, add/delete, business buy/sell buttons via BusinessSet; validation shop_no_stock/owner missing; codegen feature system.shops; screenshots/stage-18/ + report all true |
+| 19–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -477,3 +478,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 
 - economy_rp template + price table; pure EconomyConfig::simulate (gross/salaries/tax/net/warnings) with Panel simulator UI + /api/economy/simulate; SetPrice/SetEconomy commands + undo; anti-dupe SF_GuardMoney and SF_NewPlayerEconomy codegen; tax/inflation/paycheck sanity validation; screenshots/stage-17/ + report all true.
 - Issue/commit ref: #156; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
+
+
+## Stage 18 — Shops and businesses (2026-12-26)
+
+- shops_rp template (24/7 + items + business ownership); SystemsPanel Shops tab with price cards, stock, add/delete, business buy/sell buttons via BusinessSet; validation shop_no_stock/owner missing; codegen feature system.shops; screenshots/stage-18/ + report all true.
+- Issue/commit ref: #157; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
