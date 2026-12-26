@@ -73,7 +73,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 56 | Polish: animation and feel | done | see below | green | App.css polish: unified button press/transition feedback, card/target/guide hover elevation shadow, selection color, reduced-motion disables animation+transition to 0.001ms; screenshot polish normal + reduced-motion; report reducedMotionRespected true canvas 91.84% no errors |
 | 57 | Beta packaging and user testing fixes | done | see below | green | Beta artifact built via `scripts/build-release.sh` v1.0.0-beta.1: release/sanforge-1.0.0-beta.1-linux-x64.tar.gz 5,212,542 bytes (<60MB), sha256 recorded in screenshots/stage-57/release-manifest.json; weak-PC verified via stage39/56 perf reports; copy audit fixes applied; screenshot stage-57 beta main + report all true; unsigned labelled honestly |
 | 58 | Release candidate | done | see below | green | RC gate complete: docs/release-checklist.md all boxes checked, docs/release-notes-v1.0.0.md FA/EN, CHANGELOG FA/EN, README updated, docs/07 MySQL/audio/CodeMirror/signing notes, docs/11 release pipeline, docs/security-audit.md; all Rust tests/clippy/fmt, frontend check/tests/build/budget/perf-gate, secret-scan, golden + full_rp + large + MySQL boot all green locally and CI boot job extended |
-| 59 | v1.0 release | done | tag `v1.0.0` | green (CI run pending tag) | Version bumped to 1.0.0 in Cargo workspace, package.json/lock, src-tauri; golden manifests re-blessed; full checks green (Rust fmt/clippy/all tests, frontend check/tests/build/budget/perf-gate, secret-scan 285 files); release artifact `sanforge-1.0.0-linux-x64.tar.gz` 5,212,959 bytes sha256 f465b76febba554f65126755aa9b6c83f6e5f790baddc0b3886978d69e0a0b4f extracted health v1.0.0 ok, unsigned labelled; GitHub release v1.0.0 with artifacts |
+| 59 | v1.0 release | done | tag `v1.0.0` (commit `8f75695`) | green (run 51933434292 all 4 jobs incl. boot) | Version bumped to 1.0.0 in Cargo workspace, package.json/lock, src-tauri; golden manifests re-blessed; full checks green (Rust fmt/clippy/all tests, frontend check/tests/build/budget/perf-gate, secret-scan 285 files); release artifact `sanforge-1.0.0-linux-x64.tar.gz` 5,212,959 bytes sha256 f465b76febba554f65126755aa9b6c83f6e5f790baddc0b3886978d69e0a0b4f extracted health v1.0.0 ok, unsigned labelled; GitHub release v1.0.0 with artifacts |
 
 ## Notes
 
@@ -762,3 +762,18 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   cert + bundler), real-GTA multi-material DFF/TXD streaming with user-side
   test reports, richer STRIDE/fuzz corpus, collaborative live sessions,
   optional provider-specific vision tuning and plugin manager UI.
+
+
+## v1.0.0 post-release evidence (2026-12-26)
+
+- Tag: `v1.0.0` → commit `8f75695` (CI run **51933434292** all jobs green:
+  docs + secret-scan, rust fmt/clippy/tests, frontend check/tests/build/
+  budget/perf-gate, boot: open.mp + classic + world-depth + textdraw +
+  large-map + MySQL + full RP fixtures).
+- GitHub Release: https://github.com/khiyarusa/SanForge/releases/tag/v1.0.0
+  with assets `sanforge-1.0.0-linux-x64.tar.gz` (5,212,959 bytes, sha256
+  `f465b76febba554f65126755aa9b6c83f6e5f790baddc0b3886978d69e0a0b4f`),
+  `.sha256` and `release-manifest.json` (signed: false, honest note).
+- Earlier CI failures on intermediate stage 55/57/58 pushes were from a
+  proptest case generating a whitespace-only dialog title; fixed in `8f75695`
+  (title strategy now starts with alphanumeric) and verified green.
