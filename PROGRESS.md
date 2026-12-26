@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 33 — next stage (in progress through 59).
+- Current stage: 34 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -47,7 +47,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 30 | AI agent: vision + code changes | done | see below | green | Vision: AI panel attaches canvas screenshot when vision_enabled; provider body sends image_url content; text-only fallback via scoped scene summary; mock provider log confirms vision=true. Agent self-test loop: export.test tool runs real compile_only/boot_test both targets (open.mp primary + SA-MP classic) with local pinned toolchain, stores last_boot_fa/log, returns Persian report; bounded max_tool_rounds + cost cap + mid-loop stop; server.log tool; code.read/code.propose tools; vision/provider parse/body tests. Screenshots/stage-30/ + report (bootToolCalled=true, lastBoot classic boot success, no page errors) |
 | 31 | AI templates/extensions sandbox | done | see below | green | ExtensionRef manifests: ALLOWED_EXTENSION_CAPABILITIES whitelist (command.propose/template.apply/scene.inspect/catalog.search); validate_extension rejects unknown caps (fs/key/http/shell), >32KiB payload, non-JSON/script source, non-typed commands, destructive commands, >32 commands; extension_commands returns only typed Command enum from declarative blueprint; propose_extension queues approval (never installs silently), approve via resolve_proposal, one-click `/api/extensions/remove`; 4 security assertions + sandbox test; UI extensions form/source JSON + propose + pending approval + installed list + remove. Screenshots/stage-31/ 2 shots + report all true (mock provider, ephemeral test keyring) |
 | 32 | Real-asset mode: GTA install reader | done | see below | green | Read-only GTA folder reader: DFF/TXD/IMG/IDE/IPL from map-fix2/3 + new `col.rs` parser for COL1–COL4 bounds with bounds checks & truncated-prefix tests; `read_gta_col_bounds` read-only search; quat↔Euler property test 80 cases; export scan test proves no .dff/.txd/.col/.img/cache in exports; fixtures-only screenshots (honest label, no GTA install here). `screenshots/stage-32/` 3 shots + report |
-| 33–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 33 | Streamer and large-map performance | done | see below | green | Auto streamer threshold >800 objects sets `#define SF_USE_STREAMER 1` + manifest `streamer.auto/objects/note_fa` + classic Streamer plugin warning; per-area layer stream_distance/rate validated + used in classic config tuning (stream_distance 350/rate 1500 for large map); 850-object + streaming layer fixture boots clean both targets (open.mp ok, classic ok); 2 tests incl. layer validation; heavy-scene perf snapshot in screenshots/stage-33 (draw 28, tris 45k, avg fps 22.5 SwiftShader) + boot JSONs |
+| 34–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -581,3 +582,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 32 — Real-asset mode: GTA install reader (2026-12-26)
 
 - Read-only GTA folder reader: DFF/TXD/IMG/IDE/IPL from map-fix2/3 + new `col.rs` parser for COL1–COL4 bounds with bounds checks & truncated-prefix tests; `read_gta_col_bounds` read-only search; quat↔Euler property test 80 cases; export scan test proves no .dff/.txd/.col/.img/cache in exports; fixtures-only screenshots (honest label, no GTA install here). `screenshots/stage-32/` 3 shots + report.
+
+
+## Stage 33 — Streamer and large-map performance (2026-12-26)
+
+- Auto streamer threshold >800 objects sets `#define SF_USE_STREAMER 1` + manifest `streamer.auto/objects/note_fa` + classic Streamer plugin warning; per-area layer stream_distance/rate validated + used in classic config tuning (stream_distance 350/rate 1500 for large map); 850-object + streaming layer fixture boots clean both targets (open.mp ok, classic ok); 2 tests incl. layer validation; heavy-scene perf snapshot in screenshots/stage-33 (draw 28, tris 45k, avg fps 22.5 SwiftShader) + boot JSONs.
