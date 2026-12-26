@@ -139,7 +139,7 @@ pub fn classify_alpha_mode(rgba: &[u8]) -> &'static str {
     let mut opaque = 0usize;
     let mut cut = 0usize;
     let mut blend = 0usize;
-    for px in rgba.chunks_exact(4) {
+    for px in rgba.as_chunks::<4>().0 {
         let a = px[3];
         if a >= 250 {
             opaque += 1;
