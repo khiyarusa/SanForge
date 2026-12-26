@@ -46,3 +46,16 @@
   enforces the 60 MB installer budget. No certificate is bought, started or faked.
 - Headless smoke on the packaged exe checks `/api/health` (`version`, `signed:false`,
   `primaryTarget: open.mp`) and serves the built bundle containing the creator corner.
+
+## macOS unsigned app + DMG (stage 61)
+
+- CI `desktop-macos` job on `macos-latest` builds
+  `npx tauri build --bundles app,dmg` with no Apple Developer account and no
+  notarization. `scripts/stage-macos.mjs` stages
+  `sanforge-<ver>-macos-<arch>.zip` (ditto preserves bundle exec bits/symlinks),
+  DMG, `manifest-macos-<arch>.json` (`signed:false`, `notarized:false`; ad-hoc
+  linker signing only if the toolchain applies it), and smokes the packaged
+  app binary via `--headless-serve` (health/version/creator corner).
+- Gatekeeper instructions (FA+EN) are shown in Help: right-click SanForge.app →
+  Open, or System Settings → Privacy & Security → Open Anyway. No Apple
+  account/certificate/notarization was used.

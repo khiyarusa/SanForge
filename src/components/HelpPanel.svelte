@@ -53,6 +53,12 @@
       <p dir="ltr">Unsigned build: on Windows SmartScreen may warn — choose “More info” → “Run anyway”. On macOS right-click the app → Open.</p>
     {/if}
   </div>
+  <div class="guide-card gatekeeper-note" data-lang={lang}>
+    <strong>{lang === 'en' ? 'macOS Gatekeeper (unsigned app)' : 'هشدار Gatekeeper در مک (اپ امضانشده)'}</strong>
+    <p dir="rtl">روی مک چون اپ امضا و notarize نشده، بار اول روی اپ راست‌کلیک کن → Open؛ یا از System Settings → Privacy &amp; Security → Open Anyway.</p>
+    <p dir="ltr">On macOS this app is unsigned and not notarized: right-click SanForge.app → Open, or System Settings → Privacy &amp; Security → Open Anyway.</p>
+    <p dir="rtl">در ویندوز هم SmartScreen ممکنه هشدار بده: More info → Run anyway.</p>
+  </div>
   <div class="row">
     <button class="mini" onclick={checkUpdate}>بررسی به‌روزرسانی (اختیاری)</button>
     <span class="version" dir="ltr">SanForge v1.0.0 • {formatCount(6)} بخش</span>

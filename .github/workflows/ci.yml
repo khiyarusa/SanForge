@@ -152,3 +152,38 @@ jobs:
             release/*windows*.zip
             release/*windows*.exe
             release/manifest-windows-x64.json
+
+  desktop-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - name: Build Tauri macOS app + DMG (unsigned, no notarization)
+        run: npx tauri build --bundles app,dmg
+      - name: Stage .app zip + DMG + unsigned manifest
+        run: node scripts/stage-macos.mjs
+      - name: Smoke test packaged macOS app (health + creator corner)
+        run: |
+          EXE=$(sed -n '1p' release/macos-exe-path.txt)
+          DIST=$(sed -n '2p' release/macos-exe-path.txt)
+          VERSION=$(node -p "require('./package.json').version")
+          node scripts/smoke-desktop.mjs --exe "$EXE" --dist "$DIST" --port 4822 --version "$VERSION" | tee release/macos-smoke.json
+      - name: Check DMG budget (<= 60 MB)
+        run: |
+          node -e "const fs=require('fs');const f=fs.readdirSync('release').find(n=>/\.dmg$/.test(n));const s=fs.statSync('release/'+f).size;console.log(f,s);if(s>60*1024*1024)process.exit(1)"
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: |
+            release/*macos*.zip
+            release/*macos*.dmg
+            release/manifest-macos-*.json

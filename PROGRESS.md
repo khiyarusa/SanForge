@@ -815,3 +815,19 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   (`signed:false`, `notarized:false`), packaged-exe smoke all true (healthOk,
   versionMatches 1.0.0, signedFalse, primaryTarget open.mp, creatorCorner,
   unsignedNote).
+
+## Stage 61 — macOS unsigned app + DMG in CI (2026-12-26)
+
+- New `desktop-macos` CI job on `macos-latest`: `npx tauri build --bundles
+  app,dmg` (no Apple account, no notarization), `scripts/stage-macos.mjs`
+  stages portable `.app` zip via `ditto` (preserves exec bits/symlinks) + DMG +
+  `manifest-macos-<arch>.json` (`signed:false`, `notarized:false`),
+  `scripts/smoke-desktop.mjs` runs the packaged macOS binary headless and
+  checks health/version/unsigned flags/creator corner, DMG ≤60 MB budget check,
+  artifact upload.
+- UI: explicit macOS Gatekeeper/right-click-open instructions (FA+EN) added to
+  Help unsigned card; `screenshots/stage-61/01-gatekeeper-note-fa.png`,
+  `02-gatekeeper-note-en.png`, `report.json` all checks true (canvas 91.84%,
+  creator, horizontal labels, no errors).
+- Local: cargo fmt/clippy/tests, npm check/tests/build/budget/perf-gate green.
+- Commit/CI: pending push (filled after CI run).

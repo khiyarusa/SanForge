@@ -1,0 +1,15 @@
+{
+  "errors": [],
+  "checks": {
+    "faHasGatekeeper": true,
+    "enHasGatekeeper": true,
+    "enHasRightClick": true,
+    "creatorPresent": true,
+    "horizontalLabels": true,
+    "canvasAtLeast90": true,
+    "noPageErrors": true
+  },
+  "faExcerpt": "هشدار Gatekeeper در مک (اپ امضانشده)\n\nروی مک چون اپ امضا و notarize نشده، بار اول روی اپ راست‌کلیک کن → Open؛ یا از System Settings → Privacy & Security → Open Anyway.\n\nOn macOS this app is unsigned and not notarized: right-click SanForge.app → Open, or System",
+  "enExcerpt": "macOS Gatekeeper (unsigned app)\n\nروی مک چون اپ امضا و notarize نشده، بار اول روی اپ راست‌کلیک کن → Open؛ یا از System Settings → Privacy & Security → Open Anyway.\n\nOn macOS this app is unsigned and not notarized: right-click SanForge.app → Open, or System Sett",
+  "canvasShare": 0.9184
+}
