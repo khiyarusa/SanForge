@@ -145,3 +145,91 @@ as requested; fake modeling was not brought back.
   mapped data only); CI run **51851203251** — all jobs green (docs, rust,
   frontend, boot open.mp + classic).
 - **منتظر تأیید بصری امین — مپ واقعی**; stage 10+ still not started.
+
+## Map-fix 2 — real GTA-folder path + RenderWare/TXD parsers (2026-12-26)
+
+Owner directive respected: no Rockstar assets are committed/distributed, no
+map geometry or coordinates are invented, and stages 10+ remain blocked until
+Amin approves the visuals. All test fixtures are synthetic byte buffers built
+in code, never GTA data.
+
+### Chunk 3a-1 — RenderWare chunk + DFF parser (`02a9a90`)
+
+- Added `crates/core/src/renderware.rs` (415 lines, synthetic fixtures):
+  bounds-checked RenderWare 12-byte chunk headers (`type`, `size`, library
+  version) with `RwError`; DFF walker `clump -> frame list / geometry list /
+  geometry` extracting frame names, vertices, normals, UVs, triangle indices
+  and material colour + texture name; unknown chunks skipped by declared size;
+  truncation, bad sizes and trailing bytes rejected.
+- Unit tests: synthetic one-triangle DFF + truncation rejection + bad-size /
+  trailing-byte rejection. Exported `pub mod renderware;`.
+- Local: clippy `-D warnings`, `cargo test -p sanforge-core` (22 unit tests at
+  that point), fmt check all clean. CI run **51876520487** — all jobs green
+  (docs, rust, frontend, boot open.mp + classic).
+
+### Chunk 3a-2 — TXD parser (`7c71d19`)
+
+- Added `crates/core/src/txd.rs` (239 lines, synthetic fixtures): TXD
+  dictionary/struct traversal, texture metadata (name, mask, version, filter
+  flags, wrap modes, alpha flag) and raw raster slices (format, width, height,
+  level, depth, raw bytes). Unknown chunks skipped by size; truncation,
+  inconsistent counts and bad sizes rejected.
+- Unit tests: synthetic TXD with 2 mip raster slices + truncation/count/size
+  rejection. Shared chunk helpers exposed `pub(crate)` from `renderware`.
+- Local: clippy, core tests (24 unit tests at that point), fmt check clean.
+  CI run **51876915599** — all jobs green.
+
+### Chunk 3b — read-only GTA folder endpoints + real-map rendering + connect UI (`e1340c7`)
+
+- Core `crates/core/src/realgta.rs`: `load_gta_map(root, max_instances,
+  max_models)` validates the user's GTA folder (read-only), parses
+  `data/gta.dat` -> referenced IDE/IPL files (text IPL + binary `bnry` mapped
+  through IDE ids), reads only the `models/gta3.img` VER2 header/directory and
+  the requested DFF sectors, parses DFFs via `renderware::parse_dff`, and
+  returns real mesh geometry (vertices/normals/UVs/triangles/material colour/
+  texture name) + real IPL placements (pos, quat, Euler degrees, interior, lod).
+  Sector padding is trimmed to the clump's declared size. No writes anywhere;
+  no disk cache (data stays in memory, never inside repo/output/GTA folder).
+- Server endpoints (127.0.0.1 dev bridge): `POST /api/gta/connect` (read-only
+  folder validation report) and `POST /api/gta/real-map` (bounded extraction,
+  default 1200 instances / 64 models, returns `ok/error`). Test:
+  `loads_read_only_real_map_from_synthetic_gta_folder` builds a synthetic
+  gta.dat/IDE/IPL/VER2 IMG + one-triangle DFF in a temp dir, loads it, checks
+  extracted triangle/instance and that no files were written into the fixture
+  folder.
+- Three.js `SanAndreasScene.setRealMap(map)`: renders extracted DFF meshes as
+  `InstancedMesh` per model with real IPL transforms (z-up -> three.js y-up
+  basis conversion), material colour from DFF, normal/UV attributes, and
+  `realMapStats()`; `disconnect` clears the overlay.
+- Persian connect UI in `MapView.svelte`: read-only path input + «اتصال» button,
+  clear status/error, connected summary (models/instances/triangles, IDE/IPL/
+  IMG counts, skipped-model count), «برگرد به نقشهٔ پیش‌فرض», and a note that
+  nothing is written into the GTA folder/output. `?fixture=1` shows an explicit
+  banner «حالت آزمایشی — دادهٔ ساختگی برای تست اتصال؛ این نصب GTA نیست».
+- Honest screenshots (`screenshots/map-fix2/`, with `report.json`):
+  `01-connect-ui-fixture-mode.png`, `02-fixture-real-geometry.png`,
+  `03-fixture-geometry-close.png` — produced by `scripts/screenshots-mapfix2.mjs`
+  against a synthetic GTA folder created under `~/workspace/sanforge-tmp/`
+  (1 model, 1 instance, 1 triangle rendered via the real connect flow; banner
+  visible). **Not a GTA installation and not Rockstar data.**
+- `screenshots/final/` refreshed in real browser: `01-whole-island`,
+  `02-placement-los-santos`, `03-san-fierro`, `04-las-venturas`,
+  `05-mount-chiliad`, `08-systems-panel`, `09-creator-corner`,
+  `10-small-window-1024` now include the Persian GTA connect panel; boot
+  evidence `screenshots/final/boot-golden-*.json` and `06/07` boot shots remain
+  from the previous successful boot run (and CI boot job stayed green).
+- Honest limitation: there is no GTA install in this environment, so the
+  real-GTA-folder path is verified end-to-end only with the synthetic fixture.
+  The DFF/TXD parsers implement the documented subset used by the fixtures;
+  unsupported real-game model formats are skipped and explicitly counted in the
+  UI (`مدل خونده نشد`) rather than faked. TXD metadata/raw raster slices are
+  parsed in core but not yet uploaded as GPU textures in the UI; real meshes
+  render with their DFF material colour.
+- Local checks: `cargo clippy --workspace --all-targets -- -D warnings`, full
+  `cargo test -p sanforge-core` (25 unit tests incl. renderware 3, txd 2,
+  realgta 1 + 13 integration), `cargo fmt --check`; `npm run check` 0/0,
+  `npm test` 9/9, `npm run build`, `npm run budget` OK (917.1 KiB total, JS
+  693.9 KiB). CI run **51880407737** on `e1340c7` — all jobs green (docs,
+  rust, frontend, boot open.mp + classic).
+- **STOP at Amin visual gate — real-map mode awaits Amin's own GTA-folder
+  check/approval; stage 10+ not started.**
