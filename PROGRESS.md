@@ -809,4 +809,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Screenshots `screenshots/stage-60/01-unsigned-note-fa.png`,
   `02-unsigned-note-en.png`, `report.json` (all checks true: FA/EN unsigned
   note, SmartScreen text, creator corner, canvas 91.84%, no page errors).
-- Commit/CI: pending push (filled after CI run).
+- Commit `9d90ad4`; CI run **51937330773** all jobs green including new
+  `desktop-windows`: Tauri NSIS installer `sanforge-1.0.0-windows-x64-setup.exe`
+  5,436,362 bytes (< 60 MB), portable zip + `manifest-windows-x64.json`
+  (`signed:false`, `notarized:false`), packaged-exe smoke all true (healthOk,
+  versionMatches 1.0.0, signedFalse, primaryTarget open.mp, creatorCorner,
+  unsignedNote).
