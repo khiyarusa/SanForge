@@ -31,7 +31,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 14 | Textdraw editor (640x448) | done | see below | pending | `TextdrawEditor.svelte` true 640×448 SVG canvas with drag, form, global/player budget meters (2048/256), save/delete via commands; codegen uses TextDraw/PlayerTextDraw (open.mp clean, classic compat) + looted `TextDrawColour` alias; golden fixture boots both targets clean; 3 tests incl. budget boundaries 2048/256 + 40-case canvas proptest; `screenshots/stage-14/` 2 shots + report.json all checks true |
 | 15 | Jobs system | done | see below | green | jobs_rp template (8 ready Persian jobs with ranks, paychecks, work points, uniforms, duty vehicles); SystemsPanel Jobs tab cards+form+paycheck edit+delete via commands; JobSet/SetPaycheck validation (paycheck>0/no work point/skin range) tested; codegen SF_JobPaycheck + jobs manifest; screenshots/stage-15/ + report all true |
 | 16 | Factions system | done | see below | green | factions_rp template (police/medical/government/gang/news with HQ, ranks, treasury, vehicles, gang turf zone via Zone node); SystemsPanel Factions tab+form; cross-ref validation turf missing/owner/vehicle model; map turf rendered via zone; codegen GangZoneCreate/faction vehicles; screenshots/stage-16/ + report all true |
-| 17–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 17 | Economy core | done | see below | green | economy_rp template + price table; pure EconomyConfig::simulate (gross/salaries/tax/net/warnings) with Panel simulator UI + /api/economy/simulate; SetPrice/SetEconomy commands + undo; anti-dupe SF_GuardMoney and SF_NewPlayerEconomy codegen; tax/inflation/paycheck sanity validation; screenshots/stage-17/ + report all true |
+| 18–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -470,3 +471,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 
 - factions_rp template (police/medical/government/gang/news with HQ, ranks, treasury, vehicles, gang turf zone via Zone node); SystemsPanel Factions tab+form; cross-ref validation turf missing/owner/vehicle model; map turf rendered via zone; codegen GangZoneCreate/faction vehicles; screenshots/stage-16/ + report all true.
 - Issue/commit ref: #155; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
+
+
+## Stage 17 — Economy core (2026-12-26)
+
+- economy_rp template + price table; pure EconomyConfig::simulate (gross/salaries/tax/net/warnings) with Panel simulator UI + /api/economy/simulate; SetPrice/SetEconomy commands + undo; anti-dupe SF_GuardMoney and SF_NewPlayerEconomy codegen; tax/inflation/paycheck sanity validation; screenshots/stage-17/ + report all true.
+- Issue/commit ref: #156; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
