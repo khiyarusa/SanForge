@@ -1,0 +1,22 @@
+{
+  "canvasShare": 0.9184,
+  "extra": {
+    "panel": "minigames"
+  },
+  "counts": {
+    "nodes": 26,
+    "jobs": 11,
+    "factions": 5,
+    "turfWars": 1,
+    "races": 1,
+    "events": 3,
+    "prefabs": 2
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "racesPresent": true
+  },
+  "errors": []
+}
