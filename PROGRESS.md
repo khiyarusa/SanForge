@@ -937,3 +937,13 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Local: npm check 0/0, 20 frontend tests, build/budget/perf-gate green.
 - Commit `13fb28f`; green CI run **51943033557** on `53bba26`.
 - Screenshots: `screenshots/stage-65/` (3 PNG + report.json).
+
+## Stage 66 — UI liveliness pass 2 (2026-12-26)
+
+- Drawer/pane page transitions (`paneIn` + `riseIn` staggered lists, transform/opacity only, `backwards` fill so hover lift still works), hover lift on cards/tables/snapshots, press scale, animated sidebar indicator, creator popover.
+- New reusable `EmptyState.svelte` (animated orbit/core visual + human Persian title/text) wired into SystemsPanel jobs/factions/shops/houses/items/missions empty states, ExportTools snapshots/history/db/validation fallbacks, AiPanel empty chat and LogicBuilder panes.
+- New `Skeleton.svelte` shimmer loading skeletons wired into ExportTools (validation suite, db schema, snapshots) and SystemsPanel templates gallery, plus topbar project-loading skeleton.
+- Spacious/tidy drawer (360px, 16px padding, larger section/card padding, 14px panel spacing), tabs/filters keep active states; reduced motion verified (`pane 0s`, orbit/core `animation-name: none`, transitions 0s).
+- Local checks: `npm run check` 0/0, `npm test` 22/22 (7 files, new `src/lib/motion.test.ts` 5 tests incl. reduced-motion/keyframe/cheap-transform + human-copy scan), build/budget OK (1627.5 KiB total / 1363.8 KiB JS), perf-gate OK, secret-scan 336 files clean.
+- Evidence: `screenshots/stage-66/` — before `00-before-{empty-jobs,jobs-cards,export-panel}-fa.png`; after `01-empty-state-jobs-fa.png`, `02-live-panel-jobs-fa.png` (hovered card lift), `03-loading-skeleton-fa.png` (API held in-flight, skeleton shimmer `skeletonSweep`, aria-busy), `04-clean-validation-fa.png`, `05-templates-fa.png`, `06-templates-en.png`, `07-reduced-motion-fa.png`, `report.json` — all 16 checks true (canvas 91.84%, horizontal labels, creator, drawer 360px, stagger 30ms, hover translate -2px, reduced motion respected, no page errors). Copy audit updated: `docs/copy-audit.md`.
+- Commit `492007a`; CI run **51977317236** all jobs green (docs, rust, frontend, boot, desktop-windows, desktop-macos).
