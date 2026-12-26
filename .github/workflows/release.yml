@@ -129,7 +129,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           TAG="${{ inputs.tag || github.ref_name }}"
           node scripts/release-finalize.mjs --version "$VERSION" --tag "$TAG" --commit "${GITHUB_SHA}" --out release
-          sha256sum -c release/SHA256SUMS --quiet
+          (cd release && sha256sum -c SHA256SUMS --quiet)
       - name: Scan archives for banned assets
         run: |
           node - <<'NODE'
