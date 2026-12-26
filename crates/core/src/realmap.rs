@@ -526,7 +526,7 @@ pub fn parse_img_directory(data: &[u8]) -> Result<Vec<ImgEntry>, String> {
     }
 
     let mut entries = Vec::with_capacity(count);
-    for chunk in data[HEADER_LEN..total].chunks_exact(ENTRY_LEN) {
+    for chunk in data[HEADER_LEN..total].as_chunks::<ENTRY_LEN>().0 {
         let offset_sectors = u32::from_le_bytes(
             chunk[0..4]
                 .try_into()
@@ -597,7 +597,7 @@ pub fn parse_binary_ipl(data: &[u8]) -> Result<Vec<IplInstance>, String> {
     }
 
     let mut out = Vec::with_capacity(count);
-    for chunk in data[HEADER_LEN..total].chunks_exact(RECORD_LEN) {
+    for chunk in data[HEADER_LEN..total].as_chunks::<RECORD_LEN>().0 {
         let mut pos = [0.0f32; 3];
         for (i, slot) in pos.iter_mut().enumerate() {
             let off = i * 4;
@@ -753,14 +753,14 @@ pub fn validate_gta_folder(root: &Path) -> GtaFolderReport {
                 Ok(text) => {
                     gta_dat_parsed = true;
                     for entry in parse_gta_dat(&text) {
-                        if entry.kind.eq_ignore_ascii_case("IDE") {
-                            if resolve_gta_path(root, &entry.path).is_some() {
-                                report.ide_files += 1;
-                            }
-                        } else if entry.kind.eq_ignore_ascii_case("IPL") {
-                            if resolve_gta_path(root, &entry.path).is_some() {
-                                report.ipl_files += 1;
-                            }
+                        if entry.kind.eq_ignore_ascii_case("IDE")
+                            && resolve_gta_path(root, &entry.path).is_some()
+                        {
+                            report.ide_files += 1;
+                        } else if entry.kind.eq_ignore_ascii_case("IPL")
+                            && resolve_gta_path(root, &entry.path).is_some()
+                        {
+                            report.ipl_files += 1;
                         }
                     }
                 }
@@ -823,7 +823,9 @@ mod chunk2_tests {
         out
     }
 
-    fn build_bnry(records: &[([f32; 3], [f32; 4], i32, i32, i32)]) -> Vec<u8> {
+    type BnryRecord = ([f32; 3], [f32; 4], i32, i32, i32);
+
+    fn build_bnry(records: &[BnryRecord]) -> Vec<u8> {
         let mut out = vec![0u8; 76];
         out[0..4].copy_from_slice(b"bnry");
         out[4..8].copy_from_slice(&(records.len() as u32).to_le_bytes());
