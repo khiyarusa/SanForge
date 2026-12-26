@@ -1,3 +1,4 @@
+#![allow(clippy::type_complexity)]
 //! Ready-made starter templates (stages 12, 27 and later packs). Templates are
 //! pure functions over the IR: they return typed commands (always applied
 //! through the Command Bus, undoable) with deterministic UUIDs.
