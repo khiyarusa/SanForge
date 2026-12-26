@@ -1,0 +1,43 @@
+{
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "creator": true,
+    "keyConfigured": true,
+    "usage": 0.00016800000000000002,
+    "audit": 11,
+    "pending": 0,
+    "nodes": 0,
+    "extensions": 0,
+    "aiCursor": [
+      1505,
+      15.3,
+      1695
+    ]
+  },
+  "extra": {
+    "panel": "ai-vision-boot",
+    "auditTools": [
+      "provider.chat",
+      "export.test",
+      "validate.run",
+      "provider.chat",
+      "command.approve",
+      "provider.chat",
+      "command.propose",
+      "command.propose",
+      "command.propose",
+      "command.propose",
+      "provider.chat"
+    ],
+    "lastBoot": "سرور SA-MP کلاسیک بالا اومد و گیم‌مود لود شد."
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "bootToolCalled": true,
+    "bootReportRecorded": true
+  },
+  "errors": []
+}
