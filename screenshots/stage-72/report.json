@@ -1,0 +1,40 @@
+{
+  "errors": [],
+  "checks": {
+    "templateApplied": true,
+    "qualityOpenmpAllChecks": true,
+    "qualityClassicAllChecks": true,
+    "deterministicHashDiffersByTargetOrStable": true,
+    "qualityUiChecksAllPass": true,
+    "readableOutputMetrics": true,
+    "englishLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "openmp": {
+      "ok": true,
+      "hash": "fnv1a64:a5ade9eb43a3df53",
+      "lines": 626,
+      "comments": 9.6,
+      "sections": [
+        "SanForge generated gamemode",
+        "Systems & helpers",
+        "Callbacks"
+      ],
+      "warnings": 0
+    },
+    "classic": {
+      "ok": true,
+      "hash": "fnv1a64:c4378356409a5faf",
+      "lines": 625,
+      "comments": 9.6,
+      "warnings": 3
+    },
+    "uiChecksOmp": 10,
+    "hashShown": "fnv1a64:a5ade9eb43a3df53"
+  },
+  "templateApplied": true
+}

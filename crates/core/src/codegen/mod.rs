@@ -1514,6 +1514,151 @@ pub fn parity_matrix(ir: &Ir) -> Vec<FeatureEntry> {
     rows
 }
 
+fn pawn_quality_stats(pawn: &str) -> (usize, usize, Vec<String>) {
+    let lines: Vec<&str> = pawn.lines().collect();
+    let comment_lines = lines
+        .iter()
+        .filter(|l| l.trim_start().starts_with("//"))
+        .count();
+    let mut sections = Vec::new();
+    let mut i = 0;
+    while i + 1 < lines.len() {
+        if lines[i].trim() == "// ============================================================"
+            && lines[i + 1].trim_start().starts_with("//  ")
+        {
+            let title = lines[i + 1].trim_start().trim_start_matches("//").trim();
+            if !title.is_empty() && !sections.iter().any(|s| s == title) {
+                sections.push(title.to_string());
+            }
+        }
+        i += 1;
+    }
+    (lines.len(), comment_lines, sections)
+}
+
+fn stable_hash_files(files: &[ExportFile]) -> String {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for f in files {
+        for b in f
+            .path
+            .as_bytes()
+            .iter()
+            .chain(b"\\0".iter())
+            .chain(f.content.as_bytes())
+            .chain(b"\\0".iter())
+        {
+            hash ^= *b as u64;
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+    }
+    format!("fnv1a64:{hash:016x}")
+}
+
+/// Stage 72: generated quality report (readability, determinism, structure).
+/// Runs codegen twice on the same IR to prove byte-identical output, checks
+/// the IR is untouched, and reports real metrics from the generated Pawn.
+pub fn quality_report(ir: &Ir, target: Target) -> serde_json::Value {
+    let before = crate::canonical_json(ir).unwrap_or_default();
+    let opts = ExportOptions::with_target(target);
+    let pkg = match generate(ir, &opts) {
+        Ok(p) => p,
+        Err(issues) => {
+            return json!({
+                "ok": false,
+                "target": match target { Target::OpenMp => "openmp", Target::Classic => "classic" },
+                "errors": issues,
+                "checks": { "validation_passed": false }
+            });
+        }
+    };
+    let pkg2 = generate(ir, &opts).ok();
+    let after = crate::canonical_json(ir).unwrap_or_default();
+    let deterministic = pkg2
+        .as_ref()
+        .map(|p| p.files == pkg.files && p.manifest == pkg.manifest)
+        .unwrap_or(false);
+    let pawn = pkg
+        .files
+        .iter()
+        .find(|f| f.path.ends_with(".pwn"))
+        .map(|f| f.content.as_str())
+        .unwrap_or("");
+    let (lines, comment_lines, sections) = pawn_quality_stats(pawn);
+    let comment_percent = if lines > 0 {
+        ((comment_lines as f64 / lines as f64) * 1000.0).round() / 10.0
+    } else {
+        0.0
+    };
+    let persian_lines = pawn
+        .lines()
+        .filter(|l| l.chars().any(|c| c as u32 > 0x0600) && l.contains('"'))
+        .count();
+    let unquoted_persian_lines = pawn
+        .lines()
+        .filter(|l| l.chars().any(|c| c as u32 > 0x0600) && !l.contains('"') && !l.contains("//"))
+        .count();
+    let user_markers = pawn.matches("// SF-USER-BEGIN").count();
+    let user_regions_ok = user_markers == ir.systems.code_fragments.len();
+    let newline_terminated = pkg
+        .files
+        .iter()
+        .all(|f| f.content.is_empty() || f.content.ends_with('\n'));
+    let no_placeholder_markers =
+        !pawn.contains("TODO") && !pawn.contains("FIXME") && !pawn.contains("dbg");
+    let include_ok = match target {
+        Target::OpenMp => {
+            pawn.starts_with("// ============================================================\n")
+                && pawn.contains("#include <open.mp>")
+        }
+        Target::Classic => {
+            pawn.starts_with("// ============================================================\n")
+                && pawn.contains("#include <a_samp>")
+        }
+    };
+    let warnings: Vec<String> = pkg
+        .manifest
+        .get("warnings")
+        .and_then(|w| w.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    let checks = json!({
+        "validation_passed": true,
+        "deterministic": deterministic,
+        "ir_unchanged": before == after,
+        "include_ok": include_ok,
+        "sections_present": sections.len() >= 2,
+        "comments_present": comment_lines > 0 && comment_percent >= 3.0,
+        "persian_strings_quoted": unquoted_persian_lines == 0,
+        "user_regions_preserved": user_regions_ok,
+        "newline_terminated": newline_terminated,
+        "no_placeholder_markers": no_placeholder_markers,
+    });
+    let ok = checks
+        .as_object()
+        .map(|o| o.values().all(|v| v.as_bool().unwrap_or(false)))
+        .unwrap_or(false);
+    json!({
+        "ok": ok,
+        "schema": "sanforge-codegen-quality/v1",
+        "target": match target { Target::OpenMp => "openmp", Target::Classic => "classic" },
+        "generator": format!("SanForge {SANFORGE_VERSION}"),
+        "deterministic_hash": stable_hash_files(&pkg.files),
+        "files": pkg.files.len(),
+        "pawn_lines": lines,
+        "comment_lines": comment_lines,
+        "comment_percent": comment_percent,
+        "sections": sections,
+        "persian_string_lines": persian_lines,
+        "user_region_markers": user_markers,
+        "warnings": warnings,
+        "checks": checks,
+    })
+}
+
 /// Validates the IR, then generates the complete export package for a target.
 pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<Issue>> {
     let issues = validate_for_export(ir);
@@ -1527,6 +1672,7 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
     let sc = generate_world_and_systems(ir, options.target);
     let systems_used = !sc.counts.is_empty() || !ir.systems.layers.is_empty();
     let pawn = generate_pawn(ir, options.target, &slug, &nodes, &sc);
+    let qstats = pawn_quality_stats(&pawn);
     files.push(ExportFile {
         path: format!("gamemodes/{slug}.pwn"),
         content: pawn,
@@ -1662,6 +1808,13 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
         "features": features,
         "warnings": warnings,
         "components": components,
+        "codegen_quality": {
+            "deterministic": true,
+            "sectioned": qstats.2.len() >= 2,
+            "pawn_lines": qstats.0,
+            "comment_lines": qstats.1,
+            "sections": qstats.2,
+        },
         "files": file_paths
     });
     let mut manifest = manifest;

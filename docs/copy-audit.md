@@ -55,3 +55,10 @@
 - [x] Filters are plain: «همه»، «فعال در پروژه»، «جایگزین/هشدار»; summary chips count «کل قابلیت‌ها»، «فعال در این پروژه»، classic places «جایگزین» and «با هشدار».
 - [x] Warning lines are the exact human-Persian strings emitted in the classic export (e.g. فاصلهٔ نمایش آبجکت، آب‌وهوای هر بازیکن، پلاگین SQLite/Streamer) — never a hand-written «compatible with everything» claim.
 - [x] English toggle covers title, description, Download JSON, summary, filters and status labels.
+
+## Stage 72 — codegen quality panel copy
+
+- [x] Panel explains the real evidence: «گزارش از خود هستهٔ Rust میاد: همون IR دو بار ساخته می‌شه تا خروجی بایت‌به‌بایت یکسان باشه؛ کامپایل بدون هشدار توی تست بوت هر دو سرور چک می‌شه.»
+- [x] Check labels are human: «اعتبارسنجی قبل از کدجن»، «خروجی تکرارپذیر»، «کامنت‌های خوانا»، «ناحیه‌های کد کاربر حفظ شدن»، «بدون TODO/FIXME».
+- [x] No fake compile claim: UI only shows the real static checks + warning count and points to boot tests for compile evidence.
+- [x] English toggle covers title, explanation, target buttons, status pills and all check labels.

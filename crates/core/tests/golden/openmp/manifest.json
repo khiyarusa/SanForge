@@ -1,4 +1,14 @@
 {
+  "codegen_quality": {
+    "comment_lines": 15,
+    "deterministic": true,
+    "pawn_lines": 49,
+    "sectioned": true,
+    "sections": [
+      "SanForge generated gamemode",
+      "Callbacks"
+    ]
+  },
   "components": {
     "allow_037_clients": true,
     "classic": {

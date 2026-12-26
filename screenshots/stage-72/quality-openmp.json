@@ -1,0 +1,31 @@
+{
+  "checks": {
+    "comments_present": true,
+    "deterministic": true,
+    "include_ok": true,
+    "ir_unchanged": true,
+    "newline_terminated": true,
+    "no_placeholder_markers": true,
+    "persian_strings_quoted": true,
+    "sections_present": true,
+    "user_regions_preserved": true,
+    "validation_passed": true
+  },
+  "comment_lines": 60,
+  "comment_percent": 9.6,
+  "deterministic_hash": "fnv1a64:a5ade9eb43a3df53",
+  "files": 43,
+  "generator": "SanForge 1.0.0",
+  "ok": true,
+  "pawn_lines": 626,
+  "persian_string_lines": 43,
+  "schema": "sanforge-codegen-quality/v1",
+  "sections": [
+    "SanForge generated gamemode",
+    "Systems & helpers",
+    "Callbacks"
+  ],
+  "target": "openmp",
+  "user_region_markers": 0,
+  "warnings": []
+}

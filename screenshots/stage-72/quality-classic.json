@@ -1,0 +1,35 @@
+{
+  "checks": {
+    "comments_present": true,
+    "deterministic": true,
+    "include_ok": true,
+    "ir_unchanged": true,
+    "newline_terminated": true,
+    "no_placeholder_markers": true,
+    "persian_strings_quoted": true,
+    "sections_present": true,
+    "user_regions_preserved": true,
+    "validation_passed": true
+  },
+  "comment_lines": 60,
+  "comment_percent": 9.6,
+  "deterministic_hash": "fnv1a64:c4378356409a5faf",
+  "files": 8,
+  "generator": "SanForge 1.0.0",
+  "ok": true,
+  "pawn_lines": 625,
+  "persian_string_lines": 43,
+  "schema": "sanforge-codegen-quality/v1",
+  "sections": [
+    "SanForge generated gamemode",
+    "Systems & helpers",
+    "Callbacks"
+  ],
+  "target": "classic",
+  "user_region_markers": 0,
+  "warnings": [
+    "کلاسیک: آب‌وهوای هر بازیکن (SetPlayerWeather) در open.mp هست؛ این خروجی از SetWeather سراسری استفاده می‌کنه.",
+    "کلاسیک: فاصلهٔ نمایش آبجکت (300 متر) که open.mp در CreateObject می‌پذیره در کلاسیک نادیده گرفته می‌شه؛ از فاصلهٔ پیش‌فرض سرور استفاده می‌شه.",
+    "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه."
+  ]
+}

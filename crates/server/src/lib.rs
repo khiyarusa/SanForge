@@ -505,6 +505,16 @@ fn handle_request(
         respond_json(request, status, out.to_string());
         return;
     }
+    if method == Method::Get && url == "/api/codegen/quality" {
+        let target = match query_param(&raw_url, "target").as_deref() {
+            Some("classic") => Target::Classic,
+            _ => Target::OpenMp,
+        };
+        let bus = bus.lock().unwrap();
+        let report = codegen::quality_report(bus.ir(), target);
+        respond_json(request, 200, report.to_string());
+        return;
+    }
     if method == Method::Get && url == "/api/compat-matrix" {
         let bus = bus.lock().unwrap();
         let matrix = codegen::compat_matrix(bus.ir());

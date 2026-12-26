@@ -11,6 +11,7 @@
   import HelpPanel from './components/HelpPanel.svelte';
   import OpenMpParity from './components/OpenMpParity.svelte';
   import CompatMatrix from './components/CompatMatrix.svelte';
+  import CodegenQuality from './components/CodegenQuality.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
   import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
@@ -537,6 +538,7 @@
           <ExportTools />
           <OpenMpParity {lang} />
           <CompatMatrix {lang} />
+          <CodegenQuality {lang} />
           <div class="target-cards">
             <div class="target-card primary-target">
               <div class="target-head">

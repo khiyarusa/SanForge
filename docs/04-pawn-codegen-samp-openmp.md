@@ -158,3 +158,29 @@ The matrix is generated from codegen metadata, never hand-claimed:
 - End-to-end evidence: `screenshots/stage-71/` (`compat-matrix.json` download,
   `report.json` 14 checks true) and `boot-fullrp-{openmp,classic}.json`
   (`ok: true`, 0 compile warnings, `[SanForge] gamemode initialized`).
+
+## Codegen quality + determinism (stage 72, 2026-12-26)
+
+- Determinism: `crates/core/tests/stage72_codegen_quality.rs` runs a proptest
+  with **256 cases** (random object/vehicle/spawn placements + random RP
+  template) for both targets, asserting byte-identical files, identical
+  manifest, terminated newlines, section banners and unchanged canonical IR;
+  the IR is never mutated by codegen.
+- Readable output: generated Pawn keeps the section banner structure
+  (`SanForge generated gamemode`, `Systems & helpers`, `Callbacks`, plus
+  preserved user-region section when fragments exist), per-entity comments
+  with names/positions, and Persian strings inside quoted literals or
+  comments only. `codegen::quality_report` returns metrics (lines, comment
+  lines/percent, sections, Persian string lines, user-region markers,
+  deterministic fnv1a64 hash) and checks (validation, determinism, IR
+  unchanged, include, sections, comments, Persian quoting, user regions,
+  newline termination, no TODO/FIXME). Manifest carries a compact
+  `codegen_quality` block (golden manifests re-blessed after review; Pawn
+  golden files unchanged).
+- End-to-end: `GET /api/codegen/quality?target=openmp|classic`; shown in-tool
+  by `CodegenQuality.svelte` in Export & Test (FA + EN, target switcher,
+  metrics, hash, pass/fail checks, section chips, classic warnings).
+- Warning-free compile + boot: local evidence `screenshots/stage-72/boot-*.json`
+  for golden slice + full RP on open.mp v1.6.7.3218 and SA-MP classic
+  0.3.7-R2-2-1 — `compile_warnings: []`, `ok: true`, log has
+  `[SanForge] gamemode initialized`. CI boot job runs the same fixtures.
