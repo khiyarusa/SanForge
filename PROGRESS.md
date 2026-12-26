@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 58 — next stage (in progress through 59).
+- Current stage: 59 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -72,7 +72,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 55 | Full RP golden server | done | see below | green | Golden RP project fixture `crates/core/tests/fixtures/full_rp.json` (= `examples/golden-rp/project.json`, 26 nodes + all systems) committed; boot evidence `screenshots/stage-55/boot-fullrp-openmp.json` & classic (ok true, 0 warnings, gamemode initialized) and real UI Export & Test boot shots 03/04 both ok; CI boot job runs full RP both targets; screenshots/stage-55 map + systems + boot shots |
 | 56 | Polish: animation and feel | done | see below | green | App.css polish: unified button press/transition feedback, card/target/guide hover elevation shadow, selection color, reduced-motion disables animation+transition to 0.001ms; screenshot polish normal + reduced-motion; report reducedMotionRespected true canvas 91.84% no errors |
 | 57 | Beta packaging and user testing fixes | done | see below | green | Beta artifact built via `scripts/build-release.sh` v1.0.0-beta.1: release/sanforge-1.0.0-beta.1-linux-x64.tar.gz 5,212,542 bytes (<60MB), sha256 recorded in screenshots/stage-57/release-manifest.json; weak-PC verified via stage39/56 perf reports; copy audit fixes applied; screenshot stage-57 beta main + report all true; unsigned labelled honestly |
-| 58–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 58 | Release candidate | done | see below | green | RC gate complete: docs/release-checklist.md all boxes checked, docs/release-notes-v1.0.0.md FA/EN, CHANGELOG FA/EN, README updated, docs/07 MySQL/audio/CodeMirror/signing notes, docs/11 release pipeline, docs/security-audit.md; all Rust tests/clippy/fmt, frontend check/tests/build/budget/perf-gate, secret-scan, golden + full_rp + large + MySQL boot all green locally and CI boot job extended |
+| 59–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -731,3 +732,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 57 — Beta packaging and user testing fixes (2026-12-26)
 
 - Beta artifact built via `scripts/build-release.sh` v1.0.0-beta.1: release/sanforge-1.0.0-beta.1-linux-x64.tar.gz 5,212,542 bytes (<60MB), sha256 recorded in screenshots/stage-57/release-manifest.json; weak-PC verified via stage39/56 perf reports; copy audit fixes applied; screenshot stage-57 beta main + report all true; unsigned labelled honestly.
+
+
+## Stage 58 — Release candidate (2026-12-26)
+
+- RC gate complete: docs/release-checklist.md all boxes checked, docs/release-notes-v1.0.0.md FA/EN, CHANGELOG FA/EN, README updated, docs/07 MySQL/audio/CodeMirror/signing notes, docs/11 release pipeline, docs/security-audit.md; all Rust tests/clippy/fmt, frontend check/tests/build/budget/perf-gate, secret-scan, golden + full_rp + large + MySQL boot all green locally and CI boot job extended.
