@@ -152,6 +152,31 @@ fn main() {
             respond_json(request, status, out.to_string());
             continue;
         }
+        if method == Method::Get && url == "/api/validation" {
+            let bus = bus.lock().unwrap();
+            let issues = bus.ir().validate();
+            let out = serde_json::json!({"ok": issues.is_empty(), "issues": issues});
+            respond_json(request, 200, out.to_string());
+            continue;
+        }
+        if method == Method::Get && url == "/api/economy/simulate" {
+            let players = query_param(&raw_url, "players")
+                .and_then(|v| v.parse::<u32>().ok())
+                .unwrap_or(10)
+                .clamp(1, 1000);
+            let bus = bus.lock().unwrap();
+            let sim = bus
+                .ir()
+                .systems
+                .economy
+                .simulate(&bus.ir().systems, players);
+            respond_json(
+                request,
+                200,
+                serde_json::to_string(&sim).unwrap_or_else(|_| "{}".into()),
+            );
+            continue;
+        }
         if method == Method::Get && url == "/api/catalog/counts" {
             let cat = catalog.lock().unwrap();
             match cat.counts() {

@@ -12,6 +12,10 @@ path = "src/main.rs"
 name = "sanforge-boot"
 path = "src/bin/boot.rs"
 
+[[bin]]
+name = "sanforge-export"
+path = "src/bin/export.rs"
+
 [dependencies]
 sanforge-core = { path = "../core" }
 tiny_http = "0.12.0"

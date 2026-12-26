@@ -3,16 +3,47 @@
 
 import * as THREE from 'three';
 
+export type SceneNodeType =
+  | 'object'
+  | 'vehicle'
+  | 'spawn'
+  | 'pickup'
+  | 'checkpoint'
+  | 'race_checkpoint'
+  | 'map_icon'
+  | 'text_label_3d'
+  | 'enter_exit'
+  | 'teleport'
+  | 'zone'
+  | 'interior'
+  | 'point_of_interest'
+  | 'actor';
+
 export interface SceneNode {
   id: string;
   name: string;
-  type: 'object' | 'vehicle' | 'spawn';
+  type: SceneNodeType;
   model?: number;
   skin?: number;
   pos: { x: number; y: number; z: number };
   rot: { x: number; y: number; z: number };
   color1?: number;
   color2?: number;
+  // World-depth extras (stage 10+)
+  radius?: number;
+  kind?: string;
+  label?: string;
+  icon?: number;
+  color?: number;
+  zoneKind?: string;
+  minX?: number;
+  minY?: number;
+  maxX?: number;
+  maxY?: number;
+  width?: number;
+  depth?: number;
+  height?: number;
+  exit?: { x: number; y: number; z: number };
 }
 
 const OBJECT_PALETTE = ['#8b6f4e', '#6d7c88', '#7c5f52', '#5d7a62', '#8a7f6a', '#69758f'];
@@ -184,11 +215,145 @@ function makeSpawn(skin: number): THREE.Group {
   return g;
 }
 
+function makeRing(radius: number, color: number, tube = 0.25): THREE.Group {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, tube, 8, 36),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 }),
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.25;
+  g.add(ring);
+  return g;
+}
+
+function makeBeacon(color: number, height = 9): THREE.Group {
+  const g = new THREE.Group();
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.55, height, 8, 1, true),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, side: THREE.DoubleSide }),
+  );
+  beam.position.y = height / 2;
+  const base = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55, 12, 10),
+    new THREE.MeshBasicMaterial({ color }),
+  );
+  base.position.y = 0.5;
+  g.add(beam, base);
+  return g;
+}
+
+function makePickup(kind: string | undefined): THREE.Group {
+  const color = kind === 'enter_exit' ? 0x4fd1c5 : kind === 'teleport' ? 0xb48cff : 0xf6c453;
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.85, 0),
+    new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.35 }),
+  );
+  body.position.y = 1.2;
+  body.rotation.y = Math.PI / 4;
+  g.add(body, makeRing(1.5, color, 0.14));
+  return g;
+}
+
+function makeZone(node: SceneNode): THREE.Group {
+  const g = new THREE.Group();
+  const w = Math.max(2, Math.abs((node.maxX ?? 0) - (node.minX ?? 0)));
+  const d = Math.max(2, Math.abs((node.maxY ?? 0) - (node.minY ?? 0)));
+  const colors: Record<string, number> = {
+    gang: 0x66cc66,
+    safe: 0x4fd1c5,
+    nodrive: 0xffb454,
+    streaming: 0x3c8ce7,
+  };
+  const color = colors[node.zoneKind ?? 'gang'] ?? 0x66cc66;
+  const plane = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, d),
+    new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+  );
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.y = 3;
+  const edge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, d)),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }),
+  );
+  edge.rotation.x = -Math.PI / 2;
+  edge.position.y = 3.2;
+  g.add(plane, edge);
+  return g;
+}
+
+function makeInterior(node: SceneNode): THREE.Group {
+  const g = new THREE.Group();
+  const w = node.width ?? 12;
+  const d = node.depth ?? 12;
+  const h = Math.max(2.5, (node.height ?? 4) * 0.25);
+  const shell = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshLambertMaterial({ color: 0x8e7b66, transparent: true, opacity: 0.42 }),
+  );
+  shell.position.y = h / 2;
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)),
+    new THREE.LineBasicMaterial({ color: 0xffe08a }),
+  );
+  edges.position.y = h / 2;
+  g.add(shell, edges);
+  return g;
+}
+
+function makeActor(skin: number): THREE.Group {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.5, 1.35, 4, 10),
+    new THREE.MeshLambertMaterial({ color: skin % 3 === 0 ? 0x5d7fcf : skin % 3 === 1 ? 0xc9715f : 0x69a67c }),
+  );
+  body.position.y = 1.35;
+  g.add(body, makeRing(1.4, 0xffe08a, 0.12));
+  return g;
+}
+
+function makeMarkerPin(color: number): THREE.Group {
+  const g = new THREE.Group();
+  const pin = new THREE.Mesh(
+    new THREE.ConeGeometry(0.75, 2.4, 8),
+    new THREE.MeshLambertMaterial({ color }),
+  );
+  pin.rotation.x = Math.PI;
+  pin.position.y = 4.2;
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.12, 3.2, 6),
+    new THREE.MeshLambertMaterial({ color: 0xe8eef8 }),
+  );
+  stem.position.y = 1.6;
+  g.add(pin, stem);
+  return g;
+}
+
 export function buildNodeObject(node: SceneNode): THREE.Group {
   let inner: THREE.Group;
   if (node.type === 'vehicle') inner = makeVehicle(node.model ?? 400, node.color1);
   else if (node.type === 'spawn') inner = makeSpawn(node.skin ?? 0);
-  else inner = makeObject(node.name, node.model ?? 0);
+  else if (node.type === 'zone') inner = makeZone(node);
+  else if (node.type === 'pickup' || node.type === 'enter_exit' || node.type === 'teleport') {
+    inner = makePickup(node.type === 'pickup' ? 'pickup' : node.type);
+  } else if (node.type === 'checkpoint') {
+    inner = makeRing(node.radius ?? 4, 0xff5c5c);
+  } else if (node.type === 'race_checkpoint') {
+    inner = makeRing(node.radius ?? 4, 0xffa63d);
+  } else if (node.type === 'map_icon' || node.type === 'text_label_3d' || node.type === 'point_of_interest') {
+    inner = makeMarkerPin(node.type === 'map_icon' ? 0x62e6dc : 0xf6c453);
+  } else if (node.type === 'interior') {
+    inner = makeInterior(node);
+  } else if (node.type === 'actor') {
+    inner = makeActor(node.skin ?? 0);
+  } else inner = makeObject(node.name, node.model ?? 0);
   const wrapper = new THREE.Group();
   wrapper.add(inner);
   wrapper.position.set(node.pos.x, node.pos.z, -node.pos.y);

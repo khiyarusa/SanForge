@@ -1,0 +1,24 @@
+{
+  "canvasShare": 0.9184,
+  "layers": 1,
+  "worldNodes": 7,
+  "checks": {
+    "canvasAtLeast90": true,
+    "layerCreated": true,
+    "worldNodesCreated": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "errors": [],
+  "nodeTypes": [
+    "enter_exit",
+    "checkpoint",
+    "zone",
+    "pickup",
+    "zone",
+    "object",
+    "interior",
+    "object",
+    "text_label_3d"
+  ]
+}

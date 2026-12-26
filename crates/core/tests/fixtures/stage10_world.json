@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "project": { "name": "World Depth", "target": "open_mp", "database": "sqlite" },
+  "nodes": {
+    "10000000-0000-0000-0000-000000000002": {
+      "id": "10000000-0000-0000-0000-000000000002",
+      "name": "Gang Zone",
+      "node": { "type": "zone", "zone_kind": "gang", "min_x": 1400.0, "min_y": -1800.0, "max_x": 1550.0, "max_y": -1680.0, "label": "Turf", "owner_faction": null }
+    },
+    "10000000-0000-0000-0000-000000000003": {
+      "id": "10000000-0000-0000-0000-000000000003",
+      "name": "Pickup",
+      "node": { "type": "pickup", "kind": 1240, "pos": { "x": 1480.0, "y": -1720.0, "z": 20.0 }, "respawn_ms": 30000 }
+    },
+    "10000000-0000-0000-0000-000000000004": {
+      "id": "10000000-0000-0000-0000-000000000004",
+      "name": "Checkpoint",
+      "node": { "type": "checkpoint", "pos": { "x": 1490.0, "y": -1710.0, "z": 20.0 }, "radius": 4.0 }
+    },
+    "10000000-0000-0000-0000-000000000005": {
+      "id": "10000000-0000-0000-0000-000000000005",
+      "name": "Label",
+      "node": { "type": "text_label_3d", "text": "Free Entry", "pos": { "x": 1490.0, "y": -1710.0, "z": 24.0 }, "color": 4294967295, "distance": 40.0 }
+    },
+    "10000000-0000-0000-0000-000000000007": {
+      "id": "10000000-0000-0000-0000-000000000007",
+      "name": "Door",
+      "node": { "type": "enter_exit", "pos": { "x": 1480.0, "y": -1720.0, "z": 20.0 }, "exit": { "x": 210.0, "y": 310.0, "z": 10.0 }, "interior": 1, "label": "Door" }
+    }
+  },
+  "systems": {
+    "layers": [
+      { "id": "10000000-0000-0000-0000-000000000001", "name_fa": "Center", "color": 5231045, "visible": true, "locked": false, "stream_distance": 250.0, "stream_rate": 1000 }
+    ]
+  }
+}

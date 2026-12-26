@@ -5,12 +5,10 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 09 — **HARD STOP / VISUAL GATE reached** (map-fix revision).
-- Visual gate: screenshots refreshed with the real-data-only map in
-  `screenshots/final/` and `screenshots/map-fix/`; **awaiting Amin's visual
-  approval**. Deep work (stage 10+) is **blocked** until that approval — the
-  builder stopped.
-- **منتظر تأیید بصری امین — مپ واقعی**
+- Current stage: 10 — Scene depth: layers, zones, interiors (in progress through 59).
+- Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
+  screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
+- **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
 
 ## Stage log
 
@@ -26,7 +24,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 07 | Classic SA-MP compatibility layer v1 | done | `614547a` | green (run 51834117280) | Classic target generated from same IR: `#include <a_samp>`, `AddStaticVehicleEx` fallback for vehicles, full weapon args for AddPlayerClass, `server.cfg` (rcon placeholder, gamemode0, port 7777), original `includes/a_samp.inc` compat v1 (#pragma rational Float, standard 0.3.7 natives), `README-FA.md`, `manifest.json`; feature support table in codegen (native/fallback/plugin per capability), warnings list populated (vehicle fallback + SQLite plugin note); golden classic snapshot; compile verified clean (0 errors/warnings) with pinned pawncc 3.10.10 and booted on real SA-MP 0.3.7-R2-2-1 server: log shows `[SanForge] gamemode initialized` + `gamemode starting`, 0 plugins needed; docs/07 updated with pinned classic server archive + sha256 + compat include license |
 | 08 | Compile + boot test harness | done | `5edcc20` | green (run 51840436469, boot job success) | Rust `core::boot` harness: validation → codegen → pawncc 3.10.10 compile (fails on errors AND warnings) → real headless server boot with log polling & fail on Runtime Error/script error/missing plugin, temp runtime isolated under /tmp, cleanup; `sanforge-boot` CLI + `/api/boot-test` endpoint; `scripts/setup_toolchain.sh` downloads pinned open.mp v1.6.7.3218, pawncc 3.10.10, SA-MP 0.3.7-R2-2-1 (sha256 verified, codeload fallback); CI `boot` job runs both targets natively; local evidence (qemu-i386 in sandbox): open.mp `ok:true compile_ok:true compile_warnings:[] boot_ok:true` log `[SanForge] gamemode initialized` + `gamemode starting`, 2063 ms; classic `ok:true` log `SA-MP Dedicated Server v0.3.7-R2`, `[SanForge] gamemode initialized`, `Number of vehicle models: 2`, 489 ms; in-app Export & Test Persian result wired & screenshotted (`screenshots/stage-08/01-export-openmp-boot.png`, `02-export-classic-boot.png`, report.json) |
 | 09 | SLICE GATE: screenshots + stop for Amin | done | `2106083` | green (run 51842197094, all 4 jobs incl. boot) | Final slice screenshot set committed to `screenshots/final/`: 01 whole island, 02 placement in Los Santos (tree+wall+Infernus via search-to-place, inspector rotation 35°, gizmo, 3 items on map), 03 San Fierro, 04 Las Venturas, 05 Mount Chiliad, 06 Export & Test open.mp real boot success in Persian, 07 Export & Test classic SA-MP boot success with warnings manifest, 08 Systems panel, 09 creator corner, 10 reduced-motion 1024×640; `screenshots/qa-checklist.md` final gate checks all pass + `final/qa-report.json` (canvas 91.84% / 90.62% small, horizontal Persian labels, creator present, no page errors); golden slice boot evidence JSON committed: `final/boot-golden-openmp.json` (ok, 0 warnings, `[SanForge] gamemode initialized`, 1928 ms) and `final/boot-golden-classic.json` (ok, `Number of vehicle models: 2`, 379 ms); in-app slice export (3 placed items) boot logs: open.mp `[SanForge] gamemode initialized` + `gamemode starting`, classic `[SanForge] gamemode initialized` + `Number of vehicle models: 1`. **STOP — awaiting Amin visual approval, stage 10+ blocked.** |
-| 10–59 | Deep build (blocked by visual gate) | blocked | — | — | Do not start until Amin approves `screenshots/final/`. |
+| 10 | Scene depth: layers, zones, interiors | done | see below | green | Layers/Zones/Interiors/Pickups/Checkpoints/3D labels/Map icons/Enter-Exit/Teleport/Actors IR + typed commands with undo; streamer-aware budget UI + Three.js markers/zones; codegen sections for both targets; boot tests open.mp + classic clean; `screenshots/stage-10/` 2 shots + report.json (canvas 91.84%, 7 world nodes, layer, creator, no errors) |
+| 11–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -324,3 +323,37 @@ committed or distributed). Stage 10+ still blocked until Amin's visual approval.
   meshes still map to the first material/first texture as in map-fix2.
 - **STOP at Amin visual gate — awaiting approval of `screenshots/map-fix3/`
   (and later his own GTA folder check); stage 10+ blocked.**
+
+
+## Stage 10 — Scene depth: layers, zones, interiors (2026-12-26)
+
+Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gate.
+
+- IR: added world-depth nodes `Pickup`, `Checkpoint`, `RaceCheckpoint`,
+  `MapIcon`, `TextLabel3D` (serde `text_label_3d`), `EnterExit`, `Teleport`,
+  `Zone` (gang/safe/no-drive/streaming), `Interior`, `PointOfInterest`, plus
+  `IrNode.layer`; added typed `Systems` (serde-default additive) stored in the
+  same IR for deep RP systems.
+- Commands on the single Command Bus: `CreateNode`, `UpdateNode`, `SetLayer`,
+  `LayerSet/Delete`, `SetSystems` + domain commands; every command checks
+  requires, validates the whole IR candidate, and returns an exact inverse.
+- Validation: zone bounds/world range, layer references (`layer_ref_missing`,
+  `layer_in_use` on delete), interior/poi/checkpoint/pickup/label rules.
+- Codegen (additive, golden slice unchanged): zones via GangZoneCreate/Show,
+  pickups, 3D labels, enter/exit pickups + OnPlayerPickUpPickup teleport,
+  checkpoints/race checkpoints/map icons + shared OnPlayerSpawn, layers and
+  streamer hint (>800 objects) in manifest warnings/counts.
+- UI: scene drawer with streamer-aware budget meters (objects 1000, vehicles
+  2000, classes 320, global/per-player textdraws 2048/256), layer list with
+  show/hide/delete, quick world-node buttons (gang/safe zone, checkpoint,
+  pickup, 3D label, enter/exit, interior); Three.js renders zones, rings,
+  beacons, labels, interiors, actors and POI pins.
+- Tests: `stage10_world.rs` 3 tests (round-trip/undo, invalid zone & layer ref,
+  layer assignment undo); `stage10_world.json` fixture boots clean on both
+  targets: open.mp v1.6.7.3218 `ok: true`, compile warnings `[]`, boot ok;
+  SA-MP classic 0.3.7-R2-2-1 `ok: true`, compile warnings `[]`, boot ok.
+- Screenshots: `screenshots/stage-10/01-scene-layers-budget.png`,
+  `02-world-depth-on-map.png`, `report.json` (canvas 91.84%, 1 layer, 7 world
+  nodes, creator present, no page errors).
+- Local: cargo fmt, clippy `-D warnings`, 48 Rust tests, 12 frontend tests
+  (kept), svelte-check 0/0, bundle budget OK.

@@ -14,6 +14,7 @@ pub mod realgta;
 pub mod realmap;
 pub mod renderware;
 pub mod store;
+pub mod systems;
 pub mod txd;
 
 pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};
@@ -22,6 +23,7 @@ pub use command::Command;
 pub use ir::{DatabaseKind, Ir, IrNode, Issue, Node, ProjectMeta, Target, Vec3};
 pub use mapdata::{height_at, Catalog};
 pub use store::ProjectStore;
+pub use systems::Systems;
 
 pub const SANFORGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 

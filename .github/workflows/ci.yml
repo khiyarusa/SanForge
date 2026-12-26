@@ -70,6 +70,11 @@ jobs:
         run: |
           source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
           ./target/release/sanforge-boot --target classic --out boot-classic.json
+      - name: Boot test world-depth fixture (open.mp + classic)
+        run: |
+          source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage10_world.json --target openmp --out boot-stage10-openmp.json
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage10_world.json --target classic --out boot-stage10-classic.json
       - name: Upload boot evidence
         uses: actions/upload-artifact@v4
         with:
@@ -77,3 +82,5 @@ jobs:
           path: |
             boot-openmp.json
             boot-classic.json
+            boot-stage10-openmp.json
+            boot-stage10-classic.json

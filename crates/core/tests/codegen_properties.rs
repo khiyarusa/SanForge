@@ -104,6 +104,7 @@ proptest! {
                 pos: Vec3::new(3000.01, 0.0, 0.0),
                 rot: Vec3::new(0.0, 0.0, 0.0),
             },
+            layer: None,
         });
         let err = generate(&ir, &ExportOptions::openmp()).unwrap_err();
         prop_assert!(err.iter().any(|i| i.code == "coord_out_of_world"));

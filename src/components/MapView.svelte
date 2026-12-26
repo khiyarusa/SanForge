@@ -23,6 +23,7 @@
     id: string;
     name: string;
     node: Record<string, unknown>;
+    layer?: string;
   }
 
   interface IrState {
@@ -136,37 +137,95 @@
       type?: string;
       model?: number;
       skin?: number;
+      kind?: string;
+      zone_kind?: string;
+      radius?: number;
+      icon?: number;
+      text?: string;
+      label?: string;
+      color?: number;
+      distance?: number;
+      exit?: { x: number; y: number; z: number };
+      min_x?: number;
+      min_y?: number;
+      max_x?: number;
+      max_y?: number;
+      width?: number;
+      depth?: number;
+      height?: number;
       pos?: { x: number; y: number; z: number };
       rot?: { x: number; y: number; z: number } | number;
       color1?: number;
       color2?: number;
     };
+    const type = n.type ?? 'object';
+    if (type === 'zone') {
+      const minX = Number(n.min_x ?? 0);
+      const minY = Number(n.min_y ?? 0);
+      const maxX = Number(n.max_x ?? 0);
+      const maxY = Number(n.max_y ?? 0);
+      return {
+        id: entry.id,
+        name: entry.name,
+        type: 'zone',
+        pos: { x: (minX + maxX) / 2, y: (minY + maxY) / 2, z: 0 },
+        rot: { x: 0, y: 0, z: 0 },
+        minX,
+        minY,
+        maxX,
+        maxY,
+        zoneKind: String(n.zone_kind ?? 'gang'),
+        label: String(n.label ?? ''),
+      };
+    }
     const pos = n.pos ?? { x: 0, y: 0, z: 0 };
-    if (n.type === 'vehicle') {
-      const rot = (n.rot as { x: number; y: number; z: number }) ?? { x: 0, y: 0, z: 0 };
+    const rotObj =
+      typeof n.rot === 'number'
+        ? { x: 0, y: 0, z: n.rot }
+        : (n.rot ?? { x: 0, y: 0, z: 0 });
+    if (type === 'vehicle') {
       return {
         id: entry.id,
         name: entry.name,
         type: 'vehicle',
         model: Number(n.model ?? 400),
         pos,
-        rot,
+        rot: rotObj,
         color1: n.color1,
         color2: n.color2,
       };
     }
-    if (n.type === 'spawn') {
+    if (type === 'spawn') {
       return {
         id: entry.id,
         name: entry.name,
         type: 'spawn',
         skin: Number(n.skin ?? 0),
         pos,
-        rot: { x: 0, y: 0, z: typeof n.rot === 'number' ? n.rot : 0 },
+        rot: rotObj,
       };
     }
-    const rot = (n.rot as { x: number; y: number; z: number }) ?? { x: 0, y: 0, z: 0 };
-    return { id: entry.id, name: entry.name, type: 'object', model: Number(n.model ?? 0), pos, rot };
+    if (type === 'object') {
+      return { id: entry.id, name: entry.name, type: 'object', model: Number(n.model ?? 0), pos, rot: rotObj };
+    }
+    return {
+      id: entry.id,
+      name: entry.name,
+      type: type as SceneNode['type'],
+      model: Number(n.model ?? 0),
+      skin: Number(n.skin ?? 0),
+      pos,
+      rot: rotObj,
+      radius: n.radius !== undefined ? Number(n.radius) : undefined,
+      kind: n.kind !== undefined ? String(n.kind) : undefined,
+      label: n.label !== undefined ? String(n.label) : n.text !== undefined ? String(n.text) : undefined,
+      icon: n.icon !== undefined ? Number(n.icon) : undefined,
+      color: n.color !== undefined ? Number(n.color) : undefined,
+      width: n.width !== undefined ? Number(n.width) : undefined,
+      depth: n.depth !== undefined ? Number(n.depth) : undefined,
+      height: n.height !== undefined ? Number(n.height) : undefined,
+      exit: n.exit,
+    };
   }
 
   function extractNodes(state: IrState | null): SceneNode[] {
@@ -193,7 +252,25 @@
   });
 
   const qualityFa = (q: QualityTier): string => (q === 'low' ? 'سبک' : q === 'medium' ? 'متوسط' : 'بالا');
-  const kindLabel = (t: string): string => (t === 'vehicle' ? 'ماشین' : t === 'spawn' ? 'اسپاون' : 'آبجکت');
+  const kindLabel = (t: string): string => {
+    const labels: Record<string, string> = {
+      vehicle: 'ماشین',
+      spawn: 'اسپاون',
+      object: 'آبجکت',
+      pickup: 'پیکاپ',
+      checkpoint: 'چک‌پوینت',
+      race_checkpoint: 'چک‌پوینت مسابقه',
+      map_icon: 'آیکون نقشه',
+      text_label_3d: 'لیبل سه‌بعدی',
+      enter_exit: 'ورود/خروج',
+      teleport: 'تلپورت',
+      zone: 'ناحیه',
+      interior: 'اینتریور',
+      point_of_interest: 'نقطهٔ مهم',
+      actor: 'بازیگر',
+    };
+    return labels[t] ?? 'آیتم';
+  };
 
   function showToast(text: string, kind: 'ok' | 'error' = 'ok') {
     toast = { text, kind };
@@ -419,6 +496,25 @@
         pos: { x, y, z },
         rot: node.rot,
       };
+    }
+    if (node.type !== 'object' && node.type !== 'vehicle' && node.type !== 'spawn') {
+      const entry = selectedEntry;
+      if (!entry) return;
+      const commands = [
+        {
+          type: 'create_node',
+          entry: {
+            id,
+            name,
+            node: entry.node,
+            ...(entry.layer ? { layer: entry.layer } : {}),
+          },
+        },
+        { type: 'move_node', id, pos: { x, y, z } },
+      ];
+      const ok = await runTx(`کپی «${node.name}»`, commands);
+      if (ok) selectedId = id;
+      return;
     }
     const ok = await runTx(`کپی «${node.name}»`, [command]);
     if (ok) selectedId = id;
@@ -705,7 +801,7 @@
           <strong>ویژگی‌ها</strong>
           <span class="panel-sub">
             {kindLabel(selectedNode.type)} •
-            <span dir="ltr">#{selectedNode.model ?? selectedNode.skin}</span>
+            <span dir="ltr">#{selectedNode.model ?? selectedNode.skin ?? '—'}</span>
           </span>
         </div>
         <button class="mini-btn" onclick={() => (selectedId = null)} aria-label="بستن">✕</button>

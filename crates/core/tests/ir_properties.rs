@@ -290,6 +290,7 @@ fn object_count_limit_is_enforced() {
                     pos: Vec3::new(0.0, 0.0, 0.0),
                     rot: Vec3::new(0.0, 0.0, 0.0),
                 },
+                layer: None,
             },
         );
     }

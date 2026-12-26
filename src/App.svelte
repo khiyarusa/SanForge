@@ -3,7 +3,7 @@
   import MapView from './components/MapView.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
-  import { runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
+  import { newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
 
   type AreaId = 'scene' | 'systems' | 'build' | 'export';
 
@@ -41,6 +41,172 @@
   let bootBusy = $state(false);
   let bootResult = $state<BootReport | null>(null);
   let bootError = $state('');
+  let sceneToast = $state('');
+  let sceneBusy = $state(false);
+
+  type LayerView = {
+    id: string;
+    name_fa: string;
+    color: number;
+    visible: boolean;
+    locked: boolean;
+    stream_distance: number;
+    stream_rate: number;
+  };
+
+  let systems = $derived.by(() => {
+    const raw = (project.state?.ir as { systems?: Record<string, unknown> } | undefined)?.systems;
+    return (raw ?? {}) as {
+      layers?: LayerView[];
+      textdraws?: { player_specific?: boolean; enabled?: boolean }[];
+      shops?: unknown[];
+      jobs?: unknown[];
+      factions?: unknown[];
+      dialogs?: unknown[];
+    };
+  });
+  let layers = $derived.by(() => systems.layers ?? []);
+  let nodesList = $derived.by(() => Object.values(project.state?.ir.nodes ?? {}));
+  let budget = $derived.by(() => {
+    const nodes = nodesList;
+    const countType = (t: string) => nodes.filter((n) => (n.node as { type?: string }).type === t).length;
+    const tds = systems.textdraws ?? [];
+    return {
+      objects: countType('object'),
+      vehicles: countType('vehicle'),
+      classes: countType('spawn'),
+      zones: countType('zone'),
+      checkpoints: countType('checkpoint') + countType('race_checkpoint'),
+      pickups: countType('pickup'),
+      interiors: countType('interior'),
+      globalTd: tds.filter((t) => t.enabled !== false && !t.player_specific).length,
+      playerTd: tds.filter((t) => t.enabled !== false && t.player_specific).length,
+      jobs: (systems.jobs ?? []).length,
+      factions: (systems.factions ?? []).length,
+      shops: (systems.shops ?? []).length,
+      dialogs: (systems.dialogs ?? []).length,
+    };
+  });
+  let budgetBars = $derived.by(() => {
+    const raw = [
+      { label: 'آبجکت', value: budget.objects, limit: 1000 },
+      { label: 'ماشین', value: budget.vehicles, limit: 2000 },
+      { label: 'کلاس اسپاون', value: budget.classes, limit: 320 },
+      { label: 'تکست‌دراو سراسری', value: budget.globalTd, limit: 2048 },
+      { label: 'تکست‌دراو هر بازیکن', value: budget.playerTd, limit: 256 },
+    ];
+    return raw.map((bar) => ({ ...bar, pct: Math.min(100, Math.round((bar.value / bar.limit) * 100)) }));
+  });
+  let streamerSuggested = $derived(budget.objects > 800);
+
+  async function sceneTx(label_fa: string, commands: unknown[]) {
+    sceneBusy = true;
+    try {
+      const res = await postTransaction({ label_fa, actor: 'human', commands });
+      if (!res.ok) {
+        sceneToast = res.issues?.[0]?.message_fa ?? res.error ?? 'انجام نشد.';
+        return;
+      }
+      project.applyResult(res);
+      sceneToast = label_fa + ' انجام شد.';
+    } catch (e) {
+      console.error(e);
+      sceneToast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    } finally {
+      sceneBusy = false;
+    }
+  }
+
+  async function addLayer() {
+    const palette = [0x4fd1c5, 0xf6c453, 0x3c8ce7, 0xe58b5b, 0x9b7be8];
+    const id = newUuid();
+    await sceneTx('ساختن لایهٔ جدید', [
+      {
+        type: 'layer_set',
+        layer: {
+          id,
+          name_fa: `لایهٔ ${layers.length + 1}`,
+          color: palette[layers.length % palette.length],
+          visible: true,
+          locked: false,
+          stream_distance: 250,
+          stream_rate: 1000,
+        },
+      },
+    ]);
+  }
+
+  async function toggleLayer(layer: LayerView) {
+    await sceneTx(layer.visible ? `مخفی‌کردن «${layer.name_fa}»` : `نمایش «${layer.name_fa}»`, [
+      { type: 'layer_set', layer: { ...layer, visible: !layer.visible } },
+    ]);
+  }
+
+  async function deleteLayer(layer: LayerView) {
+    await sceneTx(`حذف «${layer.name_fa}»`, [{ type: 'layer_delete', id: layer.id }]);
+  }
+
+  async function addWorldNode(kind: string) {
+    const id = newUuid();
+    const n = nodesList.length;
+    const x = 1480 + ((n % 5) - 2) * 38;
+    const y = -1680 + ((Math.floor(n / 5) % 4) - 1) * 38;
+    let entry: Record<string, unknown>;
+    let label = '';
+    if (kind === 'gang_zone' || kind === 'safe_zone') {
+      entry = {
+        id,
+        name: kind === 'gang_zone' ? 'قلمرو گنگ' : 'ناحیهٔ امن',
+        node: {
+          type: 'zone',
+          zone_kind: kind === 'gang_zone' ? 'gang' : 'safe',
+          min_x: x - 60,
+          min_y: y - 45,
+          max_x: x + 60,
+          max_y: y + 45,
+          label: kind === 'gang_zone' ? 'قلمرو گنگ' : 'ناحیهٔ امن',
+          owner_faction: null,
+        },
+      };
+      label = kind === 'gang_zone' ? 'ساختن قلمرو گنگ' : 'ساختن ناحیهٔ امن';
+    } else if (kind === 'checkpoint') {
+      entry = { id, name: 'چک‌پوینت', node: { type: 'checkpoint', pos: { x, y, z: 20 }, radius: 4 } };
+      label = 'گذاشتن چک‌پوینت';
+    } else if (kind === 'pickup') {
+      entry = { id, name: 'پیکاپ', node: { type: 'pickup', kind: 1240, pos: { x, y, z: 20 }, respawn_ms: 30000 } };
+      label = 'گذاشتن پیکاپ';
+    } else if (kind === 'label') {
+      entry = {
+        id,
+        name: 'لیبل سه‌بعدی',
+        node: { type: 'text_label_3d', text: 'ورود آزاد', pos: { x, y, z: 24 }, color: 0xffffffff, distance: 40 },
+      };
+      label = 'گذاشتن لیبل سه‌بعدی';
+    } else if (kind === 'enter_exit') {
+      entry = {
+        id,
+        name: 'ورودی ساختمان',
+        node: {
+          type: 'enter_exit',
+          pos: { x, y, z: 20 },
+          exit: { x: x + 6, y: y + 4, z: 20 },
+          interior: 1,
+          label: 'ورودی ساختمان',
+        },
+      };
+      label = 'ساختن ورودی/خروجی';
+    } else if (kind === 'interior') {
+      entry = {
+        id,
+        name: 'اینتریور سفارشی',
+        node: { type: 'interior', interior_id: 1, pos: { x, y, z: 20 }, width: 14, depth: 12, height: 4 },
+      };
+      label = 'ساختن اینتریور';
+    } else {
+      return;
+    }
+    await sceneTx(label, [{ type: 'create_node', entry }]);
+  }
 
   let exportSelected = $derived.by(() => {
     const files = exportResult?.files ?? [];
@@ -86,7 +252,7 @@
 
   let drawer = $derived(
     activeArea === 'scene'
-      ? null
+      ? { title: 'صحنه و لایه‌ها', sub: 'ناحیه‌ها، اینتریور، بودجهٔ آبجکت و استریمینگ.' }
       : activeArea === 'systems'
         ? { title: 'سیستم‌های بازی', sub: 'هر سیستم کارت و فرم خودش رو داره؛ همه روی یک IR.' }
         : activeArea === 'build'
@@ -95,14 +261,9 @@
   );
 
   function selectArea(id: AreaId) {
-    if (id === 'scene') {
-      activeArea = 'scene';
-      drawerOpen = false;
-      return;
-    }
     if (activeArea === id && drawerOpen) {
       drawerOpen = false;
-      activeArea = 'scene';
+      if (id !== 'scene') activeArea = 'scene';
       return;
     }
     activeArea = id;
@@ -198,7 +359,66 @@
           <button class="close" onclick={closeDrawer} aria-label="بستن">✕</button>
         </div>
 
-        {#if activeArea === 'systems'}
+        {#if activeArea === 'scene'}
+          <div class="scene-section">
+            <div class="section-title">
+              <strong>بودجهٔ صحنه و استریمینگ</strong>
+              {#if streamerSuggested}
+                <span class="warn-tag">حالت Streamer پیشنهاد می‌شه</span>
+              {:else}
+                <span class="ok-tag">حالت عادی</span>
+              {/if}
+            </div>
+            <div class="budget-grid">
+              {#each budgetBars as bar (bar.label)}
+                <div class="budget-row">
+                  <div class="budget-head">
+                    <span>{bar.label}</span>
+                    <b dir="ltr">{formatCount(bar.value)} / {formatCount(bar.limit)}</b>
+                  </div>
+                  <div class="budget-track"><div class={bar.pct > 85 ? 'budget-fill danger' : 'budget-fill'} style={`width:${bar.pct}%`}></div></div>
+                </div>
+              {/each}
+            </div>
+            <p class="drawer-note">
+              آبجکت‌ها: {formatCount(budget.objects)} • ناحیه‌ها: {formatCount(budget.zones)} • چک‌پوینت‌ها: {formatCount(budget.checkpoints)} •
+              پیکاپ‌ها: {formatCount(budget.pickups)} • اینتریورها: {formatCount(budget.interiors)}
+            </p>
+            <div class="quick-grid">
+              <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('gang_zone')}>قلمرو گنگ</button>
+              <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('safe_zone')}>ناحیهٔ امن</button>
+              <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('checkpoint')}>چک‌پوینت</button>
+              <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('pickup')}>پیکاپ</button>
+              <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('label')}>لیبل ۳بعدی</button>
+              <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('enter_exit')}>ورودی/خروجی</button>
+              <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('interior')}>اینتریور</button>
+            </div>
+          </div>
+          <div class="scene-section">
+            <div class="section-title">
+              <strong>لایه‌ها</strong>
+              <button class="mini-add" disabled={sceneBusy} onclick={addLayer}>+ لایه</button>
+            </div>
+            {#if layers.length === 0}
+              <p class="drawer-note">هنوز لایه‌ای نساختی؛ با دکمهٔ «+ لایه» یک لایه بساز تا آبجکت‌ها رو دسته‌بندی کنی.</p>
+            {:else}
+              <ul class="layer-list">
+                {#each layers as layer (layer.id)}
+                  <li class={layer.visible ? 'layer-row' : 'layer-row off'}>
+                    <span class="layer-swatch" style={`background:#${layer.color.toString(16).padStart(6, '0')}`}></span>
+                    <span class="layer-name">{layer.name_fa}</span>
+                    <span class="layer-meta" dir="ltr">{Math.round(layer.stream_distance)}m</span>
+                    <button class="mini-btn" onclick={() => toggleLayer(layer)} title="نمایش/مخفی">
+                      {layer.visible ? 'نمایش' : 'مخفی'}
+                    </button>
+                    <button class="mini-btn danger" onclick={() => deleteLayer(layer)} title="حذف">✕</button>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+            {#if sceneToast}<p class="scene-toast">{sceneToast}</p>{/if}
+          </div>
+        {:else if activeArea === 'systems'}
           <div class="card-grid">
             {#each systemCards as card (card.title)}
               <div class="panel-card soon">
@@ -553,6 +773,136 @@
   .close:hover {
     background: rgba(255, 120, 110, 0.16);
     transform: translateY(-1px);
+  }
+.scene-section {
+    margin-top: 14px;
+    padding: 11px;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: #eef4fb;
+    margin-bottom: 9px;
+  }
+  .warn-tag,
+  .ok-tag {
+    font-size: 9.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .warn-tag {
+    background: rgba(246, 196, 83, 0.14);
+    color: #f6d58f;
+    border: 1px solid rgba(246, 196, 83, 0.3);
+  }
+  .ok-tag {
+    background: rgba(52, 211, 153, 0.12);
+    color: #9be7c4;
+    border: 1px solid rgba(52, 211, 153, 0.25);
+  }
+  .budget-grid {
+    display: grid;
+    gap: 7px;
+  }
+  .budget-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: #a9bbcf;
+    margin-bottom: 3px;
+  }
+  .budget-head b {
+    color: #dfeaf7;
+    font-weight: 500;
+  }
+  .budget-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+  }
+  .budget-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2fb8ad, #3c8ce7);
+    transition: width 220ms ease;
+  }
+  .budget-fill.danger {
+    background: linear-gradient(90deg, #e58b5b, #e05d5d);
+  }
+  .quick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .quick-grid .action-btn {
+    font-size: 10.5px;
+    padding: 6px 6px;
+  }
+  .mini-add {
+    font-family: inherit;
+    font-size: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(84, 220, 208, 0.32);
+    background: rgba(84, 220, 208, 0.12);
+    color: #d8fffb;
+    padding: 3px 8px;
+    cursor: pointer;
+  }
+  .layer-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 5px;
+  }
+  .layer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 10.5px;
+    color: #dbe6f2;
+  }
+  .layer-row.off {
+    opacity: 0.55;
+  }
+  .layer-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .layer-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .layer-meta {
+    font-size: 9.5px;
+    color: #8fa3ba;
+  }
+  .mini-btn.danger {
+    border-color: rgba(255, 120, 110, 0.3);
+    color: #ffc4bd;
+  }
+  .scene-toast {
+    margin: 8px 0 0;
+    font-size: 10.5px;
+    color: #9be7c4;
+    line-height: 1.7;
   }
   .card-grid {
     display: grid;
