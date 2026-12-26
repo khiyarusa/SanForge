@@ -132,6 +132,34 @@ pub struct RasterSlice {
     pub data: Vec<u8>,
 }
 
+/// Classifies decoded RGBA8 pixels into an alpha handling mode for the renderer:
+/// `opaque` (no transparency), `cutout` (mostly binary alpha for trees/fences)
+/// or `blend` (substantial mid-alpha for glass/smoke). Stage 64.
+pub fn classify_alpha_mode(rgba: &[u8]) -> &'static str {
+    let mut opaque = 0usize;
+    let mut cut = 0usize;
+    let mut blend = 0usize;
+    for px in rgba.chunks_exact(4) {
+        let a = px[3];
+        if a >= 250 {
+            opaque += 1;
+        } else if a <= 8 {
+            cut += 1;
+        } else {
+            blend += 1;
+        }
+    }
+    if cut == 0 && blend == 0 {
+        return "opaque";
+    }
+    let total = opaque + cut + blend;
+    if total > 0 && blend * 4 > total {
+        "blend"
+    } else {
+        "cutout"
+    }
+}
+
 pub fn parse_txd(data: &[u8]) -> Result<TxdDictionary, RwError> {
     let (header, payload) = read_chunk(data, 0)?;
     if header.chunk_type != CHUNK_TXD_DICTIONARY {
@@ -831,6 +859,23 @@ mod tests {
         assert_eq!(px(&decoded, 0, 0), [11, 22, 33, 255]);
         assert_eq!(px(&decoded, 1, 0), [44, 55, 66, 128]);
         assert_eq!(px(&decoded, 2, 0), [77, 88, 99, 0]);
+    }
+
+    #[test]
+    fn classifies_alpha_modes() {
+        let opaque = [255u8; 16];
+        assert_eq!(classify_alpha_mode(&opaque), "opaque");
+        let mut cutout = opaque;
+        cutout[3] = 0;
+        cutout[7] = 0;
+        assert_eq!(classify_alpha_mode(&cutout), "cutout");
+        let mut blend = opaque;
+        for i in 0..4 {
+            blend[i * 4 + 3] = 128;
+        }
+        assert_eq!(classify_alpha_mode(&blend), "blend");
+        // Empty input never panics.
+        assert_eq!(classify_alpha_mode(&[]), "opaque");
     }
 
     #[test]

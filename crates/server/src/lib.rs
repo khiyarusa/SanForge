@@ -1720,8 +1720,17 @@ fn handle_request(
             return;
         }
         let cache_dir = texture_cache_dir();
-        match realgta::load_gta_texture_cached(Path::new(&path), &txd, &texture, &cache_dir) {
+        let requested_level = query_param(&raw_url, "level").and_then(|v| v.parse::<u8>().ok());
+        let loaded = match requested_level {
+            Some(level) if level > 0 => {
+                realgta::load_gta_texture_level(Path::new(&path), &txd, &texture, level)
+                    .map(|tex| (tex, false))
+            }
+            _ => realgta::load_gta_texture_cached(Path::new(&path), &txd, &texture, &cache_dir),
+        };
+        match loaded {
             Ok((tex, from_cache)) => {
+                let alpha_mode = sanforge_core::txd::classify_alpha_mode(&tex.rgba);
                 let resp = Response::from_data(tex.rgba)
                     .with_header(
                         Header::from_bytes("Content-Type", "application/octet-stream".as_bytes())
@@ -1742,6 +1751,10 @@ fn handle_request(
                         if tex.has_alpha { "1" } else { "0" }.to_string(),
                     ))
                     .with_header(texture_header("X-Texture-Levels", tex.levels.to_string()))
+                    .with_header(texture_header(
+                        "X-Texture-Alpha-Mode",
+                        alpha_mode.to_string(),
+                    ))
                     .with_header(texture_header(
                         "X-Texture-Cached",
                         if from_cache { "1" } else { "0" }.to_string(),
@@ -1791,6 +1804,42 @@ fn handle_request(
                     "ok": false,
                     "code": "invalid_texture",
                     "error": other.to_string()
+                })
+                .to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Get && url == "/api/gta/col" {
+        let path = query_param(&raw_url, "path").unwrap_or_default();
+        let name = query_param(&raw_url, "name").unwrap_or_default();
+        if path.trim().is_empty() || name.trim().is_empty() {
+            respond_json(
+                request,
+                400,
+                serde_json::json!({
+                    "ok": false,
+                    "code": "bad_request",
+                    "error": "path and name are required"
+                })
+                .to_string(),
+            );
+            return;
+        }
+        match realgta::read_gta_col_bounds(Path::new(&path), &name) {
+            Ok(bounds) => respond_json(
+                request,
+                200,
+                serde_json::json!({ "ok": true, "bounds": bounds }).to_string(),
+            ),
+            Err(detail) => respond_json(
+                request,
+                404,
+                serde_json::json!({
+                    "ok": false,
+                    "code": "not_found",
+                    "error": "COL bounds not found",
+                    "detail": detail
                 })
                 .to_string(),
             ),

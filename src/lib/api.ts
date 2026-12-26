@@ -205,6 +205,12 @@ export interface GtaFolderReport {
   problems: string[];
 }
 
+export interface RealGtaMaterial {
+  color: [number, number, number, number];
+  texture_name: string | null;
+  triangles: [number, number, number][];
+}
+
 export interface RealGtaModel {
   name: string;
   txd_name: string | null;
@@ -214,6 +220,8 @@ export interface RealGtaModel {
   normals: [number, number, number][];
   uvs: [number, number][];
   triangles: [number, number, number][];
+  materials?: RealGtaMaterial[];
+  vertex_colors?: [number, number, number, number][];
 }
 
 export interface RealGtaInstance {
@@ -316,6 +324,11 @@ export async function fetchGtaTexture(
   const buffer = new Uint8Array(await res.arrayBuffer());
   if (buffer.length !== width * height * 4) return null;
   const alphaValues = Number(res.headers.get('X-Texture-Has-Alpha') ?? '0') !== 0;
+  const headerAlpha = res.headers.get('X-Texture-Alpha-Mode');
+  const alphaMode =
+    headerAlpha === 'opaque' || headerAlpha === 'cutout' || headerAlpha === 'blend'
+      ? headerAlpha
+      : classifyTextureAlpha(buffer);
   return {
     name: res.headers.get('X-Texture-Name') ?? texture,
     width,
@@ -325,8 +338,31 @@ export async function fetchGtaTexture(
     levels: Number(res.headers.get('X-Texture-Levels') ?? '1'),
     cached: Number(res.headers.get('X-Texture-Cached') ?? '0') !== 0,
     rgba: buffer,
-    alphaMode: classifyTextureAlpha(buffer),
+    alphaMode,
   };
+}
+
+export interface GtaColBounds {
+  version: string;
+  model_id: number;
+  name: string;
+  min: [number, number, number];
+  max: [number, number, number];
+  center: [number, number, number];
+  radius: number;
+}
+
+export async function fetchGtaColBounds(
+  path: string,
+  name: string,
+): Promise<{ ok: boolean; bounds?: GtaColBounds; error?: string }> {
+  const url = `/api/gta/col?path=${encodeURIComponent(path)}&name=${encodeURIComponent(name)}`;
+  try {
+    const res = await fetch(url);
+    return (await res.json()) as { ok: boolean; bounds?: GtaColBounds; error?: string };
+  } catch {
+    return { ok: false, error: 'fetch failed' };
+  }
 }
 
 export async function validateProject(): Promise<{ ok: boolean; issues: Issue[] }> {

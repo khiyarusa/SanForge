@@ -9,6 +9,7 @@
     fetchSpacingWarnings,
     fetchVector,
     loadGtaRealMap,
+    fetchGtaColBounds,
     postHelperArray,
     postTransaction,
     searchCatalog,
@@ -79,6 +80,10 @@
   let gtaError = $state('');
   let gtaReport = $state<GtaFolderReport | null>(null);
   let realMapStats = $state<(RealMapStats & { skipped: number; total: number }) | null>(null);
+  let realMapModelNames = $state<string[]>([]);
+  let colPreviewOn = $state(false);
+  let colPreviewInfo = $state('');
+  let nightMode = $state(false);
 
   async function connectGta() {
     const path = gtaPath.trim();
@@ -99,7 +104,8 @@
             : 'پوشهٔ GTA معتبر نیست.');
         return;
       }
-      const loaded = await loadGtaRealMap(path);
+      const budget = scene?.realMapBudget() ?? { maxInstances: 1200, maxModels: 64 };
+      const loaded = await loadGtaRealMap(path, budget.maxInstances, budget.maxModels);
       if (!loaded.ok || !loaded.map) {
         gtaError = loaded.error ?? 'خواندن نقشه از پوشهٔ GTA نشد.';
         return;
@@ -109,6 +115,10 @@
         return;
       }
       scene.setRealMap(loaded.map);
+      realMapModelNames = loaded.map.models.map((m) => m.name);
+      colPreviewOn = false;
+      colPreviewInfo = '';
+      nightMode = false;
       const s = scene.realMapStats();
       realMapStats = { ...s, skipped: loaded.map.skipped_models, total: loaded.map.instances_total };
       gtaReport = conn.report;
@@ -126,7 +136,35 @@
     realMapStats = null;
     gtaReport = null;
     gtaError = '';
+    realMapModelNames = [];
+    colPreviewOn = false;
+    colPreviewInfo = '';
+    nightMode = false;
     showToast('نقشهٔ پیش‌فرض برگشت.');
+  }
+
+  async function toggleColPreview() {
+    if (colPreviewOn) {
+      colPreviewOn = false;
+      colPreviewInfo = '';
+      scene?.setRealMapColBounds([]);
+      return;
+    }
+    colPreviewOn = true;
+    const bounds: { model: string; min: [number, number, number]; max: [number, number, number] }[] = [];
+    for (const name of realMapModelNames.slice(0, 96)) {
+      const res = await fetchGtaColBounds(gtaPath.trim(), name);
+      if (res.ok && res.bounds) bounds.push({ model: name, min: res.bounds.min, max: res.bounds.max });
+    }
+    scene?.setRealMapColBounds(bounds);
+    colPreviewInfo = bounds.length
+      ? `پیش‌نمایش برخورد: ${formatCount(bounds.length)} مدل با فایل COL`
+      : 'فایل COL برای این مدل‌ها پیدا نشد.';
+  }
+
+  function toggleNight() {
+    nightMode = !nightMode;
+    scene?.setRealMapNightLighting(nightMode);
   }
 
   function genUuid(): string {
@@ -850,6 +888,45 @@
         {#if realMapStats.skipped > 0}
           <small>{formatCount(realMapStats.skipped)} مدل خونده نشد (فرمت پشتیبانی‌نشده)</small>
         {/if}
+        <div class="stream-budget" data-visible-chunks={realMapStats.visibleChunks}>
+          <div class="stream-row">
+            <span>قطعه‌های در دید</span>
+            <b dir="ltr">{formatCount(realMapStats.visibleChunks)} / {formatCount(realMapStats.chunks)}</b>
+          </div>
+          <div class="budget-track">
+            <div class="stream-fill" style={`width:${realMapStats.chunks > 0 ? Math.round((realMapStats.visibleChunks / realMapStats.chunks) * 100) : 0}%`}></div>
+          </div>
+          <div class="stream-row">
+            <span>نمونه‌های در دید</span>
+            <b dir="ltr">{formatCount(realMapStats.visibleInstances)} / {formatCount(realMapStats.instances)}</b>
+          </div>
+          <div class="budget-track">
+            <div class="stream-fill" style={`width:${realMapStats.instances > 0 ? Math.round((realMapStats.visibleInstances / realMapStats.instances) * 100) : 0}%`}></div>
+          </div>
+          <small>
+            بُرش استریم {formatCount(realMapStats.streamDistance)} متر • {formatCount(realMapStats.drawCalls)} draw call •
+            {formatCount(realMapStats.visibleTriangles)} مثلث در دید
+          </small>
+        </div>
+        <small class="fidelity-line">
+          متریال {formatCount(realMapStats.materials)} • تکسچر {formatCount(realMapStats.texturedMaterials)} •
+          برش {formatCount(realMapStats.cutoutMaterials)} • ترکیب {formatCount(realMapStats.blendMaterials)} •
+          mip تا {formatCount(realMapStats.maxMipLevels)}
+          {#if realMapStats.vertexColoredModels > 0}• رنگ رأس فعال{/if}
+        </small>
+        <div class="fidelity-row">
+          <button
+            class={colPreviewOn ? 'fid-btn on' : 'fid-btn'}
+            aria-pressed={colPreviewOn}
+            onclick={toggleColPreview}
+          >پیش‌نمایش برخورد (COL)</button>
+          <button
+            class={nightMode ? 'fid-btn on' : 'fid-btn'}
+            aria-pressed={nightMode}
+            onclick={toggleNight}
+          >نور شب (تقریبی)</button>
+        </div>
+        {#if colPreviewInfo}<small class="col-info">{colPreviewInfo}</small>{/if}
         <button class="gta-clear" onclick={disconnectGta}>برگرد به نقشهٔ پیش‌فرض</button>
       </div>
     {/if}
@@ -1217,6 +1294,62 @@
   }
   .gta-ok small {
     color: #8fc9c3;
+    font-size: 9.5px;
+  }
+  .stream-budget {
+    display: grid;
+    gap: 3px;
+    padding: 6px 7px;
+    border-radius: 8px;
+    border: 1px solid rgba(84, 220, 208, 0.2);
+    background: rgba(7, 20, 26, 0.45);
+  }
+  .stream-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9.5px;
+    color: #bfe7e2;
+  }
+  .budget-track {
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .stream-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #2fe0cf, #8ce7d4);
+    transition: width 180ms ease;
+  }
+  .fidelity-line {
+    color: #9fd3ce;
+    font-size: 9px;
+    line-height: 1.6;
+  }
+  .fidelity-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .fid-btn {
+    font-family: inherit;
+    font-size: 9.5px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #d6e6f4;
+    padding: 4px 7px;
+    cursor: pointer;
+  }
+  .fid-btn.on {
+    border-color: rgba(246, 196, 83, 0.6);
+    background: rgba(246, 196, 83, 0.16);
+    color: #ffe6aa;
+  }
+  .col-info {
+    color: #ffd88a;
     font-size: 9.5px;
   }
   .gta-clear {

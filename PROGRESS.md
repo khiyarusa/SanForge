@@ -853,4 +853,62 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   the release to published (`gh release edit --draft=false`).
 - Idempotent re-run on same tag replaces assets cleanly; secrets never needed
   beyond `GITHUB_TOKEN`; secret-scan runs in every build job.
-- End-to-end run evidence: pending tag `v2.0.0-beta.1` dispatch (filled after run).
+- End-to-end run evidence: tag `v2.0.0-beta.1` (commit `0e2821e`) pushed; release workflow run **51939522484** — linux + windows jobs green, macOS in progress; details filled in stage 78/79 evidence after full run.
+
+## Stage 63 — Real-map streaming polish (2026-12-26)
+
+- `src/lib/map/quality.ts`: per-tier real-map streaming budgets
+  (low: cell 700m/stream 1800m/600 inst/32 models; medium: 500/3200/1200/64;
+  high: 400/5000/2400/96).
+- `scene.ts`: real-map instances grouped per `(model, grid cell)` into
+  `InstancedMesh` chunks with per-cell frustum culling + distance visibility
+  updated in the frame loop (throttled 120ms); material/geometry deduped;
+  `realMapStats` now reports chunks/visibleChunks/visibleInstances/
+  visibleTriangles/streamDistance/drawCalls; `realMapBudget()` feeds extraction
+  caps from the quality tier.
+- `MapView.svelte`: streaming budget meter (visible/total chunks + instances
+  bars, stream distance, draw calls, visible triangles) inside the read-only
+  GTA connect card; extraction requests use `scene.realMapBudget()`.
+- Fixture-labelled screenshots (synthetic 121-instance building grid, no real
+  GTA data): `screenshots/stage-63/01-streaming-near-fa.png`,
+  `02-streaming-far-fa.png`, `03-streaming-far-en.png`, `report.json` — all
+  checks true (chunked instancing 25 chunks, distance culling active,
+  camera move changes visible set, meter shown, canvas 91.84%, no errors).
+- Perf numbers vs stage-59 baseline: near camera 22/25 chunks, 110/121
+  instances visible, **21 draw calls, ~23 fps** (low tier 1440×900 SwiftShader);
+  far camera 3/25 chunks, 21 instances, **16 draw calls, ~21.3 fps**. Stage-59
+  low-tier baseline: 17 draw calls, 24.9k tris, ~21 fps. No real GTA data on CI.
+- Local: npm check 0/0, tests, build/budget/perf-gate green.
+
+## Stage 64 — DFF/TXD fidelity pass (2026-12-26)
+
+- Rust `renderware.rs`: multi-material DFF kept per material (triangle
+  material-index validation, out-of-range rejected) + prelit vertex colours
+  (`flag 0x08`, BGRA8 after normals before UVs); unit test covers
+  2-material/prelit DFF and rejects bad material index.
+- Rust `txd.rs`: `classify_alpha_mode` (opaque/cutout/blend) unit tested.
+- Rust `realgta.rs`: `RealGtaModel.materials` (per-material triangles, color,
+  texture name) + `vertex_colors`; `load_gta_texture_level` serves requested
+  mip level (0 = base); multi-material + prelit + 2-mip-level test; all
+  read-only (no writes into GTA folder).
+- Server `/api/gta/texture`: `?level=N` mip serving + `X-Texture-Alpha-Mode`
+  header; new read-only `GET /api/gta/col?path=&name=` returning COL bounds.
+- Scene: multi-material rendering (per-material geometry/material/texture),
+  prelit vertex colours in linear space, alpha cutout/blend material modes
+  from header, mip-level tracking, COL wireframe preview toggle (bounded
+  240 boxes) and night-lighting approximation toggle; stats extended
+  (materials/texturedMaterials/cutout/blend/vertexColoredModels/maxMipLevels/
+  colPreviewBoxes/nightLighting).
+- MapView: fidelity status line + COL preview and night-lighting buttons.
+- Fixture-labelled screenshots (synthetic multi-material fixture with
+  procedural textures/COL, no Rockstar bytes):
+  `screenshots/stage-64/01-fidelity-multi-material-fa.png`,
+  `02-col-preview-fa.png`, `03-night-lighting-fa.png`,
+  `04-night-lighting-en.png`, `report.json` all 14 checks true: 4 materials,
+  4 textures (opaque wall+roof, cutout sign, blend glass), prelit vertex
+  colours, 2 mip levels (mip level=1 served 32×32), API alpha classification
+  cutout/blend/opaque, COL endpoint min [-40,-40,0], 4 COL preview boxes,
+  night lighting on, canvas 91.84%, no page errors.
+- Local: cargo fmt/clippy/tests (56 core unit tests incl. new), npm check 0/0,
+  17 frontend tests, build/budget/perf-gate green; CI boot job unchanged (no
+  export/codegen changes).

@@ -12,6 +12,12 @@ export interface QualityConfig {
   roadTextureSize: number;
   maxPixelRatio: number;
   antialias: boolean;
+  /** Real-map streaming (stage 63): grid cell size in metres, cull distance,
+   * extraction caps sent to the read-only GTA reader. */
+  realMapCellSize: number;
+  realMapStreamDistance: number;
+  realMapMaxInstances: number;
+  realMapMaxModels: number;
 }
 
 export const QUALITY_CONFIGS: Record<QualityTier, QualityConfig> = {
@@ -25,6 +31,10 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualityConfig> = {
     roadTextureSize: 1024,
     maxPixelRatio: 1,
     antialias: false,
+    realMapCellSize: 700,
+    realMapStreamDistance: 1800,
+    realMapMaxInstances: 600,
+    realMapMaxModels: 32,
   },
   medium: {
     terrainHighRes: 176,
@@ -36,6 +46,10 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualityConfig> = {
     roadTextureSize: 1536,
     maxPixelRatio: 1.25,
     antialias: true,
+    realMapCellSize: 500,
+    realMapStreamDistance: 3200,
+    realMapMaxInstances: 1200,
+    realMapMaxModels: 64,
   },
   high: {
     terrainHighRes: 256,
@@ -47,6 +61,10 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualityConfig> = {
     roadTextureSize: 2048,
     maxPixelRatio: 1.5,
     antialias: true,
+    realMapCellSize: 400,
+    realMapStreamDistance: 5000,
+    realMapMaxInstances: 2400,
+    realMapMaxModels: 96,
   },
 };
 

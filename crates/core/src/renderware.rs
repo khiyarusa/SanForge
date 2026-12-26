@@ -17,6 +17,8 @@ pub const CHUNK_MATERIAL: u32 = 0x07;
 pub const CHUNK_MATERIAL_LIST: u32 = 0x08;
 pub const GEOMETRY_FLAG_NORMALS: u32 = 0x40;
 pub const GEOMETRY_FLAG_TEXCOORDS: u32 = 0x80;
+/// Prelit vertex colours (BGRA8 per vertex), read after normals before UVs.
+pub const GEOMETRY_FLAG_PRELIT: u32 = 0x08;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RwError {
@@ -153,6 +155,8 @@ pub struct Geometry {
     pub flags: u32,
     pub vertices: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
+    /// Prelit vertex colours when `GEOMETRY_FLAG_PRELIT` is set.
+    pub colors: Vec<[u8; 4]>,
     pub uvs: Vec<[f32; 2]>,
     pub triangles: Vec<Triangle>,
     pub materials: Vec<Material>,
@@ -247,6 +251,14 @@ fn parse_geometry(payload: &[u8]) -> Result<Geometry, RwError> {
             _ => {}
         }
     }
+    if !geometry.materials.is_empty()
+        && geometry
+            .triangles
+            .iter()
+            .any(|t| t.material_index as usize >= geometry.materials.len())
+    {
+        return Err(RwError::Invalid("triangle material index out of range"));
+    }
     Ok(geometry)
 }
 
@@ -265,6 +277,14 @@ fn parse_geometry_struct(payload: &[u8], geometry: &mut Geometry) -> Result<(), 
     geometry.vertices = read_f32_rows::<3>(&mut cursor, num_vertices)?;
     if flags & GEOMETRY_FLAG_NORMALS != 0 {
         geometry.normals = read_f32_rows::<3>(&mut cursor, num_vertices)?;
+    }
+    if flags & GEOMETRY_FLAG_PRELIT != 0 {
+        let mut colors = Vec::with_capacity(num_vertices.min(1_000_000));
+        for _ in 0..num_vertices {
+            let b = cursor.take(4)?;
+            colors.push([b[0], b[1], b[2], b[3]]);
+        }
+        geometry.colors = colors;
     }
     if flags & GEOMETRY_FLAG_TEXCOORDS != 0 {
         geometry.uvs = read_f32_rows::<2>(&mut cursor, num_vertices)?;
@@ -401,6 +421,63 @@ mod tests {
             assert!(parse_dff(&dff[..dff.len() - cut]).is_err(), "cut {cut}");
         }
         assert!(parse_chunk_header(&dff[..8]).is_err());
+    }
+
+    #[test]
+    fn parses_multi_material_and_prelit_colors() {
+        // 4 vertices, 2 triangles with material index 0 and 1, prelit BGRA colors.
+        let flags = GEOMETRY_FLAG_NORMALS | GEOMETRY_FLAG_TEXCOORDS | GEOMETRY_FLAG_PRELIT;
+        let mut gs = Vec::new();
+        [flags, 2, 4, 1].iter().for_each(|v| gs.extend(v.to_le_bytes()));
+        f32s(&mut gs, &[0., 0., 0., 1., 0., 0., 1., 1., 0., 0., 1., 0.]);
+        f32s(&mut gs, &[0., 0., 1., 0., 0., 1., 0., 0., 1., 0., 0., 1.]);
+        gs.extend([10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]);
+        f32s(&mut gs, &[0., 0., 1., 0., 1., 1., 0., 1.]);
+        [0u16, 1, 2, 0, 0, 2, 3, 1]
+            .iter()
+            .for_each(|v| gs.extend(v.to_le_bytes()));
+        let mat = |name: &[u8], color: [u8; 4]| {
+            let mut ms = Vec::new();
+            f32s(&mut ms, &[0.2, 0.2, 0.2]);
+            ms.extend(color);
+            ms.extend(0xFFFF_FFFFu32.to_le_bytes());
+            let tex = chunk(CHUNK_TEXTURE, &chunk(CHUNK_STRING, &[name, &[0]].concat()));
+            chunk(CHUNK_MATERIAL, &[chunk(CHUNK_STRUCT, &ms), tex].concat())
+        };
+        let mut ml = 2u32.to_le_bytes().to_vec();
+        ml.extend(mat(b"wall", [10, 20, 30, 255]));
+        ml.extend(mat(b"sign", [200, 210, 220, 255]));
+        let mut geom = chunk(CHUNK_STRUCT, &gs);
+        geom.extend(chunk(CHUNK_MATERIAL_LIST, &ml));
+        let mut gl = 1u32.to_le_bytes().to_vec();
+        gl.extend(chunk(CHUNK_GEOMETRY, &geom));
+        let mut frames = 1u32.to_le_bytes().to_vec();
+        f32s(&mut frames, &[1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0.]);
+        frames.extend(0xFFFF_FFFFu32.to_le_bytes());
+        frames.extend(chunk(CHUNK_FRAME, b"multi\0"));
+        let mut clump = chunk(CHUNK_FRAME_LIST, &frames);
+        clump.extend(chunk(CHUNK_GEOMETRY_LIST, &gl));
+        let dff = chunk(CHUNK_CLUMP, &clump);
+        let model = parse_dff(&dff).expect("multi-material dff");
+        let g = &model.geometries[0];
+        assert_eq!(g.materials.len(), 2);
+        assert_eq!(g.materials[0].texture_name.as_deref(), Some("wall"));
+        assert_eq!(g.materials[1].texture_name.as_deref(), Some("sign"));
+        assert_eq!(g.colors.len(), 4);
+        assert_eq!(g.colors[1], [40, 50, 60, 255]);
+        assert_eq!(g.triangles[1].material_index, 1);
+        // Out-of-range material index must be rejected.
+        let mut bad = gs.clone();
+        let last = bad.len() - 2;
+        bad[last..last + 2].copy_from_slice(&9u16.to_le_bytes());
+        let mut geom_bad = chunk(CHUNK_STRUCT, &bad);
+        geom_bad.extend(chunk(CHUNK_MATERIAL_LIST, &ml));
+        let mut gl_bad = 1u32.to_le_bytes().to_vec();
+        gl_bad.extend(chunk(CHUNK_GEOMETRY, &geom_bad));
+        let mut clump_bad = chunk(CHUNK_FRAME_LIST, &frames);
+        clump_bad.extend(chunk(CHUNK_GEOMETRY_LIST, &gl_bad));
+        let bad_dff = chunk(CHUNK_CLUMP, &clump_bad);
+        assert!(matches!(parse_dff(&bad_dff), Err(RwError::Invalid(_))));
     }
 
     #[test]

@@ -1,0 +1,86 @@
+{
+  "fixture": true,
+  "note": "Synthetic building grid fixture (121 original procedural instances) — NOT a GTA installation and no Rockstar data",
+  "fixtureInfo": {
+    "instances": 121,
+    "spacing": 280,
+    "baseZ": 130
+  },
+  "checks": {
+    "fixtureBannerVisible": true,
+    "chunkedInstancing": true,
+    "distanceCullingActive": true,
+    "visibleInstancesUnderTotal": true,
+    "cameraMoveChangesVisibility": true,
+    "budgetMeterShown": true,
+    "texturedModel1": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "near": {
+    "stats": {
+      "models": 1,
+      "instances": 121,
+      "triangles": 1210,
+      "texturedModels": 1,
+      "pendingTextures": 0,
+      "missingTextures": 0,
+      "textureCacheSize": 1,
+      "textureCacheLimit": 16,
+      "chunks": 25,
+      "visibleChunks": 22,
+      "visibleInstances": 110,
+      "visibleTriangles": 1100,
+      "streamDistance": 1800,
+      "drawCalls": 21
+    },
+    "perf": {
+      "ready": true,
+      "fps": 23,
+      "p95Ms": 50,
+      "quality": "low",
+      "drawCalls": 21,
+      "triangles": 43996,
+      "buildings": 263,
+      "trees": 14
+    }
+  },
+  "far": {
+    "stats": {
+      "models": 1,
+      "instances": 121,
+      "triangles": 1210,
+      "texturedModels": 1,
+      "pendingTextures": 0,
+      "missingTextures": 0,
+      "textureCacheSize": 1,
+      "textureCacheLimit": 16,
+      "chunks": 25,
+      "visibleChunks": 3,
+      "visibleInstances": 21,
+      "visibleTriangles": 210,
+      "streamDistance": 1800,
+      "drawCalls": 16
+    },
+    "perf": {
+      "ready": true,
+      "fps": 21.3,
+      "p95Ms": 50,
+      "quality": "low",
+      "drawCalls": 16,
+      "triangles": 24054,
+      "buildings": 263,
+      "trees": 14
+    }
+  },
+  "meterTextFa": "قطعه‌های در دید\n۲۲ / ۲۵\nنمونه‌های در دید\n۱۱۰ / ۱۲۱\nبُرش استریم ۱٬۸۰۰ متر • ۲۱ draw call • ۱٬۱۰۰ مثلث در دید",
+  "metrics": {
+    "canvasShare": 0.9184,
+    "banner": "حالت آزمایشی — دادهٔ ساختگی (مش و تکسچر ساختگی)؛ این نصب GTA نیست",
+    "horizontal": true,
+    "creator": "Made by Amin"
+  },
+  "pageErrors": []
+}

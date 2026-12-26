@@ -47,6 +47,19 @@ pub struct RealGtaModel {
     pub normals: Vec<[f32; 3]>,
     pub uvs: Vec<[f32; 2]>,
     pub triangles: Vec<[u32; 3]>,
+    /// Stage 64: per-material triangle groups (multi-material DFF).
+    #[serde(default)]
+    pub materials: Vec<RealGtaMaterial>,
+    /// Stage 64: optional prelit vertex colours (BGRA8 from the DFF geometry).
+    #[serde(default)]
+    pub vertex_colors: Vec<[u8; 4]>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RealGtaMaterial {
+    pub color: [u8; 4],
+    pub texture_name: Option<String>,
+    pub triangles: Vec<[u32; 3]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -201,9 +214,9 @@ pub fn load_gta_map(
             .first()
             .map(|material| material.color)
             .unwrap_or([190, 198, 208, 255]);
-        let triangles = geometry
+        let triangles: Vec<[u32; 3]> = geometry
             .triangles
-            .into_iter()
+            .iter()
             .map(|tri| {
                 [
                     tri.indices[0] as u32,
@@ -212,6 +225,36 @@ pub fn load_gta_map(
                 ]
             })
             .collect();
+        // Group triangles per DFF material so multi-material meshes keep their
+        // own textures/colours (stage 64). Fall back to one default group.
+        let mut materials: Vec<RealGtaMaterial> = if geometry.materials.is_empty() {
+            vec![RealGtaMaterial {
+                color,
+                texture_name: texture_name.clone(),
+                triangles: triangles.clone(),
+            }]
+        } else {
+            geometry
+                .materials
+                .iter()
+                .map(|m| RealGtaMaterial {
+                    color: m.color,
+                    texture_name: m.texture_name.clone(),
+                    triangles: Vec::new(),
+                })
+                .collect()
+        };
+        for (tri, group) in geometry.triangles.iter().zip(triangles.iter()) {
+            let idx = if materials.len() == 1 {
+                0
+            } else {
+                tri.material_index as usize
+            };
+            if let Some(slot) = materials.get_mut(idx) {
+                slot.triangles.push(*group);
+            }
+        }
+        materials.retain(|m| !m.triangles.is_empty());
         models.push(RealGtaModel {
             name: model_name.clone(),
             txd_name: model_txd.get(&model_name).cloned(),
@@ -221,6 +264,8 @@ pub fn load_gta_map(
             normals: geometry.normals,
             uvs: geometry.uvs,
             triangles,
+            materials,
+            vertex_colors: geometry.colors,
         });
         renderable.insert(model_name);
     }
@@ -410,6 +455,17 @@ pub fn load_gta_texture(
     txd_name: &str,
     texture_name: &str,
 ) -> Result<LoadedGtaTexture, TextureLoadError> {
+    load_gta_texture_level(root, txd_name, texture_name, 0)
+}
+
+/// Loads one specific mip level (0 = base) of a texture decoded from the
+/// user's GTA folder. Missing level falls back to the base level.
+pub fn load_gta_texture_level(
+    root: &Path,
+    txd_name: &str,
+    texture_name: &str,
+    level: u8,
+) -> Result<LoadedGtaTexture, TextureLoadError> {
     let txd = normalize_asset_name(txd_name, ".txd")?;
     let texture = normalize_texture_name(texture_name)?;
     let bytes = read_txd_asset(root, &txd)?;
@@ -425,7 +481,13 @@ pub fn load_gta_texture(
         )));
     };
     let decoded = decode_texture(tex).map_err(TextureLoadError::Decode)?;
-    let Some(base) = decoded.base() else {
+    let chosen = decoded
+        .levels
+        .iter()
+        .find(|(l, _)| *l == level)
+        .map(|(_, raster)| raster)
+        .or_else(|| decoded.base());
+    let Some(base) = chosen else {
         return Err(TextureLoadError::Decode(TxdDecodeError::Invalid(
             "decoded texture has no mip levels",
         )));
@@ -717,6 +779,118 @@ mod tests {
             dict_body.extend(chunk(crate::txd::CHUNK_TXD_TEXTURE, &texture_body));
         }
         chunk(crate::txd::CHUNK_TXD_DICTIONARY, &dict_body)
+    }
+
+    #[test]
+    fn loads_multi_material_vertex_colors_and_mip_levels() {
+        let root = temp_dir("multi");
+        std::fs::create_dir_all(root.join("data/maps")).expect("mkdir data");
+        std::fs::create_dir_all(root.join("models")).expect("mkdir models");
+        std::fs::write(
+            root.join("data/gta.dat"),
+            "IDE data/maps/fixture.ide\nIPL data/maps/fixture.ipl\n",
+        )
+        .expect("write gta.dat");
+        std::fs::write(
+            root.join("data/maps/fixture.ide"),
+            "objs\n100, fixture_multi, fixture_txd, 100, 0\nend\n",
+        )
+        .expect("write ide");
+        std::fs::write(
+            root.join("data/maps/fixture.ipl"),
+            "inst\n100, fixture_multi, 0, 10, 20, 30, 0, 0, 0, 1, -1\nend\n",
+        )
+        .expect("write ipl");
+        // Synthetic multi-material DFF: 4 verts, 2 tris, materials wall+sign, prelit colors.
+        let flags = GEOMETRY_FLAG_NORMALS
+            | GEOMETRY_FLAG_TEXCOORDS
+            | crate::renderware::GEOMETRY_FLAG_PRELIT;
+        let mut gs = Vec::new();
+        [flags, 2, 4, 1].iter().for_each(|v| gs.extend(v.to_le_bytes()));
+        push_f32s(&mut gs, &[0., 0., 0., 100., 0., 0., 100., 100., 0., 0., 100., 0.]);
+        push_f32s(&mut gs, &[0., 0., 1., 0., 0., 1., 0., 0., 1., 0., 0., 1.]);
+        gs.extend([10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]);
+        push_f32s(&mut gs, &[0., 0., 1., 0., 1., 1., 0., 1.]);
+        [0u16, 1, 2, 0, 0, 2, 3, 1].iter().for_each(|v| gs.extend(v.to_le_bytes()));
+        let mat = |name: &str, color: [u8; 4]| {
+            let mut ms = Vec::new();
+            push_f32s(&mut ms, &[0.2, 0.2, 0.2]);
+            ms.extend(color);
+            ms.extend(0xFFFF_FFFFu32.to_le_bytes());
+            let tex = chunk(
+                crate::renderware::CHUNK_TEXTURE,
+                &chunk(crate::renderware::CHUNK_STRING, &[name.as_bytes(), &[0]].concat()),
+            );
+            chunk(
+                crate::renderware::CHUNK_MATERIAL,
+                &[chunk(crate::renderware::CHUNK_STRUCT, &ms), tex].concat(),
+            )
+        };
+        let mut ml = 2u32.to_le_bytes().to_vec();
+        ml.extend(mat("wall", [10, 20, 30, 255]));
+        ml.extend(mat("sign", [200, 210, 220, 255]));
+        let mut geometry = chunk(CHUNK_STRUCT, &gs);
+        geometry.extend(chunk(crate::renderware::CHUNK_MATERIAL_LIST, &ml));
+        let mut gl = 1u32.to_le_bytes().to_vec();
+        gl.extend(chunk(CHUNK_GEOMETRY, &geometry));
+        let mut frames = 1u32.to_le_bytes().to_vec();
+        push_f32s(&mut frames, &[1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0.]);
+        frames.extend(0xFFFF_FFFFu32.to_le_bytes());
+        frames.extend(chunk(CHUNK_FRAME, b"multi\0"));
+        let mut clump = chunk(CHUNK_FRAME_LIST, &frames);
+        clump.extend(chunk(CHUNK_GEOMETRY_LIST, &gl));
+        let dff = chunk(CHUNK_CLUMP, &clump);
+        // TXD with 2 mip levels (base 2x2, mip 1x1).
+        let tex_rgba = vec![
+            10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255,
+        ];
+        let mip_rgba = vec![50, 60, 70, 255];
+        let mut texture_body = chunk(CHUNK_STRUCT, &{
+            let mut meta = vec![0u8; 76];
+            meta[0..4].copy_from_slice(&1u32.to_le_bytes());
+            meta[4..8].copy_from_slice(&0x42u32.to_le_bytes());
+            meta[8..12].copy_from_slice(&[1, 1, 1, 1]);
+            meta[12..16].copy_from_slice(b"sign");
+            meta
+        });
+        for (level, w, h, data) in [(0u8, 2u16, 2u16, &tex_rgba), (1u8, 1u16, 1u16, &mip_rgba)] {
+            let mut rb = Vec::new();
+            rb.extend(crate::txd::FORMAT_RGBA8.to_le_bytes());
+            rb.extend(w.to_le_bytes());
+            rb.extend(h.to_le_bytes());
+            rb.extend([level, 32]);
+            rb.extend((data.len() as u32).to_le_bytes());
+            rb.extend_from_slice(data);
+            texture_body.extend(chunk(crate::txd::CHUNK_RASTER, &rb));
+        }
+        let mut dict = 1u16.to_le_bytes().to_vec();
+        dict.extend(0u16.to_le_bytes());
+        let mut dict_body = chunk(CHUNK_STRUCT, &dict);
+        dict_body.extend(chunk(crate::txd::CHUNK_TXD_TEXTURE, &texture_body));
+        let txd = chunk(crate::txd::CHUNK_TXD_DICTIONARY, &dict_body);
+        let mut img = build_ver2(&[("fixture_multi.dff", 1, 1, 0), ("fixture_txd.txd", 2, 1, 0)]);
+        img.resize(IMG_SECTOR_BYTES as usize, 0);
+        img.extend_from_slice(&dff);
+        img.resize((IMG_SECTOR_BYTES * 2) as usize, 0);
+        img.extend_from_slice(&txd);
+        img.resize((IMG_SECTOR_BYTES * 3) as usize, 0);
+        std::fs::write(root.join("models/gta3.img"), img).expect("write img");
+        let map = load_gta_map(&root, 10, 10).expect("load map");
+        let model = &map.models[0];
+        assert_eq!(model.materials.len(), 2);
+        assert_eq!(model.materials[0].texture_name.as_deref(), Some("wall"));
+        assert_eq!(model.materials[0].triangles.len(), 1);
+        assert_eq!(model.materials[1].texture_name.as_deref(), Some("sign"));
+        assert_eq!(model.materials[1].triangles.len(), 1);
+        assert_eq!(model.vertex_colors.len(), 4);
+        assert_eq!(model.vertex_colors[1], [40, 50, 60, 255]);
+        let base = load_gta_texture(&root, "fixture_txd", "sign").expect("base");
+        assert_eq!((base.width, base.height, base.levels), (2, 2, 2));
+        assert_eq!(crate::txd::classify_alpha_mode(&base.rgba), "opaque");
+        let mip = load_gta_texture_level(&root, "fixture_txd", "sign", 1).expect("mip");
+        assert_eq!((mip.width, mip.height), (1, 1));
+        assert_eq!(mip.rgba, mip_rgba);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

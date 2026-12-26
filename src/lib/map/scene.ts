@@ -65,6 +65,31 @@ export interface RealMapStats {
   missingTextures: number;
   textureCacheSize: number;
   textureCacheLimit: number;
+  /** Stage 63 streaming: chunked instancing + distance culling. */
+  chunks: number;
+  visibleChunks: number;
+  visibleInstances: number;
+  visibleTriangles: number;
+  streamDistance: number;
+  drawCalls: number;
+  /** Stage 64 fidelity: multi-material + alpha + prelit + COL preview + night. */
+  materials: number;
+  texturedMaterials: number;
+  cutoutMaterials: number;
+  blendMaterials: number;
+  vertexColoredModels: number;
+  maxMipLevels: number;
+  colPreviewBoxes: number;
+  nightLighting: boolean;
+}
+
+interface RealMapChunk {
+  mesh: THREE.InstancedMesh;
+  center: THREE.Vector3;
+  radius: number;
+  instances: number;
+  triangles: number;
+  model: string;
 }
 
 interface TextureCacheEntry {
@@ -179,6 +204,17 @@ export class SanAndreasScene {
   private realMapPendingTextures = 0;
   private realMapMissingTextures = 0;
   private realMapModelMaterials = new Set<THREE.MeshLambertMaterial>();
+  private realMapChunks: RealMapChunk[] = [];
+  private realMapVisible = { chunks: 0, instances: 0, triangles: 0 };
+  private lastStreamAt = 0;
+  private lastVisibleChunks = -1;
+  private realMapInstancesByModel = new Map<string, RealGtaMap['instances']>();
+  private realMapBasis = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  private realMapColGroup = new THREE.Group();
+  private realMapColBoxes = 0;
+  private realMapVertexColoredModels = 0;
+  private realMapMaxMipLevels = 1;
+  private realMapNight = false;
   private textureCache = new Map<string, TextureCacheEntry>();
   private textureQueue: TextureJob[] = [];
   private textureActive = 0;
@@ -260,6 +296,8 @@ export class SanAndreasScene {
     this.buildMarkers(opts.markers);
     this.scene.add(this.placementGroup);
     this.scene.add(this.realMapGroup);
+    this.realMapColGroup.visible = false;
+    this.scene.add(this.realMapColGroup);
     this.createGizmo();
     this.scene.add(this.gizmo);
     {
@@ -531,16 +569,27 @@ export class SanAndreasScene {
     this.realMapToken += 1;
     this.clearRealMapTextureCache();
     this.realMapModelMaterials.clear();
+    this.realMapInstancesByModel.clear();
+    this.realMapVertexColoredModels = 0;
+    this.realMapMaxMipLevels = 1;
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
     for (const child of [...this.realMapGroup.children]) {
       child.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.geometry) geometries.add(mesh.geometry);
         const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else if (mat) mat.dispose();
+        if (Array.isArray(mat)) mat.forEach((m) => materials.add(m));
+        else if (mat) materials.add(mat);
       });
       this.realMapGroup.remove(child);
     }
+    geometries.forEach((g) => g.dispose());
+    materials.forEach((m) => m.dispose());
+    this.clearRealMapColPreview();
+    this.realMapChunks = [];
+    this.realMapVisible = { chunks: 0, instances: 0, triangles: 0 };
+    this.lastVisibleChunks = -1;
     this.realMapInstances = 0;
     this.realMapModels = 0;
     this.realMapTriangles = 0;
@@ -549,14 +598,18 @@ export class SanAndreasScene {
       this.emitRealMapStats();
       return;
     }
-
-    const mapBasis = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    const qcfg = QUALITY_CONFIGS[this.quality];
+    const cellSize = qcfg.realMapCellSize;
+    const mapBasis = this.realMapBasis;
     const invBasis = mapBasis.clone().invert();
     const byModel = new Map<string, RealGtaMap['instances']>();
     for (const inst of map.instances) {
       const list = byModel.get(inst.model) ?? [];
       list.push(inst);
       byModel.set(inst.model, list);
+    }
+    for (const [modelName, instances] of byModel) {
+      this.realMapInstancesByModel.set(modelName, instances);
     }
     const pos = new THREE.Vector3();
     const quat = new THREE.Quaternion();
@@ -572,8 +625,8 @@ export class SanAndreasScene {
         positions[i * 3 + 1] = v[2];
         positions[i * 3 + 2] = -v[1];
       });
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const posAttr = new THREE.BufferAttribute(positions, 3);
+      let normAttr: THREE.BufferAttribute | null = null;
       if (model.normals.length === model.vertices.length) {
         const normals = new Float32Array(model.normals.length * 3);
         model.normals.forEach((n, i) => {
@@ -581,55 +634,239 @@ export class SanAndreasScene {
           normals[i * 3 + 1] = n[2];
           normals[i * 3 + 2] = -n[1];
         });
-        geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-      } else {
-        geometry.computeVertexNormals();
+        normAttr = new THREE.BufferAttribute(normals, 3);
       }
-      let hasUvs = false;
+      let uvAttr: THREE.BufferAttribute | null = null;
       if (model.uvs.length === model.vertices.length) {
         const uvs = new Float32Array(model.uvs.length * 2);
         model.uvs.forEach((uv, i) => {
           uvs[i * 2] = uv[0];
           uvs[i * 2 + 1] = uv[1];
         });
-        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-        hasUvs = true;
+        uvAttr = new THREE.BufferAttribute(uvs, 2);
       }
-      const indices = new Uint32Array(model.triangles.length * 3);
-      model.triangles.forEach((tri, i) => {
-        indices[i * 3] = tri[0];
-        indices[i * 3 + 1] = tri[1];
-        indices[i * 3 + 2] = tri[2];
-      });
-      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-      geometry.computeBoundingSphere();
-
-      const material = new THREE.MeshLambertMaterial({
-        color: new THREE.Color(model.color[0] / 255, model.color[1] / 255, model.color[2] / 255),
-        side: THREE.DoubleSide,
-      });
-      this.realMapModelMaterials.add(material);
-      const mesh = new THREE.InstancedMesh(geometry, material, instances.length);
-      mesh.name = model.name;
-      instances.forEach((inst, i) => {
-        pos.set(inst.pos[0], inst.pos[2], -inst.pos[1]);
-        quat.set(inst.quat[0], inst.quat[1], inst.quat[2], inst.quat[3]).normalize();
-        quat.premultiply(mapBasis).multiply(invBasis);
-        matrix.compose(pos, quat, one);
-        mesh.setMatrixAt(i, matrix);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.frustumCulled = false;
-      this.realMapGroup.add(mesh);
+      let colorAttr: THREE.BufferAttribute | null = null;
+      if (model.vertex_colors && model.vertex_colors.length === model.vertices.length) {
+        const colors = new Float32Array(model.vertices.length * 3);
+        model.vertex_colors.forEach((c, i) => {
+          // RenderWare prelit colors are BGRA8; Three.js expects linear RGB.
+          colors[i * 3] = Math.pow(c[2] / 255, 2.2);
+          colors[i * 3 + 1] = Math.pow(c[1] / 255, 2.2);
+          colors[i * 3 + 2] = Math.pow(c[0] / 255, 2.2);
+        });
+        colorAttr = new THREE.BufferAttribute(colors, 3);
+        this.realMapVertexColoredModels += 1;
+      }
+      const groups: { color: [number, number, number, number]; texture_name: string | null; triangles: [number, number, number][] }[] =
+        model.materials && model.materials.length > 0
+          ? model.materials.filter((m) => m.triangles.length > 0)
+          : [{ color: model.color, texture_name: model.texture_name, triangles: model.triangles }];
+      if (groups.length === 0) continue;
+      // Chunk instances per spatial cell + model so frustum culling and
+      // distance streaming work per cell instead of one giant mesh.
+      const cells = new Map<string, RealGtaMap['instances']>();
+      for (const inst of instances) {
+        const key = `${Math.floor(inst.pos[0] / cellSize)}:${Math.floor(inst.pos[1] / cellSize)}`;
+        const list = cells.get(key) ?? [];
+        list.push(inst);
+        cells.set(key, list);
+      }
+      for (const group of groups) {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', posAttr);
+        if (normAttr) geometry.setAttribute('normal', normAttr);
+        else geometry.computeVertexNormals();
+        if (uvAttr) geometry.setAttribute('uv', uvAttr);
+        if (colorAttr) geometry.setAttribute('color', colorAttr);
+        const indices = new Uint32Array(group.triangles.length * 3);
+        group.triangles.forEach((tri: [number, number, number], i: number) => {
+          indices[i * 3] = tri[0];
+          indices[i * 3 + 1] = tri[1];
+          indices[i * 3 + 2] = tri[2];
+        });
+        geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+        geometry.computeBoundingSphere();
+        const material = new THREE.MeshLambertMaterial({
+          color: new THREE.Color(group.color[0] / 255, group.color[1] / 255, group.color[2] / 255),
+          side: THREE.DoubleSide,
+          vertexColors: Boolean(colorAttr),
+        });
+        material.userData.model = model.name;
+        material.userData.baseColor = material.color.clone();
+        if (group.color[3] < 255) {
+          material.transparent = true;
+          material.opacity = group.color[3] / 255;
+        }
+        this.realMapModelMaterials.add(material);
+        for (const [key, subset] of cells) {
+          const mesh = new THREE.InstancedMesh(geometry, material, subset.length);
+          mesh.name = `${model.name}@${key}@${group.texture_name ?? 'mat'}`;
+          let sx = 0;
+          let sy = 0;
+          let sz = 0;
+          subset.forEach((inst, i) => {
+            pos.set(inst.pos[0], inst.pos[2], -inst.pos[1]);
+            sx += pos.x;
+            sy += pos.y;
+            sz += pos.z;
+            quat.set(inst.quat[0], inst.quat[1], inst.quat[2], inst.quat[3]).normalize();
+            quat.premultiply(mapBasis).multiply(invBasis);
+            matrix.compose(pos, quat, one);
+            mesh.setMatrixAt(i, matrix);
+          });
+          mesh.instanceMatrix.needsUpdate = true;
+          mesh.frustumCulled = true;
+          mesh.computeBoundingSphere();
+          mesh.visible = false;
+          this.realMapGroup.add(mesh);
+          this.realMapChunks.push({
+            mesh,
+            center: new THREE.Vector3(sx / subset.length, sy / subset.length, sz / subset.length),
+            radius: cellSize * 0.75,
+            instances: subset.length,
+            triangles: group.triangles.length * subset.length,
+            model: model.name,
+          });
+        }
+        this.realMapTriangles += group.triangles.length * instances.length;
+        if (group.texture_name && model.txd_name) {
+          this.requestRealMapTexture(material, model.txd_name, group.texture_name);
+        }
+      }
       this.realMapInstances += instances.length;
       this.realMapModels += 1;
-      this.realMapTriangles += model.triangles.length * instances.length;
-      if (hasUvs && model.texture_name && model.txd_name) {
-        this.requestRealMapTexture(material, model.txd_name, model.texture_name);
+    }
+    if (this.realMapNight) this.applyRealMapNight();
+    this.pumpTextureQueue();
+    this.updateRealMapStreaming(performance.now(), true);
+    this.emitRealMapStats();
+  }
+
+  private clearRealMapColPreview(): void {
+    const geos = new Set<THREE.BufferGeometry>();
+    const mats = new Set<THREE.Material>();
+    for (const child of [...this.realMapColGroup.children]) {
+      child.traverse((obj) => {
+        const line = obj as THREE.LineSegments;
+        if (line.geometry) geos.add(line.geometry);
+        if (line.material) mats.add(line.material as THREE.Material);
+      });
+      this.realMapColGroup.remove(child);
+    }
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+    this.realMapColBoxes = 0;
+  }
+
+  /** Stage 64: draws wireframe COL bounding boxes for the given model bounds
+   * at every loaded instance (bounded to 240 boxes). */
+  setRealMapColBounds(
+    items: { model: string; min: [number, number, number]; max: [number, number, number] }[],
+  ): void {
+    this.clearRealMapColPreview();
+    if (items.length === 0) {
+      this.emitRealMapStats();
+      return;
+    }
+    const mapBasis = this.realMapBasis;
+    const invBasis = mapBasis.clone().invert();
+    const material = new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 });
+    const maxBoxes = 240;
+    for (const item of items) {
+      const instances = this.realMapInstancesByModel.get(item.model.toLowerCase()) ??
+        this.realMapInstancesByModel.get(item.model) ?? [];
+      if (instances.length === 0) continue;
+      const w = Math.max(0.1, item.max[0] - item.min[0]);
+      const h = Math.max(0.1, item.max[2] - item.min[2]);
+      const d = Math.max(0.1, item.max[1] - item.min[1]);
+      const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
+      const localCenter = new THREE.Vector3(
+        (item.min[0] + item.max[0]) / 2,
+        (item.min[2] + item.max[2]) / 2,
+        -(item.min[1] + item.max[1]) / 2,
+      );
+      for (const inst of instances) {
+        if (this.realMapColBoxes >= maxBoxes) break;
+        const lines = new THREE.LineSegments(geo, material);
+        const p = new THREE.Vector3(inst.pos[0], inst.pos[2], -inst.pos[1]);
+        const q = new THREE.Quaternion(inst.quat[0], inst.quat[1], inst.quat[2], inst.quat[3])
+          .normalize()
+          .premultiply(mapBasis)
+          .multiply(invBasis);
+        const off = localCenter.clone().applyQuaternion(q);
+        lines.position.copy(p).add(off);
+        lines.quaternion.copy(q);
+        lines.renderOrder = 25;
+        this.realMapColGroup.add(lines);
+        this.realMapColBoxes += 1;
       }
     }
-    this.pumpTextureQueue();
+    this.realMapColGroup.visible = this.realMapColBoxes > 0;
     this.emitRealMapStats();
+  }
+
+  setRealMapColVisible(visible: boolean): void {
+    this.realMapColGroup.visible = visible && this.realMapColBoxes > 0;
+  }
+
+  private applyRealMapNight(): void {
+    for (const mat of this.realMapModelMaterials) {
+      const base = mat.userData.baseColor as THREE.Color | undefined;
+      if (base) {
+        mat.color.copy(base);
+        if (this.realMapNight) mat.color.multiplyScalar(0.62);
+      }
+      mat.emissive.set(this.realMapNight ? 0x0e1c2e : 0x000000);
+      mat.needsUpdate = true;
+    }
+  }
+
+  /** Stage 64: approximation of night lighting on real-map materials. */
+  setRealMapNightLighting(enabled: boolean): void {
+    this.realMapNight = enabled;
+    this.applyRealMapNight();
+    this.emitRealMapStats();
+  }
+
+  /** Shows only chunks within the quality tier's stream distance and lets
+   * Three.js frustum-cull each visible cell (stage 63). */
+  private updateRealMapStreaming(now: number, force = false): void {
+    if (this.realMapChunks.length === 0) return;
+    if (!force && now - this.lastStreamAt < 120) return;
+    this.lastStreamAt = now;
+    const cfg = QUALITY_CONFIGS[this.quality];
+    const limit = cfg.realMapStreamDistance;
+    const cam = this.camera.position;
+    let chunks = 0;
+    let instances = 0;
+    let triangles = 0;
+    for (const chunk of this.realMapChunks) {
+      const distance = Math.hypot(cam.x - chunk.center.x, cam.z - chunk.center.z);
+      const visible = distance - chunk.radius <= limit;
+      if (chunk.mesh.visible !== visible) chunk.mesh.visible = visible;
+      if (visible) {
+        chunks += 1;
+        instances += chunk.instances;
+        triangles += chunk.triangles;
+      }
+    }
+    this.realMapVisible = { chunks, instances, triangles };
+    if (chunks !== this.lastVisibleChunks || force) {
+      this.lastVisibleChunks = chunks;
+      this.emitRealMapStats();
+    }
+  }
+
+  /** Streaming/extraction budget for the current quality tier (used by UI
+   * before requesting a real map from the Rust reader). */
+  realMapBudget(): { cellSize: number; streamDistance: number; maxInstances: number; maxModels: number } {
+    const cfg = QUALITY_CONFIGS[this.quality];
+    return {
+      cellSize: cfg.realMapCellSize,
+      streamDistance: cfg.realMapStreamDistance,
+      maxInstances: cfg.realMapMaxInstances,
+      maxModels: cfg.realMapMaxModels,
+    };
   }
 
   private textureCacheLimit(): number {
@@ -681,6 +918,7 @@ export class SanAndreasScene {
 
   private applyRealMapTexture(material: THREE.MeshLambertMaterial, entry: TextureCacheEntry): void {
     material.map = entry.texture;
+    material.userData.alphaMode = entry.alphaMode;
     if (entry.alphaMode === 'cutout') {
       material.alphaTest = 0.5;
       material.transparent = false;
@@ -767,6 +1005,7 @@ export class SanAndreasScene {
       this.emitRealMapStats();
       return;
     }
+    this.realMapMaxMipLevels = Math.max(this.realMapMaxMipLevels, result.levels);
     const texture = new THREE.DataTexture(
       result.rgba,
       result.width,
@@ -798,19 +1037,42 @@ export class SanAndreasScene {
   }
 
   realMapStats(): RealMapStats {
-    let textured = 0;
+    let texturedMaterials = 0;
+    let cutoutMaterials = 0;
+    let blendMaterials = 0;
+    const texturedModelNames = new Set<string>();
     for (const mat of this.realMapModelMaterials) {
-      if (mat.map) textured += 1;
+      if (mat.map) {
+        texturedMaterials += 1;
+        const name = mat.userData.model as string | undefined;
+        if (name) texturedModelNames.add(name);
+      }
+      if (mat.userData.alphaMode === 'cutout') cutoutMaterials += 1;
+      if (mat.userData.alphaMode === 'blend') blendMaterials += 1;
     }
     return {
       models: this.realMapModels,
       instances: this.realMapInstances,
       triangles: this.realMapTriangles,
-      texturedModels: textured,
+      texturedModels: texturedModelNames.size,
       pendingTextures: this.realMapPendingTextures,
       missingTextures: this.realMapMissingTextures,
       textureCacheSize: this.textureCache.size,
       textureCacheLimit: this.textureCacheLimit(),
+      chunks: this.realMapChunks.length,
+      visibleChunks: this.realMapVisible.chunks,
+      visibleInstances: this.realMapVisible.instances,
+      visibleTriangles: this.realMapVisible.triangles,
+      streamDistance: QUALITY_CONFIGS[this.quality].realMapStreamDistance,
+      drawCalls: this.renderer.info.render.calls,
+      materials: this.realMapModelMaterials.size,
+      texturedMaterials,
+      cutoutMaterials,
+      blendMaterials,
+      vertexColoredModels: this.realMapVertexColoredModels,
+      maxMipLevels: this.realMapMaxMipLevels,
+      colPreviewBoxes: this.realMapColBoxes,
+      nightLighting: this.realMapNight,
     };
   }
 
@@ -1323,6 +1585,7 @@ export class SanAndreasScene {
         this.aiCursor.scale.setScalar(s);
         this.aiCursor.rotation.y = this.elapsed * 1.6;
       }
+      this.updateRealMapStreaming(now);
       this.renderer.render(this.scene, this.camera);
       this.drawMinimap();
       this.trackPerf(dt, now);
@@ -1365,6 +1628,7 @@ export class SanAndreasScene {
         trees: this.treeCount,
       };
       window.__SANFORGE_PERF = snapshot;
+      if (this.realMapChunks.length > 0) this.emitRealMapStats();
       this.opts.onStats?.({
         fps: snapshot.fps,
         p95Ms: snapshot.p95Ms,
