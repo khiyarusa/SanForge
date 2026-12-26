@@ -38,7 +38,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 21 | Inventory and items | done | see below | green | inventory_rp template (food/water/medkit/armor/phone/radio/lockpick items with weight/stack/effect/price + inventory dialog); SystemsPanel Items tab effect sentences/add/delete + inventory capacity form; validation weight/stack; codegen SF_UseItem_* + generated inventory dialog; screenshots/stage-21/ + report all true |
 | 22 | Police and prison | done | see below | green | police_rp template (police faction link, jail pos/interior, cells, bail/fine/wanted settings); SystemsPanel Police tab form; validation wanted stars/jail/faction ref; codegen SF_ArrestPlayer/SetPlayerWantedLevel; faction integration tested; screenshots/stage-22/ + report all true |
 | 23 | Missions and events | done | see below | green | missions_rp template (2-step mission chain + scheduled race event); SystemsPanel Missions tab timeline + add mission/add step/delete; AddMissionStep/ReorderSteps commands with undo; validation mission_steps_empty/refs; codegen SF_MissionStepReached; screenshots/stage-23/ + report all true |
-| 24–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 24 | Sentence builder for logic | done | see below | green | logic.rs render_sentence/parse_sentence over full RuleTrigger/RuleCondition/RuleAction set; LogicBuilder tab in Build drawer (Persian sentence -> parse -> save RuleSet via commands); 4 tests incl. 40-case proptest roundtrip + Persian parse errors; screenshots/stage-24/ + report all true |
+| 25–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -519,3 +520,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 
 - missions_rp template (2-step mission chain + scheduled race event); SystemsPanel Missions tab timeline + add mission/add step/delete; AddMissionStep/ReorderSteps commands with undo; validation mission_steps_empty/refs; codegen SF_MissionStepReached; screenshots/stage-23/ + report all true.
 - Issue/commit ref: #162; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
+
+
+## Stage 24 — Sentence builder for logic (2026-12-26)
+
+- logic.rs render_sentence/parse_sentence over full RuleTrigger/RuleCondition/RuleAction set; LogicBuilder tab in Build drawer (Persian sentence -> parse -> save RuleSet via commands); 4 tests incl. 40-case proptest roundtrip + Persian parse errors; screenshots/stage-24/ + report all true.
+- Issue/commit ref: #163; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
