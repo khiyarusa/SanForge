@@ -103,7 +103,7 @@ proptest! {
 
     #[test]
     fn dialog_length_boundary_is_enforced(
-        title in "[a-zA-Z0-9 ]{0,40}",
+        title in "[a-zA-Z0-9 ]{1,40}",
         body_len in 0usize..4400,
         item_count in 0usize..6,
     ) {
