@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 36 — next stage (in progress through 59).
+- Current stage: 37 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -50,7 +50,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 33 | Streamer and large-map performance | done | see below | green | Auto streamer threshold >800 objects sets `#define SF_USE_STREAMER 1` + manifest `streamer.auto/objects/note_fa` + classic Streamer plugin warning; per-area layer stream_distance/rate validated + used in classic config tuning (stream_distance 350/rate 1500 for large map); 850-object + streaming layer fixture boots clean both targets (open.mp ok, classic ok); 2 tests incl. layer validation; heavy-scene perf snapshot in screenshots/stage-33 (draw 28, tris 45k, avg fps 22.5 SwiftShader) + boot JSONs |
 | 34 | MySQL option + database tooling | done | see below | green | SQLite/MySQL schema generator (`mysql_schema.sql`, README-MYSQL-FA.md, manifest database + plugin warnings/feature note); `db.rs` table parity diff, additive migration (no drops), columns viewer; `/api/db/schema`; UI ExportTools DB tab with SQLite/MySQL toggle + table list + parity status; tests table parity/migration/viewer; MySQL full-RP fixture boots clean both targets; boot JSONs + screenshot/report stage-34 |
 | 35 | Admin, moderation, anti-cheat basics | done | see below | green | Admin codegen expanded: SF_IsAdmin, SF_AdminJail/Freeze/Spectate, SF_Report, weapon check, teleport & speed sanity hooks with honest documented limits, /report /jail /freeze /spectate commands; AdminConfig validation (owner/default levels, speed) & undo; codegen contains all hooks both targets; full_rp fixture boots clean both targets 0 warnings; 2 tests |
-| 36–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 36 | World atmosphere and dynamic systems | done | see below | green | Atmosphere/minigames templates wire weather cycles, ambience zones, speed/time/weather codegen, race checkpoints/routes; atmosphere validation tests (empty weather/interval, ambience invalid, missing race checkpoint); 2 tests; full_rp boots with SetWeather/races both targets |
+| 37–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -599,3 +600,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 35 — Admin, moderation, anti-cheat basics (2026-12-26)
 
 - Admin codegen expanded: SF_IsAdmin, SF_AdminJail/Freeze/Spectate, SF_Report, weapon check, teleport & speed sanity hooks with honest documented limits, /report /jail /freeze /spectate commands; AdminConfig validation (owner/default levels, speed) & undo; codegen contains all hooks both targets; full_rp fixture boots clean both targets 0 warnings; 2 tests.
+
+
+## Stage 36 — World atmosphere and dynamic systems (2026-12-26)
+
+- Atmosphere/minigames templates wire weather cycles, ambience zones, speed/time/weather codegen, race checkpoints/routes; atmosphere validation tests (empty weather/interval, ambience invalid, missing race checkpoint); 2 tests; full_rp boots with SetWeather/races both targets.
