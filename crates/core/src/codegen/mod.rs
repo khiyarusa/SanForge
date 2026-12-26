@@ -672,6 +672,66 @@ fn generate_readme_fa(ir: &Ir, target: Target, slug: &str, nodes: &SortedNodes<'
     )
 }
 
+/// Extracts marked user regions from a previously generated Pawn source.
+pub fn extract_user_regions(source: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut current: Option<(String, String)> = None;
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("// SF-USER-BEGIN ") {
+            current = Some((rest.trim().to_string(), String::new()));
+        } else if let Some(rest) = trimmed.strip_prefix("// SF-USER-END ") {
+            if let Some((name, body)) = current.take() {
+                if name == rest.trim() {
+                    out.push((name, body));
+                }
+            }
+        } else if let Some((_, body)) = current.as_mut() {
+            body.push_str(line);
+            body.push('\n');
+        }
+    }
+    out
+}
+
+/// Preserves user region contents from `previous` into a freshly generated
+/// gamemode when the same marked region exists. This is the regeneration
+/// guarantee for direct code editing.
+pub fn preserve_user_regions(previous: &str, generated: &str) -> String {
+    let regions = extract_user_regions(previous);
+    if regions.is_empty() {
+        return generated.to_string();
+    }
+    let mut out = String::new();
+    let mut active: Option<String> = None;
+    for line in generated.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("// SF-USER-BEGIN ") {
+            let name = rest.trim().to_string();
+            if let Some((_, body)) = regions.iter().find(|(n, _)| *n == name) {
+                out.push_str(line);
+                out.push('\n');
+                out.push_str(body.trim_end());
+                out.push('\n');
+                active = Some(name);
+                continue;
+            }
+            active = Some(String::new());
+        }
+        if active.as_deref().map(|s| !s.is_empty()).unwrap_or(false) {
+            if trimmed.starts_with("// SF-USER-END ") {
+                out.push_str(line);
+                out.push('\n');
+                active = None;
+            }
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
 fn generate_schema_sql_for(ir: &Ir) -> String {
     let sys = &ir.systems;
     let mut out = String::from("-- SanForge database schema (SQLite default)\n-- Systems (accounts, characters, jobs, ...) add their tables here in later stages.\nPRAGMA foreign_keys = ON;\n");

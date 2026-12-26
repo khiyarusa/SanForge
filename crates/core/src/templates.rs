@@ -827,6 +827,7 @@ fn missions_into(_ir: &Ir, sys: &mut Systems, _nodes: &mut Vec<crate::ir::IrNode
 
 fn logic_into(_ir: &Ir, sys: &mut Systems, _nodes: &mut Vec<crate::ir::IrNode>) {
     accounts_into(_ir, sys, _nodes);
+    shops_into(_ir, sys, _nodes);
     let item_id = stable_id("item", "water");
     let dialog_id = stable_id("dialog", "logic_welcome");
     if !sys.dialogs.iter().any(|d| d.id == dialog_id) {

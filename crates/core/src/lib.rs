@@ -10,6 +10,7 @@ pub mod codegen;
 pub mod command;
 pub mod helpers;
 pub mod ir;
+pub mod logic;
 pub mod mapdata;
 pub mod realgta;
 pub mod realmap;

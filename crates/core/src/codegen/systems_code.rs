@@ -73,6 +73,7 @@ struct Gen<'a> {
     mission_ids: Vec<(Uuid, i32)>,
     timers: Vec<(String, u32)>,
     use_streamer: bool,
+    user_code: String,
 }
 
 impl<'a> Gen<'a> {
@@ -104,6 +105,7 @@ impl<'a> Gen<'a> {
             mission_ids: Vec::new(),
             timers: Vec::new(),
             use_streamer: false,
+            user_code: String::new(),
         }
     }
 
@@ -1367,11 +1369,12 @@ impl<'a> Gen<'a> {
                     }
                 })
                 .collect();
-            self.init_line(format!("// SF-USER-BEGIN {region} ({})", f.name_fa));
-            for line in f.code.lines() {
-                self.init_line(format!("// {}", line));
-            }
-            self.init_line(format!("// SF-USER-END {region}"));
+            self.user_code
+                .push_str(&format!("// SF-USER-BEGIN {region}\n"));
+            self.user_code.push_str(f.code.trim_end());
+            self.user_code.push('\n');
+            self.user_code
+                .push_str(&format!("// SF-USER-END {region}\n\n"));
         }
         self.counts.push(("code_fragments".into(), frags.len()));
     }
@@ -1438,6 +1441,13 @@ impl<'a> Gen<'a> {
         for f in &self.functions {
             functions.push_str(f);
             functions.push('\n');
+        }
+        if !self.user_code.is_empty() {
+            functions.push_str("// ============================================================\n");
+            functions.push_str("//  User code regions (preserved verbatim on regeneration)\n");
+            functions
+                .push_str("// ============================================================\n\n");
+            functions.push_str(&self.user_code);
         }
 
         SystemsCode {

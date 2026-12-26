@@ -233,6 +233,93 @@ fn main() {
             }
             continue;
         }
+        if method == Method::Post
+            && (url == "/api/logic/parse"
+                || url == "/api/logic/render"
+                || url == "/api/logic/blocks")
+        {
+            let body = read_body(&mut request);
+            let parsed = serde_json::from_str::<serde_json::Value>(&body).unwrap_or_default();
+            if url == "/api/logic/parse" {
+                let sentence = parsed
+                    .get("sentence")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let id = parsed
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| Uuid::parse_str(s).ok())
+                    .unwrap_or_else(Uuid::new_v4);
+                let name = parsed
+                    .get("name_fa")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("قانون فارسی");
+                match sanforge_core::logic::parse_sentence(sentence, id, name, true) {
+                    Ok(rule) => {
+                        let blocks = sanforge_core::logic::rule_to_blocks(&rule);
+                        let out = serde_json::json!({
+                            "ok": true,
+                            "rule": rule,
+                            "blocks": blocks,
+                            "sentence": sanforge_core::logic::render_sentence(&rule),
+                        });
+                        respond_json(request, 200, out.to_string());
+                    }
+                    Err(e) => {
+                        respond_json(
+                            request,
+                            422,
+                            serde_json::json!({"ok": false, "error": e}).to_string(),
+                        );
+                    }
+                }
+            } else if url == "/api/logic/render" {
+                let rule: sanforge_core::systems::LogicRule =
+                    match serde_json::from_value(parsed.get("rule").cloned().unwrap_or_default()) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            respond_json(
+                                request,
+                                400,
+                                serde_json::json!({"ok": false, "error": e.to_string()})
+                                    .to_string(),
+                            );
+                            continue;
+                        }
+                    };
+                let out = serde_json::json!({
+                    "ok": true,
+                    "sentence": sanforge_core::logic::render_sentence(&rule),
+                    "blocks": sanforge_core::logic::rule_to_blocks(&rule),
+                });
+                respond_json(request, 200, out.to_string());
+            } else {
+                let base: sanforge_core::systems::LogicRule =
+                    serde_json::from_value(parsed.get("base").cloned().unwrap_or_default())
+                        .unwrap_or_default();
+                let blocks: Vec<sanforge_core::systems::LogicBlock> =
+                    serde_json::from_value(parsed.get("blocks").cloned().unwrap_or_default())
+                        .unwrap_or_default();
+                match sanforge_core::logic::blocks_to_rule(&blocks, &base) {
+                    Ok(rule) => {
+                        let out = serde_json::json!({
+                            "ok": true,
+                            "rule": rule,
+                            "sentence": sanforge_core::logic::render_sentence(&rule),
+                        });
+                        respond_json(request, 200, out.to_string());
+                    }
+                    Err(e) => {
+                        respond_json(
+                            request,
+                            422,
+                            serde_json::json!({"ok": false, "error": e}).to_string(),
+                        );
+                    }
+                }
+            }
+            continue;
+        }
         if method == Method::Get && url == "/api/codegen/preview" {
             let target = match query_param(&raw_url, "target").as_deref() {
                 Some("classic") => Target::Classic,

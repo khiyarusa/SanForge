@@ -21,9 +21,15 @@
     "screenshots-stage10": "node scripts/screenshots-stage10.mjs",
     "screenshots-stage11": "node scripts/screenshots-stage11.mjs",
     "screenshots-stage13": "node scripts/screenshots-stage13.mjs",
-    "screenshots-stage14": "node scripts/screenshots-stage14.mjs"
+    "screenshots-stage14": "node scripts/screenshots-stage14.mjs",
+    "screenshots-stage26": "node scripts/screenshots-stage26.mjs",
+    "screenshots-systems": "node scripts/screenshots-systems.mjs"
   },
   "dependencies": {
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "codemirror": "^6.0.2",
     "svelte": "5.63.0",
     "three": "0.188.0"
   },

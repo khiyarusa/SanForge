@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 15 — Jobs system (in progress through 59).
+- Current stage: 16 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -29,7 +29,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 12 | Accounts, characters, spawn flow | done | see below | green | `templates.rs` (16 ready templates, deterministic IDs, Command-Bus apply/undo) + accounts template; generated Pawn: `SF_HashPassword` salted hash, parameterized SQL defines with `?` placeholders, login/register/character-slot/spawn-choice dialogs (9000-9003), admin levels; schema.sql accounts/characters/moderation tables; full-RP golden fixture boots clean both targets (open.mp ok, classic ok, 0 warnings); 2 tests |
 | 13 | Dialogs and menus builder | done | see below | pending | Live DialogBuilder + MenuBuilder in Build drawer (fields, items/actions, live SA-MP-style preview, 4096-char meter, save via DialogSet/MenuSet, generated dispatch preview via `/api/codegen/preview`); proptest boundary 40 cases (4096 accept / 4097 reject) + dispatch codegen test; `screenshots/stage-13/` 2 shots + report.json all checks true |
 | 14 | Textdraw editor (640x448) | done | see below | pending | `TextdrawEditor.svelte` true 640×448 SVG canvas with drag, form, global/player budget meters (2048/256), save/delete via commands; codegen uses TextDraw/PlayerTextDraw (open.mp clean, classic compat) + looted `TextDrawColour` alias; golden fixture boots both targets clean; 3 tests incl. budget boundaries 2048/256 + 40-case canvas proptest; `screenshots/stage-14/` 2 shots + report.json all checks true |
-| 15–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 15 | Jobs system | done | see below | green | jobs_rp template (8 ready Persian jobs with ranks, paychecks, work points, uniforms, duty vehicles); SystemsPanel Jobs tab cards+form+paycheck edit+delete via commands; JobSet/SetPaycheck validation (paycheck>0/no work point/skin range) tested; codegen SF_JobPaycheck + jobs manifest; screenshots/stage-15/ + report all true |
+| 16–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -456,3 +457,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Screenshots: `screenshots/stage-14/01-textdraw-editor-canvas.png`,
   `02-textdraw-saved-budget.png`, `report.json` (canvas 91.84%, textdraw saved,
   true canvas, budget meters, creator, no page errors).
+
+
+## Stage 15 — Jobs system (2026-12-26)
+
+- jobs_rp template (8 ready Persian jobs with ranks, paychecks, work points, uniforms, duty vehicles); SystemsPanel Jobs tab cards+form+paycheck edit+delete via commands; JobSet/SetPaycheck validation (paycheck>0/no work point/skin range) tested; codegen SF_JobPaycheck + jobs manifest; screenshots/stage-15/ + report all true.
+- Issue/commit ref: #154; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).

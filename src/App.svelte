@@ -3,6 +3,9 @@
   import MapView from './components/MapView.svelte';
   import DialogBuilder from './components/DialogBuilder.svelte';
   import TextdrawEditor from './components/TextdrawEditor.svelte';
+  import CodeEditor from './components/CodeEditor.svelte';
+  import SystemsPanel from './components/SystemsPanel.svelte';
+  import LogicBuilder from './components/LogicBuilder.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
   import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
@@ -45,7 +48,7 @@
   let bootError = $state('');
   let sceneToast = $state('');
   let sceneBusy = $state(false);
-  let buildTab = $state<'dialog' | 'textdraw'>('dialog');
+  let buildTab = $state<'dialog' | 'textdraw' | 'logic' | 'code'>('dialog');
   let templateToast = $state('');
   let templateBusy = $state(false);
 
@@ -445,44 +448,22 @@
             {#if sceneToast}<p class="scene-toast">{sceneToast}</p>{/if}
           </div>
         {:else if activeArea === 'systems'}
-          <div class="scene-section">
-            <div class="section-title">
-              <strong>حساب، کاراکتر و اسپاون</strong>
-              <span class={systems.accounts?.enabled ? 'ok-tag' : 'warn-tag'}>
-                {systems.accounts?.enabled ? 'فعال' : 'خاموش'}
-              </span>
-            </div>
-            <div class="drawer-preview">
-              <div class="preview-row"><span>ورود با رمز هش‌شده</span><b class="good">آماده</b></div>
-              <div class="preview-row"><span>اسلات کاراکتر</span><b>{formatCount(systems.accounts?.max_characters ?? 3)}</b></div>
-              <div class="preview-row"><span>حداقل طول رمز</span><b>{formatCount(systems.accounts?.password_min_len ?? 8)}</b></div>
-              <div class="preview-row"><span>سطح مدیر اصلی</span><b>{formatCount(systems.admin?.owner_level ?? 5)}</b></div>
-            </div>
-            <button class="action-btn wide" disabled={templateBusy} onclick={() => applyStarter('accounts_rp', 'حساب و کاراکتر')}>
-              {templateBusy ? 'داره اعمال می‌کنه…' : 'اعمال قالب حساب و کاراکتر'}
-            </button>
-            {#if templateToast}<p class="scene-toast">{templateToast}</p>{/if}
-          </div>
-          <div class="card-grid">
-            {#each systemCards as card (card.title)}
-              <div class="panel-card soon">
-                <span class="card-icon" aria-hidden="true">{card.icon}</span>
-                <strong>{card.title}</strong>
-                <small>{card.note}</small>
-                <span class="soon-badge">مرحله‌های بعد</span>
-              </div>
-            {/each}
-          </div>
-          <p class="drawer-note">پک‌های آماده از مرحلهٔ ۱۲ به بعد فعال می‌شن؛ همه‌چیز روی همون IR و Command Bus می‌مونه.</p>
+          <SystemsPanel />
         {:else if activeArea === 'build'}
-          <div class="build-tabs">
-            <button class={buildTab === 'dialog' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'dialog')}>دیالوگ و منو</button>
-            <button class={buildTab === 'textdraw' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'textdraw')}>تکست‌دراو ۶۴۰×۴۴۸</button>
+          <div class="build-tabs four">
+            <button class={buildTab === 'dialog' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'dialog')}>دیالوگ</button>
+            <button class={buildTab === 'textdraw' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'textdraw')}>تکست‌دراو</button>
+            <button class={buildTab === 'logic' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'logic')}>منطق</button>
+            <button class={buildTab === 'code' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'code')}>کد</button>
           </div>
           {#if buildTab === 'dialog'}
             <DialogBuilder />
-          {:else}
+          {:else if buildTab === 'textdraw'}
             <TextdrawEditor />
+          {:else if buildTab === 'logic'}
+            <LogicBuilder />
+          {:else}
+            <CodeEditor />
           {/if}
           <div class="card-grid">
             {#each buildCards as card (card.title)}
@@ -963,6 +944,9 @@
     grid-template-columns: 1fr 1fr;
     gap: 5px;
     margin-top: 12px;
+  }
+  .build-tabs.four {
+    grid-template-columns: repeat(4, 1fr);
   }
   .btab {
     font-family: inherit;
