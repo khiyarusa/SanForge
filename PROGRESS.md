@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 51 — next stage (in progress through 59).
+- Current stage: 52 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -65,7 +65,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 48 | Sound and ambience hooks | done | see below | green | AudioStream/AmbienceZone authoring: validation skipped for disabled zones/streams, enabled stream needs user URL & valid radius/volume; codegen emits enabled user-provided stream metadata only (no Rockstar audio); SystemsPanel World tab audio stream form; atmosphere_rp adds disabled example stream; test validates/rejects/codegen count; docs/07 license note added |
 | 49 | Server management from the tool | done | see below | green | `server_mgr.rs`: ManagedServer start (pinned toolchain compile + headless open.mp/classic on free 127.0.0.1 UDP port, wait for initialized line, cleanup), stop, live log tail, console stdin command, player join/leave parser; server `/api/server/start|stop|status|log|command`; ExportTools server tab with start/stop, polling live log, console input, players; test parser; real open.mp started via UI screenshot stage-49 logHasInit=true + report |
 | 50 | Diagnostics: crashdetect + error translator | done | see below | green | `diagnostics.rs` translates Runtime Error 19 / crashdetect backtrace / script load error / server start / missing plugin / Pawn warnings / boot OK into human Persian with fix steps; `/api/diagnostics`; ExportTools diagnostics box + translate button + copy log; 1 fixture-log test; screenshot stage-50 runtime19 translation + report |
-| 51–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 51 | Update channel and release pipeline | done | see below | green | CHANGELOG.md FA/EN; `scripts/build-release.sh` builds frontend+perf-gate+release bins and packages portable tar.gz with SHA256SUMS, manifest signed:false honest note, docs/licenses/golden RP/docs/provenance, ≤60MB enforced; docs/11 verified; `/api/update/check` + Help optional check button (no automatic network); Tauri config retained, unsigned portable labelled honestly |
+| 52–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -689,3 +690,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 50 — Diagnostics: crashdetect + error translator (2026-12-26)
 
 - `diagnostics.rs` translates Runtime Error 19 / crashdetect backtrace / script load error / server start / missing plugin / Pawn warnings / boot OK into human Persian with fix steps; `/api/diagnostics`; ExportTools diagnostics box + translate button + copy log; 1 fixture-log test; screenshot stage-50 runtime19 translation + report.
+
+
+## Stage 51 — Update channel and release pipeline (2026-12-26)
+
+- CHANGELOG.md FA/EN; `scripts/build-release.sh` builds frontend+perf-gate+release bins and packages portable tar.gz with SHA256SUMS, manifest signed:false honest note, docs/licenses/golden RP/docs/provenance, ≤60MB enforced; docs/11 verified; `/api/update/check` + Help optional check button (no automatic network); Tauri config retained, unsigned portable labelled honestly.
