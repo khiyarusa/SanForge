@@ -4,7 +4,7 @@
 use sanforge_core::boot::boot_test;
 use sanforge_core::codegen::{self, ExportOptions};
 use sanforge_core::mapdata::{self, Catalog};
-use sanforge_core::realgta;
+use sanforge_core::realgta::{self, TextureLoadError};
 use sanforge_core::realmap;
 use sanforge_core::{sanforge_health, CommandBus, Ir, Target, Transaction};
 use std::path::{Path, PathBuf};
@@ -67,6 +67,34 @@ fn hex_val(b: u8) -> Option<u8> {
         b'A'..=b'F' => Some(b - b'A' + 10),
         _ => None,
     }
+}
+
+fn texture_cache_dir() -> PathBuf {
+    if let Ok(value) = std::env::var("SANFORGE_TEXTURE_CACHE") {
+        if !value.trim().is_empty() {
+            return PathBuf::from(value);
+        }
+    }
+    if let Ok(value) = std::env::var("XDG_CACHE_HOME") {
+        if !value.trim().is_empty() {
+            return PathBuf::from(value).join("sanforge/textures");
+        }
+    }
+    if let Ok(value) = std::env::var("HOME") {
+        if !value.trim().is_empty() {
+            return PathBuf::from(value).join(".cache/sanforge/textures");
+        }
+    }
+    if let Ok(value) = std::env::var("LOCALAPPDATA") {
+        if !value.trim().is_empty() {
+            return PathBuf::from(value).join("SanForge/texture-cache");
+        }
+    }
+    std::env::temp_dir().join("sanforge-textures")
+}
+
+fn texture_header(name: &str, value: String) -> Header {
+    Header::from_bytes(name.as_bytes(), value.as_bytes()).unwrap()
 }
 
 fn query_param(raw_url: &str, key: &str) -> Option<String> {
@@ -195,6 +223,104 @@ fn main() {
         }
         if method == Method::Get && url == "/api/provenance" {
             respond_json(request, 200, mapdata::provenance_json().to_string());
+            continue;
+        }
+        if method == Method::Get && url == "/api/gta/texture" {
+            let path = query_param(&raw_url, "path").unwrap_or_default();
+            let txd = query_param(&raw_url, "txd").unwrap_or_default();
+            let texture = query_param(&raw_url, "texture").unwrap_or_default();
+            if path.trim().is_empty() || txd.trim().is_empty() || texture.trim().is_empty() {
+                respond_json(
+                    request,
+                    400,
+                    serde_json::json!({
+                        "ok": false,
+                        "code": "bad_request",
+                        "error": "path, txd and texture are required"
+                    })
+                    .to_string(),
+                );
+                continue;
+            }
+            let cache_dir = texture_cache_dir();
+            match realgta::load_gta_texture_cached(Path::new(&path), &txd, &texture, &cache_dir) {
+                Ok((tex, from_cache)) => {
+                    let resp = Response::from_data(tex.rgba)
+                        .with_header(
+                            Header::from_bytes(
+                                "Content-Type",
+                                "application/octet-stream".as_bytes(),
+                            )
+                            .unwrap(),
+                        )
+                        .with_header(
+                            Header::from_bytes("Cache-Control", "private, max-age=3600".as_bytes())
+                                .unwrap(),
+                        )
+                        .with_header(texture_header("X-Texture-Width", tex.width.to_string()))
+                        .with_header(texture_header("X-Texture-Height", tex.height.to_string()))
+                        .with_header(texture_header(
+                            "X-Texture-Format",
+                            format!("0x{:04x}", tex.format),
+                        ))
+                        .with_header(texture_header(
+                            "X-Texture-Has-Alpha",
+                            if tex.has_alpha { "1" } else { "0" }.to_string(),
+                        ))
+                        .with_header(texture_header("X-Texture-Levels", tex.levels.to_string()))
+                        .with_header(texture_header(
+                            "X-Texture-Cached",
+                            if from_cache { "1" } else { "0" }.to_string(),
+                        ))
+                        .with_header(texture_header("X-Texture-Name", tex.name));
+                    let _ = request.respond(resp);
+                }
+                Err(TextureLoadError::NotFound(detail)) => respond_json(
+                    request,
+                    404,
+                    serde_json::json!({
+                        "ok": false,
+                        "code": "not_found",
+                        "error": "texture not found",
+                        "detail": detail
+                    })
+                    .to_string(),
+                ),
+                Err(TextureLoadError::InvalidName(detail)) => respond_json(
+                    request,
+                    400,
+                    serde_json::json!({
+                        "ok": false,
+                        "code": "invalid_name",
+                        "error": "invalid texture name",
+                        "detail": detail
+                    })
+                    .to_string(),
+                ),
+                Err(TextureLoadError::Decode(
+                    sanforge_core::txd::TxdDecodeError::UnsupportedFormat(format),
+                )) => respond_json(
+                    request,
+                    415,
+                    serde_json::json!({
+                        "ok": false,
+                        "code": "unsupported_format",
+                        "format": format!("0x{format:04x}"),
+                        "error": "unsupported texture format"
+                    })
+                    .to_string(),
+                ),
+                Err(other) => respond_json(
+                    request,
+                    422,
+                    serde_json::json!({
+                        "ok": false,
+                        "code": "invalid_texture",
+                        "error": other.to_string()
+                    })
+                    .to_string(),
+                ),
+            }
             continue;
         }
         if method == Method::Post && (url == "/api/gta/connect" || url == "/api/gta/real-map") {

@@ -206,6 +206,7 @@ export interface GtaFolderReport {
 
 export interface RealGtaModel {
   name: string;
+  txd_name: string | null;
   texture_name: string | null;
   color: [number, number, number, number];
   vertices: [number, number, number][];

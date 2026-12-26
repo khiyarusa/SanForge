@@ -10,14 +10,16 @@ use crate::realmap::{
     IplInstance,
 };
 use crate::renderware::parse_dff;
+use crate::txd::{decode_texture, parse_txd, TxdDecodeError};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const IMG_SECTOR_BYTES: u64 = 2048;
 const MAX_DFF_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_TXD_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RealGtaMap {
@@ -38,6 +40,7 @@ pub struct RealGtaMap {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RealGtaModel {
     pub name: String,
+    pub txd_name: Option<String>,
     pub texture_name: Option<String>,
     pub color: [u8; 4],
     pub vertices: Vec<[f32; 3]>,
@@ -77,6 +80,7 @@ pub fn load_gta_map(
         .map_err(|e| format!("failed to read data/gta.dat: {e}"))?;
 
     let mut ide_by_id: HashMap<i32, IdeObject> = HashMap::new();
+    let mut model_txd: HashMap<String, String> = HashMap::new();
     let mut ipl_instances: Vec<IplInstance> = Vec::new();
     let mut model_names: HashSet<String> = HashSet::new();
 
@@ -88,7 +92,11 @@ pub fn load_gta_map(
         if kind == "ide" {
             if let Ok(text) = std::fs::read_to_string(&path) {
                 for object in parse_ide(&text) {
-                    model_names.insert(object.model.to_ascii_lowercase());
+                    let key = object.model.to_ascii_lowercase();
+                    if !object.txd.trim().is_empty() {
+                        model_txd.insert(key.clone(), object.txd.to_ascii_lowercase());
+                    }
+                    model_names.insert(key);
                     ide_by_id.insert(object.id, object);
                 }
             }
@@ -206,6 +214,7 @@ pub fn load_gta_map(
             .collect();
         models.push(RealGtaModel {
             name: model_name.clone(),
+            txd_name: model_txd.get(&model_name).cloned(),
             texture_name,
             color,
             vertices: geometry.vertices,
@@ -252,6 +261,279 @@ pub fn load_gta_map(
         instances_total,
         instances_truncated: instances_total > max_instances,
     })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedGtaTexture {
+    pub txd: String,
+    pub name: String,
+    pub width: u16,
+    pub height: u16,
+    pub format: u32,
+    pub has_alpha: bool,
+    pub levels: usize,
+    /// Base mip level, RGBA8 row-major.
+    pub rgba: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextureLoadError {
+    InvalidName(&'static str),
+    NotFound(String),
+    InvalidTxd(String),
+    Decode(TxdDecodeError),
+}
+
+impl std::fmt::Display for TextureLoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidName(message) => write!(f, "invalid texture name: {message}"),
+            Self::NotFound(message) => write!(f, "texture not found: {message}"),
+            Self::InvalidTxd(message) => write!(f, "invalid TXD: {message}"),
+            Self::Decode(error) => write!(f, "texture decode failed: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for TextureLoadError {}
+
+fn normalize_asset_name(raw: &str, ext: &str) -> Result<String, TextureLoadError> {
+    let mut name = raw.trim().to_ascii_lowercase();
+    if let Some(stripped) = name.strip_suffix(ext) {
+        name = stripped.to_string();
+    }
+    if name.is_empty() {
+        return Err(TextureLoadError::InvalidName("empty name"));
+    }
+    if name.len() > 64
+        || !name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return Err(TextureLoadError::InvalidName(
+            "only letters, digits, _ and - are allowed",
+        ));
+    }
+    Ok(name)
+}
+
+fn normalize_texture_name(raw: &str) -> Result<String, TextureLoadError> {
+    let name = raw.trim().to_ascii_lowercase();
+    if name.is_empty() {
+        return Err(TextureLoadError::InvalidName("empty texture name"));
+    }
+    if name.len() > 64
+        || name == "."
+        || name == ".."
+        || !name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+    {
+        return Err(TextureLoadError::InvalidName(
+            "invalid characters in texture name",
+        ));
+    }
+    Ok(name)
+}
+
+fn read_img_entry_bounded(
+    img_path: &Path,
+    entry: &crate::realmap::ImgEntry,
+    max_bytes: u64,
+) -> Option<Vec<u8>> {
+    let mut file = File::open(img_path).ok()?;
+    let file_len = file.metadata().ok()?.len();
+    let offset = entry.offset_sectors as u64 * IMG_SECTOR_BYTES;
+    let length = entry.size_sectors as u64 * IMG_SECTOR_BYTES;
+    if length == 0 || length > max_bytes || offset.saturating_add(length) > file_len {
+        return None;
+    }
+    let mut bytes = vec![0u8; length as usize];
+    file.seek(SeekFrom::Start(offset)).ok()?;
+    file.read_exact(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+fn trim_txd_bytes(bytes: &[u8]) -> &[u8] {
+    if bytes.len() >= 12 {
+        let declared = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]) as usize;
+        if declared >= 12 && declared <= bytes.len() {
+            return &bytes[..declared];
+        }
+    }
+    bytes
+}
+
+fn read_txd_asset(root: &Path, txd: &str) -> Result<Vec<u8>, TextureLoadError> {
+    // 1) gta3.img entry (read-only, bounded)
+    if let Some(img_path) = resolve_gta_path(root, "models/gta3.img") {
+        if let Ok(entries) = read_img_directory_header(&img_path) {
+            let target = format!("{txd}.txd");
+            if let Some(entry) = entries
+                .iter()
+                .find(|entry| entry.name.eq_ignore_ascii_case(&target))
+            {
+                if let Some(bytes) = read_img_entry_bounded(&img_path, entry, MAX_TXD_BYTES) {
+                    return Ok(trim_txd_bytes(&bytes).to_vec());
+                }
+                return Err(TextureLoadError::InvalidTxd(
+                    "TXD entry is out of bounds or too large".to_string(),
+                ));
+            }
+        }
+    }
+    // 2) loose TXD files under models/ (read-only, bounded)
+    for rel in [format!("models/txd/{txd}.txd"), format!("models/{txd}.txd")] {
+        if let Some(path) = resolve_gta_path(root, &rel) {
+            let meta = std::fs::metadata(&path)
+                .map_err(|e| TextureLoadError::InvalidTxd(format!("cannot stat TXD file: {e}")))?;
+            if !meta.is_file() || meta.len() > MAX_TXD_BYTES {
+                return Err(TextureLoadError::InvalidTxd(
+                    "TXD file is too large".to_string(),
+                ));
+            }
+            let bytes = std::fs::read(&path).map_err(|e| {
+                TextureLoadError::InvalidTxd(format!("failed to read TXD file: {e}"))
+            })?;
+            return Ok(bytes);
+        }
+    }
+    Err(TextureLoadError::NotFound(format!(
+        "TXD '{txd}.txd' not found in gta3.img or models/txd"
+    )))
+}
+
+/// Loads one texture from a TXD in the user's GTA folder, read-only, and
+/// decodes its base mip level to RGBA8. Nothing is written into the GTA folder.
+pub fn load_gta_texture(
+    root: &Path,
+    txd_name: &str,
+    texture_name: &str,
+) -> Result<LoadedGtaTexture, TextureLoadError> {
+    let txd = normalize_asset_name(txd_name, ".txd")?;
+    let texture = normalize_texture_name(texture_name)?;
+    let bytes = read_txd_asset(root, &txd)?;
+    let dictionary = parse_txd(&bytes)
+        .map_err(|e| TextureLoadError::InvalidTxd(format!("TXD parse failed: {e:?}")))?;
+    let Some(tex) = dictionary
+        .textures
+        .iter()
+        .find(|tex| tex.name.eq_ignore_ascii_case(&texture))
+    else {
+        return Err(TextureLoadError::NotFound(format!(
+            "texture '{texture}' not found in '{txd}.txd'"
+        )));
+    };
+    let decoded = decode_texture(tex).map_err(TextureLoadError::Decode)?;
+    let Some(base) = decoded.base() else {
+        return Err(TextureLoadError::Decode(TxdDecodeError::Invalid(
+            "decoded texture has no mip levels",
+        )));
+    };
+    Ok(LoadedGtaTexture {
+        txd,
+        name: tex.name.clone(),
+        width: base.width,
+        height: base.height,
+        format: decoded.format,
+        has_alpha: decoded.has_alpha,
+        levels: decoded.levels.len(),
+        rgba: base.rgba.clone(),
+    })
+}
+
+const CACHE_MAGIC: &[u8; 4] = b"SFX1";
+
+fn encode_texture_cache(texture: &LoadedGtaTexture) -> Vec<u8> {
+    let txd = texture.txd.as_bytes();
+    let name = texture.name.as_bytes();
+    let mut out = Vec::with_capacity(24 + txd.len() + name.len() + texture.rgba.len());
+    out.extend_from_slice(CACHE_MAGIC);
+    out.extend((txd.len() as u16).to_le_bytes());
+    out.extend((name.len() as u16).to_le_bytes());
+    out.extend(texture.width.to_le_bytes());
+    out.extend(texture.height.to_le_bytes());
+    out.extend(texture.format.to_le_bytes());
+    out.push(u8::from(texture.has_alpha));
+    out.push(texture.levels.min(255) as u8);
+    out.extend_from_slice(txd);
+    out.extend_from_slice(name);
+    out.extend_from_slice(&texture.rgba);
+    out
+}
+
+fn decode_texture_cache(bytes: &[u8], txd: &str, name: &str) -> Option<LoadedGtaTexture> {
+    if bytes.len() < 18 || &bytes[0..4] != CACHE_MAGIC {
+        return None;
+    }
+    let txd_len = u16::from_le_bytes([bytes[4], bytes[5]]) as usize;
+    let name_len = u16::from_le_bytes([bytes[6], bytes[7]]) as usize;
+    let width = u16::from_le_bytes([bytes[8], bytes[9]]);
+    let height = u16::from_le_bytes([bytes[10], bytes[11]]);
+    let format = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]);
+    let has_alpha = bytes[16] != 0;
+    let levels = bytes[17] as usize;
+    let header_end = 18usize.checked_add(txd_len)?.checked_add(name_len)?;
+    if bytes.len() < header_end {
+        return None;
+    }
+    let cached_txd = std::str::from_utf8(&bytes[18..18 + txd_len]).ok()?;
+    let cached_name = std::str::from_utf8(&bytes[18 + txd_len..header_end]).ok()?;
+    if !cached_txd.eq_ignore_ascii_case(txd) || !cached_name.eq_ignore_ascii_case(name) {
+        return None;
+    }
+    let rgba = bytes[header_end..].to_vec();
+    let expected = width as usize * height as usize * 4;
+    if rgba.len() != expected {
+        return None;
+    }
+    Some(LoadedGtaTexture {
+        txd: cached_txd.to_string(),
+        name: cached_name.to_string(),
+        width,
+        height,
+        format,
+        has_alpha,
+        levels,
+        rgba,
+    })
+}
+
+fn cache_file_path(cache_dir: &Path, root: &Path, txd: &str, texture: &str) -> PathBuf {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for byte in root.to_string_lossy().as_bytes() {
+        hash ^= *byte as u64;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    cache_dir.join(format!("{txd}__{texture}-{hash:016x}.sfx"))
+}
+
+/// Loads a texture through a local disk cache that lives outside the repo and
+/// outside the user's GTA folder. Returns `(texture, served_from_cache)`.
+/// Cache read/write failures are non-fatal. Never writes into `root`.
+pub fn load_gta_texture_cached(
+    root: &Path,
+    txd_name: &str,
+    texture_name: &str,
+    cache_dir: &Path,
+) -> Result<(LoadedGtaTexture, bool), TextureLoadError> {
+    let txd = normalize_asset_name(txd_name, ".txd")?;
+    let texture = normalize_texture_name(texture_name)?;
+    let cache_path = cache_file_path(cache_dir, root, &txd, &texture);
+    if let Ok(bytes) = std::fs::read(&cache_path) {
+        if let Some(loaded) = decode_texture_cache(&bytes, &txd, &texture) {
+            return Ok((loaded, true));
+        }
+    }
+    let loaded = load_gta_texture(root, &txd, &texture)?;
+    let blob = encode_texture_cache(&loaded);
+    if std::fs::create_dir_all(cache_dir).is_ok() {
+        let tmp = cache_path.with_extension("tmp");
+        if std::fs::write(&tmp, &blob).is_ok() {
+            let _ = std::fs::rename(&tmp, &cache_path);
+        }
+    }
+    Ok((loaded, false))
 }
 
 #[cfg(test)]
@@ -377,6 +659,7 @@ mod tests {
         assert_eq!(map.ipl_instances, 1);
         assert_eq!(map.models.len(), 1);
         assert_eq!(map.models[0].name, "fixture_triangle");
+        assert_eq!(map.models[0].txd_name.as_deref(), Some("fixture_txd"));
         assert_eq!(map.models[0].vertices.len(), 3);
         assert_eq!(map.models[0].triangles, vec![[0, 1, 2]]);
         assert_eq!(map.models[0].color, [120, 140, 160, 255]);
@@ -391,5 +674,129 @@ mod tests {
             .collect();
         assert_eq!(entries.len(), 2, "loader must not write into GTA folder");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn txd_dictionary(textures: &[(&str, u32, u16, u16, Vec<u8>)]) -> Vec<u8> {
+        let mut dict_struct = Vec::new();
+        dict_struct.extend((textures.len() as u16).to_le_bytes());
+        dict_struct.extend(0u16.to_le_bytes());
+        let mut dict_body = chunk(CHUNK_STRUCT, &dict_struct);
+        for (name, format, width, height, data) in textures {
+            let mut meta = vec![0u8; 76];
+            meta[0..4].copy_from_slice(&1u32.to_le_bytes());
+            meta[4..8].copy_from_slice(&0x42u32.to_le_bytes());
+            meta[8..12].copy_from_slice(&[1, 1, 1, 1]);
+            let nb = name.as_bytes();
+            meta[12..12 + nb.len()].copy_from_slice(nb);
+            let mut texture_body = chunk(CHUNK_STRUCT, &meta);
+            let mut raster_body = Vec::new();
+            raster_body.extend(format.to_le_bytes());
+            raster_body.extend(width.to_le_bytes());
+            raster_body.extend(height.to_le_bytes());
+            raster_body.extend([0u8, 32u8]);
+            raster_body.extend((data.len() as u32).to_le_bytes());
+            raster_body.extend_from_slice(data);
+            texture_body.extend(chunk(crate::txd::CHUNK_RASTER, &raster_body));
+            dict_body.extend(chunk(crate::txd::CHUNK_TXD_TEXTURE, &texture_body));
+        }
+        chunk(crate::txd::CHUNK_TXD_DICTIONARY, &dict_body)
+    }
+
+    #[test]
+    fn loads_and_caches_txd_texture_read_only() {
+        let root = temp_dir("tex");
+        let cache = temp_dir("texcache");
+        std::fs::create_dir_all(root.join("data/maps")).expect("mkdir data");
+        std::fs::create_dir_all(root.join("models")).expect("mkdir models");
+        std::fs::write(
+            root.join("data/gta.dat"),
+            "IDE data/maps/fixture.ide\nIPL data/maps/fixture.ipl\n",
+        )
+        .expect("write gta.dat");
+        std::fs::write(
+            root.join("data/maps/fixture.ide"),
+            "objs\n100, fixture_triangle, fixture_txd, 100, 0\nend\n",
+        )
+        .expect("write ide");
+        std::fs::write(
+            root.join("data/maps/fixture.ipl"),
+            "inst\n100, fixture_triangle, 0, 10, 20, 30, 0, 0, 0, 1, -1\nend\n",
+        )
+        .expect("write ipl");
+        let dff = triangle_dff();
+        let rgba = vec![1, 2, 3, 4, 5, 6, 7, 255, 9, 10, 11, 12, 13, 14, 15, 16];
+        let txd = txd_dictionary(&[
+            ("checker", crate::txd::FORMAT_RGBA8, 2, 2, rgba.clone()),
+            ("weird", 0x7777, 1, 1, vec![0; 4]),
+        ]);
+        let mut img = build_ver2(&[
+            ("fixture_triangle.dff", 1, 1, 0),
+            ("fixture_txd.txd", 2, 1, 0),
+        ]);
+        img.resize(IMG_SECTOR_BYTES as usize, 0);
+        img.extend_from_slice(&dff);
+        img.resize((IMG_SECTOR_BYTES * 2) as usize, 0);
+        img.extend_from_slice(&txd);
+        img.resize((IMG_SECTOR_BYTES * 3) as usize, 0);
+        std::fs::write(root.join("models/gta3.img"), img).expect("write img");
+
+        let map = load_gta_map(&root, 10, 10).expect("load map");
+        assert_eq!(map.models[0].txd_name.as_deref(), Some("fixture_txd"));
+
+        let (loaded, cached) =
+            load_gta_texture_cached(&root, "fixture_txd", "checker", &cache).expect("texture");
+        assert!(!cached);
+        assert_eq!((loaded.width, loaded.height), (2, 2));
+        assert_eq!(loaded.rgba, rgba);
+        assert_eq!(loaded.levels, 1);
+        assert!(loaded.has_alpha);
+        assert!(
+            !cache.starts_with(&root),
+            "cache must be outside GTA folder"
+        );
+
+        let (loaded2, cached2) =
+            load_gta_texture_cached(&root, "fixture_txd.txd", "CHECKER", &cache).expect("cached");
+        assert!(cached2);
+        assert_eq!(loaded2, loaded);
+
+        let missing = load_gta_texture(&root, "fixture_txd", "nope");
+        assert!(matches!(missing, Err(TextureLoadError::NotFound(_))));
+        assert!(matches!(
+            load_gta_texture(&root, "../fixture_txd", "checker"),
+            Err(TextureLoadError::InvalidName(_))
+        ));
+        assert!(matches!(
+            load_gta_texture(&root, "fixture_txd", "../checker"),
+            Err(TextureLoadError::InvalidName(_))
+        ));
+        let unsupported = load_gta_texture(&root, "fixture_txd", "weird");
+        assert!(matches!(
+            unsupported,
+            Err(TextureLoadError::Decode(
+                crate::txd::TxdDecodeError::UnsupportedFormat(0x7777)
+            ))
+        ));
+
+        let root_entries: Vec<_> = walk_files(&root);
+        assert_eq!(root_entries.len(), 4, "no files written into GTA folder");
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&cache);
+    }
+
+    fn walk_files(root: &Path) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        let Ok(entries) = std::fs::read_dir(root) else {
+            return out;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                out.extend(walk_files(&path));
+            } else {
+                out.push(path);
+            }
+        }
+        out
     }
 }
