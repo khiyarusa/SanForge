@@ -1,0 +1,30 @@
+{
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "creator": true,
+    "keyConfigured": true,
+    "usage": 0.00008400000000000001,
+    "audit": 6,
+    "pending": 1,
+    "nodes": 1,
+    "extensions": 0,
+    "aiCursor": [
+      1505,
+      15.3,
+      1695
+    ]
+  },
+  "extra": {
+    "panel": "ai-tools-transactions"
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "nodeAddedLive": true,
+    "proposalQueued": true,
+    "auditRecorded": true
+  },
+  "errors": []
+}
