@@ -1,0 +1,22 @@
+{
+  "canvasShare": 0.9184,
+  "extra": {
+    "panel": "help"
+  },
+  "counts": {
+    "nodes": 0,
+    "jobs": 0,
+    "factions": 0,
+    "turfWars": 0,
+    "races": 0,
+    "events": 0,
+    "prefabs": 0
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "guidesShown": true
+  },
+  "errors": []
+}
