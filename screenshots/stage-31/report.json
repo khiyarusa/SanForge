@@ -1,0 +1,29 @@
+{
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "creator": true,
+    "keyConfigured": true,
+    "usage": 0.00016800000000000002,
+    "audit": 14,
+    "pending": 0,
+    "nodes": 0,
+    "extensions": 0,
+    "aiCursor": [
+      1505,
+      15.3,
+      1695
+    ]
+  },
+  "extra": {
+    "panel": "ai-extension-remove",
+    "remaining": 0
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "extensionRemoved": true
+  },
+  "errors": []
+}
