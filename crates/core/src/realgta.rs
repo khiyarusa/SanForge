@@ -806,12 +806,21 @@ mod tests {
             | GEOMETRY_FLAG_TEXCOORDS
             | crate::renderware::GEOMETRY_FLAG_PRELIT;
         let mut gs = Vec::new();
-        [flags, 2, 4, 1].iter().for_each(|v| gs.extend(v.to_le_bytes()));
-        push_f32s(&mut gs, &[0., 0., 0., 100., 0., 0., 100., 100., 0., 0., 100., 0.]);
+        [flags, 2, 4, 1]
+            .iter()
+            .for_each(|v| gs.extend(v.to_le_bytes()));
+        push_f32s(
+            &mut gs,
+            &[0., 0., 0., 100., 0., 0., 100., 100., 0., 0., 100., 0.],
+        );
         push_f32s(&mut gs, &[0., 0., 1., 0., 0., 1., 0., 0., 1., 0., 0., 1.]);
-        gs.extend([10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]);
+        gs.extend([
+            10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255,
+        ]);
         push_f32s(&mut gs, &[0., 0., 1., 0., 1., 1., 0., 1.]);
-        [0u16, 1, 2, 0, 0, 2, 3, 1].iter().for_each(|v| gs.extend(v.to_le_bytes()));
+        [0u16, 1, 2, 0, 0, 2, 3, 1]
+            .iter()
+            .for_each(|v| gs.extend(v.to_le_bytes()));
         let mat = |name: &str, color: [u8; 4]| {
             let mut ms = Vec::new();
             push_f32s(&mut ms, &[0.2, 0.2, 0.2]);
@@ -819,7 +828,10 @@ mod tests {
             ms.extend(0xFFFF_FFFFu32.to_le_bytes());
             let tex = chunk(
                 crate::renderware::CHUNK_TEXTURE,
-                &chunk(crate::renderware::CHUNK_STRING, &[name.as_bytes(), &[0]].concat()),
+                &chunk(
+                    crate::renderware::CHUNK_STRING,
+                    &[name.as_bytes(), &[0]].concat(),
+                ),
             );
             chunk(
                 crate::renderware::CHUNK_MATERIAL,
@@ -834,7 +846,10 @@ mod tests {
         let mut gl = 1u32.to_le_bytes().to_vec();
         gl.extend(chunk(CHUNK_GEOMETRY, &geometry));
         let mut frames = 1u32.to_le_bytes().to_vec();
-        push_f32s(&mut frames, &[1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0.]);
+        push_f32s(
+            &mut frames,
+            &[1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0.],
+        );
         frames.extend(0xFFFF_FFFFu32.to_le_bytes());
         frames.extend(chunk(CHUNK_FRAME, b"multi\0"));
         let mut clump = chunk(CHUNK_FRAME_LIST, &frames);
