@@ -1,0 +1,38 @@
+{
+  "target": "classic",
+  "ok": true,
+  "message_fa": "سرور SA-MP کلاسیک بالا اومد و گیم‌مود لود شد.",
+  "compile_ok": true,
+  "compile_warnings": [],
+  "compile_excerpt": [
+    "Pawn compiler 3.10.10\t \t \tCopyright (c) 1997-2006, ITB CompuPhase"
+  ],
+  "boot_ok": true,
+  "log_excerpt": [
+    "----------",
+    "Loaded log file: \"server_log.txt\".",
+    "----------",
+    "SA-MP Dedicated Server",
+    "----------------------",
+    "v0.3.7-R2, (C)2005-2015 SA-MP Team",
+    "[09:58:39] filterscripts = \"\"  (string)",
+    "[09:58:39] plugins = \"\"  (string)",
+    "[09:58:39]",
+    "[09:58:39] Server Plugins",
+    "[09:58:39] --------------",
+    "[09:58:39]  Loaded 0 plugins.",
+    "[09:58:40]",
+    "[09:58:40] Filterscripts",
+    "[09:58:40] ---------------",
+    "[09:58:40]   Loaded 0 filterscripts.",
+    "[09:58:40] [SanForge] gamemode initialized",
+    "[09:58:40] [SanForge] gamemode starting",
+    "[09:58:40] Number of vehicle models: 2"
+  ],
+  "versions": {
+    "classicServer": "0.3.7-R2-2-1",
+    "openMp": "v1.6.7.3218",
+    "pawncc": "3.10.10"
+  },
+  "duration_ms": 479
+}
