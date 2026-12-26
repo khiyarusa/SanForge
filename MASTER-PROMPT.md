@@ -21,7 +21,11 @@ All documents are in this repository, folder `docs/`:
 - `docs/11-release-packaging.md` — release and packaging
 - `docs/13-deep-specification.md` — IR node & command catalogue, smart tricks
 - `docs/12-stage-plan.md` — the 60-stage plan and stage protocol
-- `docs/stages/stage-XX.md` — one file per stage (00–59), the exact work order
+- `docs/stages/stage-XX.md` — one file per stage (00–79), the exact work order
+- `docs/14-v2-plan.md` — v2 plan (stages 60–79): Windows/macOS unsigned
+  installers, real-map polish, UI liveliness, Rust performance, in-tool AI
+  deepening, open.mp + classic parity. Amin ordered v2 started 2026-12-26
+  after v1.0.0 shipped. No visual gate in v2; work 60→79 without stops.
 
 Agent skills live in `.opencode/skills/<name>/SKILL.md`. Load the skills named in
 the stage file before starting that stage. Repository rules: `AGENTS.md`.

@@ -58,3 +58,13 @@ Amin visually approves the screenshots.
 - No Rockstar models/textures/audio distributed.
 - No AI-sounding Persian UI copy; write like a human.
 - No heavy dependency without checking the performance budget doc.
+
+## v2 (stages 60–79, ordered by Amin 2026-12-26)
+
+v1.0.0 shipped (Linux-only unsigned tarball). v2 plan: `docs/14-v2-plan.md`,
+stage files `docs/stages/stage-60.md` … `stage-79.md`. Windows + macOS
+**unsigned** installers via GitHub Actions (signing only if Amin later
+provides certs — never buy/start/fake signing), real-map polish (user GTA
+folder read-only, labelled fixtures only), UI liveliness, Rust performance,
+in-tool AI deepening, open.mp + classic parity. No visual gate, no
+stage-boundary stops. All locked rules above still apply verbatim.

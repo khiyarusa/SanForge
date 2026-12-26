@@ -11,7 +11,7 @@ jobs:
       - name: Docs and stage files present
         run: |
           test -f MASTER-PROMPT.md && test -f AGENTS.md && test -f PROGRESS.md
-          ls docs/stages/stage-*.md | wc -l | grep -qx 60
+          ls docs/stages/stage-*.md | wc -l | grep -qx 80
           grep -q "open.mp is the primary" MASTER-PROMPT.md
           test -f docs/07-tools-versions-licenses.md
 

@@ -777,3 +777,12 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Earlier CI failures on intermediate stage 55/57/58 pushes were from a
   proptest case generating a whitespace-only dialog title; fixed in `8f75695`
   (title strategy now starts with alphanumeric) and verified green.
+
+## v2 roadmap launched (2026-12-26)
+
+- Amin ordered the v2 roadmap started after v1.0.0. Docs: `docs/14-v2-plan.md`
+  + `docs/stages/stage-60.md` … `stage-79.md` (Windows/macOS unsigned
+  installers, real-map polish, UI liveliness, Rust performance, in-tool AI
+  deepening, open.mp + classic parity, security/a11y, v2.0.0 release).
+  CI stage-file count updated 60 → 80. No stage 60+ work claimed yet;
+  stage done still = pushed commit + green CI + PROGRESS evidence.
