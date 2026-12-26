@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 44 — next stage (in progress through 59).
+- Current stage: 45 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -58,7 +58,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 41 | Project management: versions, backup, import | done | see below | green | ProjectStore snapshots table + create/list/restore; canonical backup export + validated import (rejects malformed JSON/bad version/out-of-world IR in Persian); Command::ReplaceProject atomic via bus (undoable); server `/api/project/snapshot|snapshots|restore|backup|import`; ExportTools project tab version save/restore, backup download, import textarea, history; tests snapshot/restore/backup/import/malformed + ReplaceProject undo; screenshots stage-41 + report |
 | 42 | Collaboration-ready project format | done | see below | green | `diff.rs` canonical IR diff (added/removed/changed/systems/meta) + 3-way merge with conflict reporting keeping ours; `/api/project/diff`; history view in ExportTools project tab (actor human/AI, time, label); tests diff/merge fast-forward & conflict, canonical round-trip, deterministic merge; screenshots stage-42 + report |
 | 43 | More systems: medical, news, government | done | see below | green | mednews_gov_rp template expanded: factions + doctor/journalist/civil_servant jobs with work points/vehicles + Hospital/News/Government POI nodes; test validates jobs/POIs/factions; full_rp includes pack and boots both targets clean 0 warnings |
-| 44–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 44 | Gang wars, turfs, territory depth | done | see below | green | `TurfWar` model (attacker/defender/turf/start/duration/reward) + TurfWarSet/Delete commands; validation refs attacker/defender/turf node/values; factions_rp creates scheduled gang-vs-government war on existing gang turf; map Turf zone visualization (Three.js zone); tests validation/delete/undo/codegen counts; screenshots/stage-44 turf-on-map + report |
+| 45–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -647,3 +648,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 43 — More systems: medical, news, government (2026-12-26)
 
 - mednews_gov_rp template expanded: factions + doctor/journalist/civil_servant jobs with work points/vehicles + Hospital/News/Government POI nodes; test validates jobs/POIs/factions; full_rp includes pack and boots both targets clean 0 warnings.
+
+
+## Stage 44 — Gang wars, turfs, territory depth (2026-12-26)
+
+- `TurfWar` model (attacker/defender/turf/start/duration/reward) + TurfWarSet/Delete commands; validation refs attacker/defender/turf node/values; factions_rp creates scheduled gang-vs-government war on existing gang turf; map Turf zone visualization (Three.js zone); tests validation/delete/undo/codegen counts; screenshots/stage-44 turf-on-map + report.
