@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 16 — next stage (in progress through 59).
+- Current stage: 29 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -42,7 +42,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 25 | Block builder for logic | done | see below | green | logic.rs rule_to_blocks/blocks_to_rule lossless view over same LogicRule IR; LogicBuilder block pane with remove-block syncing sentence + RuleSet; sync property/unit tests (same IR one source of truth); screenshots/stage-25/ + report all true |
 | 26 | Direct code editing | done | see below | green | CodeMirror 6 lazy-loaded via dynamic import in CodeEditor.svelte (codemirror + @codemirror/lang-cpp, separate chunk; bundle 1500.7 KiB OK); CodeFragment regions emitted verbatim between SF-USER-BEGIN/END; preserve_user_regions/extract_user_regions regen merge; generated-symbol conflict validation; 2 tests; screenshots/stage-26/ + report all true |
 | 27 | Templates library | done | see below | green | templates.rs gallery of 16 ready templates with deterministic UUIDs, Persian descriptions/steps, idempotent Command-Bus apply + undo; SystemsPanel Templates tab gallery UI; all templates validate+codegen both targets test; full_rp golden fixture (21 nodes + all systems) boots clean both targets; screenshots/stage-27/ + report all true |
-| 28–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 28 | AI agent: chat + scoped context | done | see below | green | core `ai.rs`: AiSettings/AiMessage/ProviderReply + OpenAI-compatible body builder (vision image_url support) + curl provider call with key via stdin config never argv/logs; OS keyring trait + SystemKeyStore (secret-tool/security, no file fallback) + MemoryKeyStore test backend; scoped_context_summary; cost estimator + per-session cap + immediate stop flag; 8 unit tests incl. mock-provider curl roundtrip + redaction. Server `/api/ai/state|settings|key|stop|resume`; thread-per-request server for concurrent stop. `AiPanel.svelte` right-bar chat panel: provider/model/base URL, cost cap + live usage meter, keyring key field (never persisted), immediate stop/resume, chat + audit (5th sidebar area key 5). Screenshots/stage-28/ + report all true (local mock provider + ephemeral memory keyring test mode, production default OS keyring; real key never stored in repo) |
+| 29–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -547,3 +548,9 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 
 - templates.rs gallery of 16 ready templates with deterministic UUIDs, Persian descriptions/steps, idempotent Command-Bus apply + undo; SystemsPanel Templates tab gallery UI; all templates validate+codegen both targets test; full_rp golden fixture (21 nodes + all systems) boots clean both targets; screenshots/stage-27/ + report all true.
 - Issue/commit ref: #166; tests in `crates/core/tests/`; boot: full_rp fixture clean both targets (open.mp v1.6.7.3218, SA-MP classic 0.3.7-R2-2-1, 0 warnings).
+
+
+## Stage 28 — AI agent: chat + scoped context (2026-12-26)
+
+- core `ai.rs`: AiSettings/AiMessage/ProviderReply + OpenAI-compatible body builder (vision image_url support) + curl provider call with key via stdin config never argv/logs; OS keyring trait + SystemKeyStore (secret-tool/security, no file fallback) + MemoryKeyStore test backend; scoped_context_summary; cost estimator + per-session cap + immediate stop flag; 8 unit tests incl. mock-provider curl roundtrip + redaction. Server `/api/ai/state|settings|key|stop|resume`; thread-per-request server for concurrent stop. `AiPanel.svelte` right-bar chat panel: provider/model/base URL, cost cap + live usage meter, keyring key field (never persisted), immediate stop/resume, chat + audit (5th sidebar area key 5). Screenshots/stage-28/ + report all true (local mock provider + ephemeral memory keyring test mode, production default OS keyring; real key never stored in repo).
+- Evidence: `crates/core/src/ai.rs` tests (8), `screenshots/stage-28/report.json` (all checks true), `scripts/mock-ai-provider.mjs` (test-only mock OpenAI endpoint; no real key).

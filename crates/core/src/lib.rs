@@ -3,6 +3,7 @@
 //! One IR + one Command Bus: every authoring method and the in-tool AI mutate
 //! only through typed commands on the bus.
 
+pub mod ai;
 pub mod boot;
 pub mod bus;
 pub mod canonical;

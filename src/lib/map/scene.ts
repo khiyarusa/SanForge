@@ -189,6 +189,7 @@ export class SanAndreasScene {
   private placingMode = false;
   private snapEnabled = true;
   private gizmo = new THREE.Group();
+  private aiCursor = new THREE.Group();
   private dragState: DragState | null = null;
   private downInfo: { x: number; y: number; moved: boolean } | null = null;
   private raycaster = new THREE.Raycaster();
@@ -261,6 +262,27 @@ export class SanAndreasScene {
     this.scene.add(this.realMapGroup);
     this.createGizmo();
     this.scene.add(this.gizmo);
+    {
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf6c453, transparent: true, opacity: 0.9, depthTest: false });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.22, 8, 32), ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.renderOrder = 40;
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.55, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4, depthTest: false }),
+      );
+      dot.position.y = 0.8;
+      dot.renderOrder = 41;
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 12, 6, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xf6c453, transparent: true, opacity: 0.5, depthTest: false }),
+      );
+      beam.position.y = 6;
+      beam.renderOrder = 39;
+      this.aiCursor.add(ring, dot, beam);
+      this.aiCursor.visible = false;
+      this.scene.add(this.aiCursor);
+    }
 
     this.minimapCtx = opts.minimap.getContext('2d');
     this.minimapBase = this.renderMinimapBase(opts.vector);
@@ -888,6 +910,11 @@ export class SanAndreasScene {
         this.consume(ev);
         this.selectedId = id;
         this.updateGizmoTransform();
+      if (this.aiCursor.visible) {
+        const s = 1 + Math.sin(this.elapsed * 4) * 0.12;
+        this.aiCursor.scale.setScalar(s);
+        this.aiCursor.rotation.y = this.elapsed * 1.6;
+      }
         this.opts.onSelect?.(id);
         this.dragState = {
           kind: 'ground',
@@ -1291,6 +1318,11 @@ export class SanAndreasScene {
       for (const m of this.markers) markerPulse(m.marker, this.elapsed);
       this.updateLabels();
       this.updateGizmoTransform();
+      if (this.aiCursor.visible) {
+        const s = 1 + Math.sin(this.elapsed * 4) * 0.12;
+        this.aiCursor.scale.setScalar(s);
+        this.aiCursor.rotation.y = this.elapsed * 1.6;
+      }
       this.renderer.render(this.scene, this.camera);
       this.drawMinimap();
       this.trackPerf(dt, now);
@@ -1346,13 +1378,26 @@ export class SanAndreasScene {
     return this.quality;
   }
 
-  debugState(): { camera: number[]; target: number[]; flying: boolean; selected: string | null; placing: boolean } {
+  /** Moves the visible AI cursor to a world position (stage 29). */
+  aiPointAt(wx: number, wy: number, wz?: number | null, fly = true): void {
+    const y = wz ?? this.opts.field.groundAt(wx, wy);
+    this.aiCursor.position.set(wx, y + 0.3, -wy);
+    this.aiCursor.visible = true;
+    if (fly) this.flyToGround(wx, wy, 800);
+  }
+
+  aiCursorHide(): void {
+    this.aiCursor.visible = false;
+  }
+
+  debugState(): { camera: number[]; target: number[]; flying: boolean; selected: string | null; placing: boolean; aiCursor: number[] | null } {
     return {
       camera: this.camera.position.toArray(),
       target: this.controls.target.toArray(),
       flying: Boolean(this.flight),
       selected: this.selectedId,
       placing: this.placingMode,
+      aiCursor: this.aiCursor.visible ? this.aiCursor.position.toArray() : null,
     };
   }
 

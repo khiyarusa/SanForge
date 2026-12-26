@@ -1,0 +1,25 @@
+{
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "creator": true,
+    "keyConfigured": false,
+    "usage": 0,
+    "audit": 0,
+    "pending": 0,
+    "nodes": 0,
+    "extensions": 0,
+    "aiCursor": null
+  },
+  "extra": {
+    "panel": "ai-settings"
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "keyringStorageImplemented": true,
+    "stopButtonPresent": true
+  },
+  "errors": []
+}

@@ -6,17 +6,19 @@
   import CodeEditor from './components/CodeEditor.svelte';
   import SystemsPanel from './components/SystemsPanel.svelte';
   import LogicBuilder from './components/LogicBuilder.svelte';
+  import AiPanel from './components/AiPanel.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
   import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
 
-  type AreaId = 'scene' | 'systems' | 'build' | 'export';
+  type AreaId = 'scene' | 'systems' | 'build' | 'export' | 'ai';
 
   const areas: { id: AreaId; label: string; icon: string; key: string }[] = [
     { id: 'scene', label: 'صحنه', icon: '◈', key: '۱' },
     { id: 'systems', label: 'سیستم‌ها', icon: '▦', key: '۲' },
     { id: 'build', label: 'ساخت', icon: '⚙', key: '۳' },
     { id: 'export', label: 'خروجی و تست', icon: '⇪', key: '۴' },
+    { id: 'ai', label: 'چت و ساخت', icon: '◈', key: '۵' },
   ];
 
   const systemCards = [
@@ -286,7 +288,9 @@
         ? { title: 'سیستم‌های بازی', sub: 'هر سیستم کارت و فرم خودش رو داره؛ همه روی یک IR.' }
         : activeArea === 'build'
           ? { title: 'ساخت منطق', sub: 'از جمله تا کد، هر روش همون داده رو می‌بینه.' }
-          : { title: 'خروجی و تست', sub: 'هدف اصلی open.mp؛ سازگاری با SA-MP کلاسیک.' },
+          : activeArea === 'ai'
+            ? { title: 'چت و ساخت با ایجنت', sub: 'با API خودت؛ زنده روی نقشه، امن و قابل واگرد.' }
+            : { title: 'خروجی و تست', sub: 'هدف اصلی open.mp؛ سازگاری با SA-MP کلاسیک.' },
   );
 
   function selectArea(id: AreaId) {
@@ -317,6 +321,7 @@
     else if (ev.key === '2') selectArea('systems');
     else if (ev.key === '3') selectArea('build');
     else if (ev.key === '4') selectArea('export');
+    else if (ev.key === '5') selectArea('ai');
   }
 
   onMount(() => {
@@ -476,6 +481,8 @@
             {/each}
           </div>
           <p class="drawer-note">دیالوگ و منو همین الان زنده ساخته می‌شن؛ بقیهٔ روش‌های ساخت مرحله‌به‌مرحله اضافه می‌شن.</p>
+        {:else if activeArea === 'ai'}
+          <AiPanel />
         {:else if activeArea === 'export'}
           <div class="target-cards">
             <div class="target-card primary-target">

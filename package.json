@@ -23,7 +23,8 @@
     "screenshots-stage13": "node scripts/screenshots-stage13.mjs",
     "screenshots-stage14": "node scripts/screenshots-stage14.mjs",
     "screenshots-stage26": "node scripts/screenshots-stage26.mjs",
-    "screenshots-systems": "node scripts/screenshots-systems.mjs"
+    "screenshots-systems": "node scripts/screenshots-systems.mjs",
+    "screenshots-ai": "node scripts/screenshots-ai.mjs"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",
