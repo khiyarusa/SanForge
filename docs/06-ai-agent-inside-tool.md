@@ -106,3 +106,39 @@ and AI transactions are visually marked in undo history.
   next steps; project state is never left half-applied (transactions atomic).
 - The user can pause/stop the agent mid-task; applied transactions remain
   undoable.
+
+## Stage 68 — multi-step plans, diff preview, batch undo/redo, resume (2026-12-26)
+
+- **Plan checklist before acting:** the agent can call the typed tool
+  `plan.create` (`title_fa` + up to 12 steps) before mutating anything. The
+  plan lives in the AI session (`AiSession.plan`), updates live per tool
+  (`pending → active → waiting_approval → done/skipped/failed`), and is shown
+  as a checklist card in the AI panel while the chat request is still running
+  (the UI polls `/api/ai/state` during the run).
+- **Per-transaction diff preview:** `ai::diff_preview` simulates a transaction
+  on a cloned Command Bus (never touches the real project) and produces real
+  before/after lines (`+ افزوده شد`, `− حذف شد`, `~ موقعیت … → …`, systems/meta
+  changes). Every applied or proposed `command.propose`/`code.propose` step
+  carries `diff_fa`; the UI shows it in a «پیش‌نمایش تفاوت» box and pending
+  proposals show the full before/after diff list before approval.
+- **Confirmation inside plans:** destructive steps (deletes, overwrites, >8
+  commands, >5 existing affected) still become pending proposals with preview
+  even when they are listed in a plan; the step waits in `waiting_approval`.
+  Approving marks the step done and adds its transaction to the plan batch;
+  rejecting marks it skipped and finishes the plan without mutation.
+- **Batch undo/redo of a whole plan:** `CommandBus::undo_ids` checks the plan's
+  transactions are the newest undoable entries (atomic refusal with Persian
+  message if not, `batch_not_top`), `plan_undo` undoes them in reverse and
+  `plan_redo` replays them in order. Endpoints `POST /api/ai/plan/undo|redo`;
+  buttons «واگرد کل برنامه» / «از نو کل برنامه» in the plan card; audited as
+  `plan.undo` / `plan.redo`.
+- **Resume after stop:** stopping mid-run stores a `ResumeState` (messages +
+  remaining tool rounds + plan id, skipped from API serialization, exposed as
+  `resumable: true`). `/api/ai/resume` clears `stopped`; `/api/ai/chat` with
+  `{resume: true}` continues from the stored messages/rounds, updating the same
+  plan. Stop/resume/cost cap still enforced server-side; audit keeps every
+  stop/resume/plan tool entry.
+- Evidence: `crates/core/tests/stage68_ai_plan.rs` (5 tests incl. diff
+  precision, delete confirmation, rejected step, batch undo/redo safety),
+  `screenshots/stage-68/` (6 shots FA/EN + `report.json` all 15 checks true,
+  test-only mock provider + memory keyring).

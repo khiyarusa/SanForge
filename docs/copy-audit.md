@@ -25,3 +25,10 @@
 - [x] Profile card explains in plain Persian what is timed (فرمان، اعتبارسنجی، خروجی Pawn، خواندن نقشه، جستجو) and that numbers come from this app's Rust core.
 - [x] Budget wording is honest: «سقف» per row, «همه داخل بودجه» / «از بودجه رد شد» only from real endpoint verdict, memory shown against docs/09.
 - [x] English toggle covers the profile card title/labels/verdict (Rust core profile, Command apply, Run profile, All within budget).
+
+## Stage 68 — AI plan/diff/undo copy
+
+- [x] Plan card speaks human Persian: «برنامهٔ کار»، «در جریان»، «در انتظار تأیید»، «تمام شد»، «متوقف شد»، «واگرد کل برنامه»، «از نو کل برنامه».
+- [x] Diff preview uses clear markers and real values: «افزوده شد»، «حذف شد»، «موقعیت … → …»، «بخش‌های سیستم‌ها تغییر کرد»; no fake success claims.
+- [x] Delete still says needs explicit approval (نیاز به تأیید) and pending proposals say «تفاوت پیش و بعد».
+- [x] English toggle covers the plan card (Work plan، Work plan steps statuses، Undo whole plan، Redo whole plan، Diff preview).
