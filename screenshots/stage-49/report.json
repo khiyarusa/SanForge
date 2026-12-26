@@ -1,0 +1,22 @@
+{
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "creator": true,
+    "nodes": 26,
+    "history": 3
+  },
+  "extra": {
+    "panel": "server-mgmt",
+    "port": 18890,
+    "target": "openmp"
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "serverRunning": true,
+    "logHasInit": true
+  },
+  "errors": []
+}

@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 49 — next stage (in progress through 59).
+- Current stage: 50 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -63,7 +63,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 46 | NPCs and actors | done | see below | green | Actor IR node codegen (CreateActor + SetActorVirtualWorld on both targets) + validation skin/dialogue≤1024; mednews_gov_rp adds doctor & reporter NPC actors with Persian dialogue; test checks codegen both targets + actor count + long-dialogue rejection; full_rp boots both clean |
 | 47 | Custom objects and art direction tools | done | see below | green | Prefab library model already + prefab_commands helper (deterministic offset placement through Command bus, bounds checks, undo) + server `/api/helpers/prefab`; mednews_gov_rp seeds built-in bench-set & shelter prefabs; SystemsPanel World tab prefab list + place button; test offset/undo/count; screenshots/stage-47 prefab-library + report |
 | 48 | Sound and ambience hooks | done | see below | green | AudioStream/AmbienceZone authoring: validation skipped for disabled zones/streams, enabled stream needs user URL & valid radius/volume; codegen emits enabled user-provided stream metadata only (no Rockstar audio); SystemsPanel World tab audio stream form; atmosphere_rp adds disabled example stream; test validates/rejects/codegen count; docs/07 license note added |
-| 49–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 49 | Server management from the tool | done | see below | green | `server_mgr.rs`: ManagedServer start (pinned toolchain compile + headless open.mp/classic on free 127.0.0.1 UDP port, wait for initialized line, cleanup), stop, live log tail, console stdin command, player join/leave parser; server `/api/server/start|stop|status|log|command`; ExportTools server tab with start/stop, polling live log, console input, players; test parser; real open.mp started via UI screenshot stage-49 logHasInit=true + report |
+| 50–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -677,3 +678,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 48 — Sound and ambience hooks (2026-12-26)
 
 - AudioStream/AmbienceZone authoring: validation skipped for disabled zones/streams, enabled stream needs user URL & valid radius/volume; codegen emits enabled user-provided stream metadata only (no Rockstar audio); SystemsPanel World tab audio stream form; atmosphere_rp adds disabled example stream; test validates/rejects/codegen count; docs/07 license note added.
+
+
+## Stage 49 — Server management from the tool (2026-12-26)
+
+- `server_mgr.rs`: ManagedServer start (pinned toolchain compile + headless open.mp/classic on free 127.0.0.1 UDP port, wait for initialized line, cleanup), stop, live log tail, console stdin command, player join/leave parser; server `/api/server/start|stop|status|log|command`; ExportTools server tab with start/stop, polling live log, console input, players; test parser; real open.mp started via UI screenshot stage-49 logHasInit=true + report.
