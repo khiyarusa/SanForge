@@ -1,0 +1,22 @@
+{
+  "canvasShare": 0.9184,
+  "extra": {
+    "panel": "beta"
+  },
+  "counts": {
+    "nodes": 29,
+    "jobs": 11,
+    "factions": 5,
+    "turfWars": 1,
+    "races": 1,
+    "events": 3,
+    "prefabs": 2
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "betaReady": true
+  },
+  "errors": []
+}
