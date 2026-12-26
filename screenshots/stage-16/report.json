@@ -1,0 +1,25 @@
+{
+  "canvasShare": 0.9184,
+  "extra": {
+    "panel": "factions"
+  },
+  "counts": {
+    "jobs": 8,
+    "factions": 5,
+    "shops": 0,
+    "businesses": 0,
+    "houses": 0,
+    "items": 0,
+    "missions": 0,
+    "dialogs": 0,
+    "rules": 0,
+    "nodes": 14
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "factionsCreated": true
+  },
+  "errors": []
+}
