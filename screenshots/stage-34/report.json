@@ -1,0 +1,21 @@
+{
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "creator": true,
+    "nodes": 26,
+    "history": 2
+  },
+  "extra": {
+    "panel": "db",
+    "tables": 12
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "tablesListed": true,
+    "mysqlSelected": true
+  },
+  "errors": []
+}
