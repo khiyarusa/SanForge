@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 35 — next stage (in progress through 59).
+- Current stage: 36 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -49,7 +49,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 32 | Real-asset mode: GTA install reader | done | see below | green | Read-only GTA folder reader: DFF/TXD/IMG/IDE/IPL from map-fix2/3 + new `col.rs` parser for COL1–COL4 bounds with bounds checks & truncated-prefix tests; `read_gta_col_bounds` read-only search; quat↔Euler property test 80 cases; export scan test proves no .dff/.txd/.col/.img/cache in exports; fixtures-only screenshots (honest label, no GTA install here). `screenshots/stage-32/` 3 shots + report |
 | 33 | Streamer and large-map performance | done | see below | green | Auto streamer threshold >800 objects sets `#define SF_USE_STREAMER 1` + manifest `streamer.auto/objects/note_fa` + classic Streamer plugin warning; per-area layer stream_distance/rate validated + used in classic config tuning (stream_distance 350/rate 1500 for large map); 850-object + streaming layer fixture boots clean both targets (open.mp ok, classic ok); 2 tests incl. layer validation; heavy-scene perf snapshot in screenshots/stage-33 (draw 28, tris 45k, avg fps 22.5 SwiftShader) + boot JSONs |
 | 34 | MySQL option + database tooling | done | see below | green | SQLite/MySQL schema generator (`mysql_schema.sql`, README-MYSQL-FA.md, manifest database + plugin warnings/feature note); `db.rs` table parity diff, additive migration (no drops), columns viewer; `/api/db/schema`; UI ExportTools DB tab with SQLite/MySQL toggle + table list + parity status; tests table parity/migration/viewer; MySQL full-RP fixture boots clean both targets; boot JSONs + screenshot/report stage-34 |
-| 35–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 35 | Admin, moderation, anti-cheat basics | done | see below | green | Admin codegen expanded: SF_IsAdmin, SF_AdminJail/Freeze/Spectate, SF_Report, weapon check, teleport & speed sanity hooks with honest documented limits, /report /jail /freeze /spectate commands; AdminConfig validation (owner/default levels, speed) & undo; codegen contains all hooks both targets; full_rp fixture boots clean both targets 0 warnings; 2 tests |
+| 36–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -593,3 +594,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 34 — MySQL option + database tooling (2026-12-26)
 
 - SQLite/MySQL schema generator (`mysql_schema.sql`, README-MYSQL-FA.md, manifest database + plugin warnings/feature note); `db.rs` table parity diff, additive migration (no drops), columns viewer; `/api/db/schema`; UI ExportTools DB tab with SQLite/MySQL toggle + table list + parity status; tests table parity/migration/viewer; MySQL full-RP fixture boots clean both targets; boot JSONs + screenshot/report stage-34.
+
+
+## Stage 35 — Admin, moderation, anti-cheat basics (2026-12-26)
+
+- Admin codegen expanded: SF_IsAdmin, SF_AdminJail/Freeze/Spectate, SF_Report, weapon check, teleport & speed sanity hooks with honest documented limits, /report /jail /freeze /spectate commands; AdminConfig validation (owner/default levels, speed) & undo; codegen contains all hooks both targets; full_rp fixture boots clean both targets 0 warnings; 2 tests.
