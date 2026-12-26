@@ -154,6 +154,8 @@ fn ai_state_json(session: &AiSession, key_store: &dyn KeyStore) -> serde_json::V
         "tools": ai::ALLOWED_TOOLS,
         "extension_capabilities": ai::ALLOWED_EXTENSION_CAPABILITIES,
         "last_boot_fa": session.last_boot_fa,
+        "plan": session.plan,
+        "resumable": session.resume.is_some(),
     })
 }
 
@@ -187,6 +189,44 @@ fn execute_ai_tool(
         "label_fa": call.name,
     });
     let result = match call.name.as_str() {
+        "plan.create" => {
+            let title = args.get("title_fa").and_then(|v| v.as_str()).unwrap_or("");
+            let steps = args
+                .get("steps")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|s| {
+                            let label = s
+                                .get("label_fa")
+                                .or_else(|| s.get("label"))
+                                .and_then(|v| v.as_str())?
+                                .to_string();
+                            let tool = s
+                                .get("tool")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("")
+                                .to_string();
+                            Some((label, tool))
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            match ai::create_plan(session, title, steps) {
+                Ok(id) => {
+                    let count = session.plan.as_ref().map(|p| p.steps.len()).unwrap_or(0);
+                    step = serde_json::json!({
+                        "tool": "plan.create", "status": "ok", "label_fa": "برنامهٔ کاری",
+                    });
+                    serde_json::json!({"ok": true, "plan_id": id, "steps": count})
+                }
+                Err(issues) => {
+                    step["status"] = serde_json::json!("error");
+                    step["issues"] = serde_json::to_value(&issues).unwrap_or_default();
+                    issues_json(&issues)
+                }
+            }
+        }
         "validate.run" => {
             let issues = bus.ir().validate();
             serde_json::json!({"ok": true, "valid": issues.is_empty(), "issues": issues})
@@ -271,6 +311,7 @@ fn execute_ai_tool(
                 }
             };
             let label = tx.label_fa.clone();
+            let diff_fa = ai::diff_preview(bus.ir(), &tx);
             match ai::submit_transaction(session, bus, tx, false) {
                 Ok(ApplyOutcome::Applied {
                     tx_id,
@@ -279,9 +320,9 @@ fn execute_ai_tool(
                 }) => {
                     step = serde_json::json!({
                         "tool": call.name, "status": "applied", "label_fa": label_fa,
-                        "tx_id": tx_id, "affected": affected,
+                        "tx_id": tx_id, "affected": affected, "diff_fa": diff_fa,
                     });
-                    serde_json::json!({"ok": true, "status": "applied", "tx_id": tx_id, "affected": affected, "label_fa": label_fa})
+                    serde_json::json!({"ok": true, "status": "applied", "tx_id": tx_id, "affected": affected, "label_fa": label_fa, "diff_fa": diff_fa})
                 }
                 Ok(ApplyOutcome::Proposed {
                     proposal_id,
@@ -289,9 +330,9 @@ fn execute_ai_tool(
                 }) => {
                     step = serde_json::json!({
                         "tool": call.name, "status": "proposed", "label_fa": label,
-                        "proposal_id": proposal_id, "preview_fa": preview_fa,
+                        "proposal_id": proposal_id, "preview_fa": preview_fa, "diff_fa": diff_fa,
                     });
-                    serde_json::json!({"ok": true, "status": "proposed", "proposal_id": proposal_id, "preview_fa": preview_fa, "needs_approval": true})
+                    serde_json::json!({"ok": true, "status": "proposed", "proposal_id": proposal_id, "preview_fa": preview_fa, "diff_fa": diff_fa, "needs_approval": true})
                 }
                 Err(issues) => {
                     step["status"] = serde_json::json!("error");
@@ -407,7 +448,20 @@ fn execute_ai_tool(
             session.audit(&call.name, "اجرای ابزار", None, 0.0);
         }
     }
+    ai::record_plan_tool_result(session, &call.name, &step);
     (result, step)
+}
+
+fn store_ai_resume(session: &mut AiSession, messages: &[AiMessage], rounds_left: u32) {
+    if let Some(plan) = session.plan.as_mut() {
+        plan.status = sanforge_core::ai::PlanStatus::Stopped;
+    }
+    let plan_id = session.plan.as_ref().map(|p| p.id);
+    session.resume = Some(sanforge_core::ai::ResumeState {
+        messages: messages.to_vec(),
+        rounds_left,
+        plan_id,
+    });
 }
 
 fn handle_request(
@@ -1110,12 +1164,50 @@ fn handle_request(
         let mut session = ai_session.lock().unwrap();
         if url == "/api/ai/stop" {
             session.stopped = true;
+            if let Some(plan) = session.plan.as_mut() {
+                if plan.status != sanforge_core::ai::PlanStatus::Completed {
+                    plan.status = sanforge_core::ai::PlanStatus::Stopped;
+                }
+            }
             session.audit("stop", "توقف فوری توسط کاربر", None, 0.0);
         } else {
             session.stopped = false;
+            if let Some(plan) = session.plan.as_mut() {
+                if plan.status == sanforge_core::ai::PlanStatus::Stopped {
+                    plan.status = sanforge_core::ai::PlanStatus::Active;
+                }
+            }
             session.audit("resume", "ادامهٔ کار ایجنت", None, 0.0);
         }
         respond_json(request, 200, ai_state_json(&session, key_store).to_string());
+        return;
+    }
+    if method == Method::Post && (url == "/api/ai/plan/undo" || url == "/api/ai/plan/redo") {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let plan_id = parsed
+            .get("plan_id")
+            .and_then(|v| v.as_str())
+            .and_then(|s| Uuid::parse_str(s).ok());
+        let mut session = ai_session.lock().unwrap();
+        let mut bus = bus.lock().unwrap();
+        let res = if url == "/api/ai/plan/undo" {
+            ai::plan_undo(&mut session, &mut bus, plan_id)
+        } else {
+            ai::plan_redo(&mut session, &mut bus, plan_id)
+        };
+        match res {
+            Ok(changes) => {
+                let out = serde_json::json!({
+                    "ok": true,
+                    "count": changes.len(),
+                    "ai": ai_state_json(&session, key_store),
+                    "bus": bus.snapshot(),
+                });
+                respond_json(request, 200, out.to_string());
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
         return;
     }
     if method == Method::Post && url == "/api/ai/proposal" {
@@ -1231,7 +1323,11 @@ fn handle_request(
         let incoming: Vec<AiMessage> =
             serde_json::from_value(parsed.get("messages").cloned().unwrap_or_default())
                 .unwrap_or_default();
-        if incoming.is_empty() {
+        let resume_request = parsed
+            .get("resume")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        if incoming.is_empty() && !resume_request {
             respond_json(
                 request,
                 400,
@@ -1275,26 +1371,52 @@ fn handle_request(
                 return;
             }
         };
-        let context = ai::scoped_context_summary(bus.lock().unwrap().ir(), selection);
-        let system_prompt = format!(
-            "تو ایجنت ساخت داخل SanForge هستی. فارسی انسانی و کوتاه جواب بده. فقط از ابزارهای تایپ‌شده استفاده کن؛ تغییرات از Command Bus رد می‌شن و حذف/تغییر گسترده خودکار برای تأیید کاربر می‌مونه. هیچ‌وقت بدون تست بوت نگو تمیزه. خلاصهٔ پروژه:\n{context}"
-        );
-        let mut messages = vec![AiMessage::system(system_prompt)];
-        let mut incoming = incoming;
-        if let Some(shot) = screenshot {
-            if settings.vision_enabled {
-                if let Some(last_user) = incoming.iter_mut().rev().find(|m| m.role == "user") {
-                    last_user.images.push(shot.to_string());
+        let (mut messages, rounds_total) = if resume_request {
+            let mut session = ai_session.lock().unwrap();
+            let Some(st) = session.resume.take() else {
+                drop(session);
+                respond_json(
+                    request,
+                    409,
+                    serde_json::json!({"ok": false, "error": "ادامه‌ای در صف نیست؛ یک پیام تازه بفرست."}).to_string(),
+                );
+                return;
+            };
+            if let Some(plan) = session.plan.as_mut() {
+                if plan.status == sanforge_core::ai::PlanStatus::Stopped {
+                    plan.status = sanforge_core::ai::PlanStatus::Active;
                 }
             }
-        }
-        messages.extend(incoming.into_iter().take(24));
+            let mut msgs = st.messages;
+            msgs.push(AiMessage::user("ادامه بعد از توقف"));
+            (msgs, st.rounds_left.max(1))
+        } else {
+            let context = ai::scoped_context_summary(bus.lock().unwrap().ir(), selection);
+            let system_prompt = format!(
+                "تو ایجنت ساخت داخل SanForge هستی. فارسی انسانی و کوتاه جواب بده. فقط از ابزارهای تایپ‌شده استفاده کن؛ تغییرات از Command Bus رد می‌شن و حذف/تغییر گسترده خودکار برای تأیید کاربر می‌مونه. هیچ‌وقت بدون تست بوت نگو تمیزه. اول برای کارهای چندمرحله‌ای با ابزار plan.create برنامهٔ چک‌لیستی نشون بده. خلاصهٔ پروژه:\n{context}"
+            );
+            let mut messages = vec![AiMessage::system(system_prompt)];
+            let mut incoming = incoming;
+            if let Some(shot) = screenshot {
+                if settings.vision_enabled {
+                    if let Some(last_user) = incoming.iter_mut().rev().find(|m| m.role == "user") {
+                        last_user.images.push(shot.to_string());
+                    }
+                }
+            }
+            messages.extend(incoming.into_iter().take(24));
+            (messages, settings.max_tool_rounds as u32)
+        };
         let tools = ai::tool_definitions();
         let mut steps: Vec<serde_json::Value> = Vec::new();
         let mut final_text = String::new();
         let mut error_message: Option<String> = None;
-        for _round in 0..settings.max_tool_rounds {
+        let mut was_stopped = false;
+        for round in 0..rounds_total {
             if ai_session.lock().unwrap().stopped {
+                let mut session = ai_session.lock().unwrap();
+                store_ai_resume(&mut session, &messages, rounds_total - round);
+                was_stopped = true;
                 error_message = Some("ایجنت توسط کاربر متوقف شد.".into());
                 break;
             }
@@ -1322,9 +1444,14 @@ fn handle_request(
             if reply.tool_calls.is_empty() {
                 break;
             }
+            let mut call_stopped = false;
             for call in &reply.tool_calls {
                 if ai_session.lock().unwrap().stopped {
+                    let mut session = ai_session.lock().unwrap();
+                    store_ai_resume(&mut session, &messages, rounds_total - round);
+                    was_stopped = true;
                     error_message = Some("ایجنت توسط کاربر متوقف شد.".into());
+                    call_stopped = true;
                     break;
                 }
                 let (result, step) = {
@@ -1340,8 +1467,13 @@ fn handle_request(
                     serde_json::to_string(&result).unwrap_or_default()
                 )));
             }
-            if error_message.is_some() {
+            if call_stopped || error_message.is_some() {
                 break;
+            }
+        }
+        if !was_stopped {
+            if let Ok(mut session) = ai_session.lock() {
+                session.resume = None;
             }
         }
         let state = {
@@ -1349,7 +1481,7 @@ fn handle_request(
             ai_state_json(&session, key_store)
         };
         if let Some(err) = error_message {
-            let out = serde_json::json!({"ok": false, "error": err, "steps": steps, "ai": state});
+            let out = serde_json::json!({"ok": false, "error": err, "steps": steps, "ai": state, "resumable": was_stopped});
             respond_json(request, 200, out.to_string());
         } else {
             let out = serde_json::json!({

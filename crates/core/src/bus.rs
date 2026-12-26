@@ -233,6 +233,58 @@ impl CommandBus {
     pub fn log(&self) -> &[HistoryEntry] {
         &self.log
     }
+
+    /// Stage 68: batch-undo a concrete list of transaction ids (in apply
+    /// order). Requires those transactions to be the newest undoable entries
+    /// so nothing newer is silently skipped; atomic (checks everything first).
+    pub fn undo_ids(&mut self, ids: &[Uuid]) -> Result<Vec<ChangeSet>, Vec<Issue>> {
+        if ids.is_empty() {
+            return Err(vec![Issue::new(
+                "batch_empty",
+                "تراکنشی برای واگرد این برنامه ثبت نشده.",
+            )]);
+        }
+        let n = ids.len();
+        if self.undo_stack.len() < n {
+            return Err(vec![Issue::new(
+                "batch_not_top",
+                "برای واگرد کل برنامه، اول تغییرهای بعد از برنامه رو واگرد کن.",
+            )]);
+        }
+        let base = self.undo_stack.len() - n;
+        for (offset, id) in ids.iter().enumerate() {
+            if self.undo_stack[base + offset].id != *id {
+                return Err(vec![Issue::new(
+                    "batch_not_top",
+                    "برای واگرد کل برنامه، اول تغییرهای بعد از برنامه رو واگرد کن.",
+                )]);
+            }
+        }
+        let mut out = Vec::with_capacity(n);
+        for _ in 0..n {
+            if let Some(cs) = self.undo()? {
+                out.push(cs);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Stage 68: batch-redo `count` entries (used to redo a whole plan).
+    pub fn redo_count(&mut self, count: usize) -> Result<Vec<ChangeSet>, Vec<Issue>> {
+        if count == 0 || self.redo_stack.len() < count {
+            return Err(vec![Issue::new(
+                "batch_redo_missing",
+                "برای از نو ساختن این برنامه، نسخهٔ واگردشده‌ای در دسترس نیست.",
+            )]);
+        }
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            if let Some(cs) = self.redo()? {
+                out.push(cs);
+            }
+        }
+        Ok(out)
+    }
 }
 
 #[cfg(test)]

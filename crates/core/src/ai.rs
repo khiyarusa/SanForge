@@ -24,6 +24,7 @@ pub const ALLOWED_EXTENSION_CAPABILITIES: &[&str] = &[
 ];
 
 pub const ALLOWED_TOOLS: &[&str] = &[
+    "plan.create",
     "scene.view",
     "project.query",
     "command.propose",
@@ -488,6 +489,8 @@ pub struct ProposedChange {
     pub label_fa: String,
     pub transaction: Transaction,
     pub preview_fa: Vec<String>,
+    #[serde(default)]
+    pub diff_fa: Vec<String>,
     pub destructive: bool,
     pub status: ProposalStatus,
     pub ts_ms: u64,
@@ -517,6 +520,59 @@ pub enum ApplyOutcome {
     },
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum PlanStepStatus {
+    Pending,
+    Active,
+    WaitingApproval,
+    Done,
+    Skipped,
+    Failed,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct PlanStep {
+    pub id: Uuid,
+    pub label_fa: String,
+    #[serde(default)]
+    pub tool: String,
+    pub status: PlanStepStatus,
+    #[serde(default)]
+    pub tx_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub proposal_id: Option<Uuid>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum PlanStatus {
+    Active,
+    WaitingApproval,
+    Completed,
+    Stopped,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct AiPlan {
+    pub id: Uuid,
+    pub title_fa: String,
+    pub steps: Vec<PlanStep>,
+    pub status: PlanStatus,
+    pub created_ts_ms: u64,
+    #[serde(default)]
+    pub undone: bool,
+}
+
+/// Stage 68: stored continuation when the user stops the agent mid-task.
+/// Kept out of serialized API state (`resumable` boolean is exposed instead).
+#[derive(Clone, Debug)]
+pub struct ResumeState {
+    pub messages: Vec<AiMessage>,
+    pub rounds_left: u32,
+    pub plan_id: Option<Uuid>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AiSession {
     pub settings: AiSettings,
@@ -527,6 +583,10 @@ pub struct AiSession {
     pub last_boot_fa: Option<String>,
     #[serde(default)]
     pub last_boot_log: Vec<String>,
+    #[serde(default)]
+    pub plan: Option<AiPlan>,
+    #[serde(skip)]
+    pub resume: Option<ResumeState>,
 }
 
 impl Default for AiSession {
@@ -539,6 +599,8 @@ impl Default for AiSession {
             audit: Vec::new(),
             last_boot_fa: None,
             last_boot_log: Vec::new(),
+            plan: None,
+            resume: None,
         }
     }
 }
@@ -635,6 +697,316 @@ pub fn preview_transaction(ir: &Ir, tx: &Transaction) -> Vec<String> {
     lines
 }
 
+/// Stage 68: per-transaction diff preview (before -> after) computed by
+/// simulating the transaction on a clone of the IR through the Command Bus.
+/// Never mutates the real project/bus.
+pub fn diff_preview(ir: &Ir, tx: &Transaction) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut tmp = CommandBus::new(ir.clone());
+    match tmp.execute(tx.clone()) {
+        Ok(_) => {
+            let after = tmp.ir();
+            let d = crate::diff::diff_ir(ir, after);
+            for e in &d.added {
+                if let Some(n) = Uuid::parse_str(&e.id).ok().and_then(|id| after.get(id)) {
+                    let p = n.node.position();
+                    lines.push(format!(
+                        "+ افزوده شد: «{}» ({}) @ ({:.1}، {:.1}، {:.1})",
+                        n.name, e.kind, p.x, p.y, p.z
+                    ));
+                } else {
+                    lines.push(format!("+ {}", e.summary_fa));
+                }
+            }
+            for e in &d.removed {
+                lines.push(format!("− {}", e.summary_fa));
+            }
+            for e in &d.changed {
+                let parsed = Uuid::parse_str(&e.id).ok();
+                let old = parsed.and_then(|id| ir.get(id));
+                let new = parsed.and_then(|id| after.get(id));
+                match (old, new) {
+                    (Some(o), Some(n)) => {
+                        if o.name != n.name {
+                            lines.push(format!("~ نام: «{}» → «{}»", o.name, n.name));
+                        }
+                        let op = o.node.position();
+                        let np = n.node.position();
+                        if op != np {
+                            lines.push(format!(
+                                "~ «{}»: موقعیت ({:.1}، {:.1}، {:.1}) → ({:.1}، {:.1}، {:.1})",
+                                n.name, op.x, op.y, op.z, np.x, np.y, np.z
+                            ));
+                        }
+                        if o.node.rotation() != n.node.rotation() {
+                            lines.push(format!("~ «{}»: چرخش عوض شد", n.name));
+                        }
+                        if o.name == n.name && op == np && o.node.rotation() == n.node.rotation() {
+                            lines.push(format!("~ {}", e.summary_fa));
+                        }
+                    }
+                    _ => lines.push(format!("~ {}", e.summary_fa)),
+                }
+            }
+            if d.systems_changed {
+                lines.push("~ بخش‌های سیستم‌ها (شغل/فروشگاه/دیالوگ/…) تغییر کرد".into());
+            }
+            if d.meta_changed {
+                lines.push("~ اطلاعات پروژه (اسم/هدف/دیتابیس) تغییر کرد".into());
+            }
+            if lines.is_empty() {
+                lines.push(format!("بدون تغییر محسوس: {}", tx.label_fa));
+            }
+        }
+        Err(issues) => {
+            lines.push(format!(
+                "— تراکنش نامعتبر: {}",
+                issues
+                    .first()
+                    .map(|i| i.message_fa.clone())
+                    .unwrap_or_else(|| "دستورها معتبر نیستن.".into())
+            ));
+            for cmd in &tx.commands {
+                lines.push(format!("• {}", cmd.label_fa()));
+            }
+        }
+    }
+    lines
+}
+
+/// Stage 68: starts a visible plan checklist before the agent acts.
+pub fn create_plan(
+    session: &mut AiSession,
+    title_fa: &str,
+    steps: Vec<(String, String)>,
+) -> Result<Uuid, Vec<Issue>> {
+    let title = title_fa.trim();
+    if title.is_empty() {
+        return Err(vec![Issue::new(
+            "plan_title_empty",
+            "عنوان برنامه خالیه؛ یک عنوان کوتاه فارسی بذار.",
+        )]);
+    }
+    if steps.is_empty() || steps.len() > 12 {
+        return Err(vec![Issue::new(
+            "plan_steps_count",
+            "برنامه باید بین ۱ تا ۱۲ مرحله داشته باشه.",
+        )]);
+    }
+    let mut out_steps = Vec::with_capacity(steps.len());
+    for (idx, (label, tool)) in steps.into_iter().enumerate() {
+        let label = label.trim();
+        if label.is_empty() {
+            return Err(vec![Issue::new(
+                "plan_step_empty",
+                format!("عنوان مرحلهٔ {} خالیه.", idx + 1),
+            )]);
+        }
+        out_steps.push(PlanStep {
+            id: Uuid::new_v4(),
+            label_fa: label.chars().take(200).collect(),
+            tool,
+            status: if idx == 0 {
+                PlanStepStatus::Active
+            } else {
+                PlanStepStatus::Pending
+            },
+            tx_ids: Vec::new(),
+            proposal_id: None,
+        });
+    }
+    let id = Uuid::new_v4();
+    session.plan = Some(AiPlan {
+        id,
+        title_fa: title.chars().take(160).collect(),
+        steps: out_steps,
+        status: PlanStatus::Active,
+        created_ts_ms: now_ms(),
+        undone: false,
+    });
+    session.audit("plan.create", &format!("برنامهٔ «{title}»"), None, 0.0);
+    Ok(id)
+}
+
+fn refresh_plan_status(plan: &mut AiPlan) {
+    if plan
+        .steps
+        .iter()
+        .any(|s| s.status == PlanStepStatus::WaitingApproval)
+    {
+        plan.status = PlanStatus::WaitingApproval;
+        return;
+    }
+    let has_open = plan
+        .steps
+        .iter()
+        .any(|s| matches!(s.status, PlanStepStatus::Pending | PlanStepStatus::Active));
+    if has_open {
+        plan.status = PlanStatus::Active;
+        if let Some(next) = plan
+            .steps
+            .iter_mut()
+            .find(|s| s.status == PlanStepStatus::Pending)
+        {
+            next.status = PlanStepStatus::Active;
+        }
+    } else {
+        plan.status = PlanStatus::Completed;
+    }
+}
+
+/// Stage 68: advances the current plan step from a real tool result.
+pub fn record_plan_tool_result(session: &mut AiSession, tool: &str, step: &Value) {
+    if tool == "plan.create" {
+        return;
+    }
+    let Some(plan) = session.plan.as_mut() else {
+        return;
+    };
+    let status = step.get("status").and_then(|v| v.as_str()).unwrap_or("ok");
+    let tx_id = step
+        .get("tx_id")
+        .and_then(|v| v.as_str())
+        .and_then(|s| Uuid::parse_str(s).ok());
+    let proposal_id = step
+        .get("proposal_id")
+        .and_then(|v| v.as_str())
+        .and_then(|s| Uuid::parse_str(s).ok());
+    let pick = plan
+        .steps
+        .iter()
+        .position(|s| {
+            matches!(s.status, PlanStepStatus::Active | PlanStepStatus::Pending)
+                && (s.tool == tool || s.tool.is_empty())
+        })
+        .or_else(|| {
+            plan.steps
+                .iter()
+                .position(|s| matches!(s.status, PlanStepStatus::Active | PlanStepStatus::Pending))
+        });
+    if let Some(idx) = pick {
+        let s = &mut plan.steps[idx];
+        if status == "proposed" || status == "waiting_approval" {
+            s.status = PlanStepStatus::WaitingApproval;
+            s.proposal_id = proposal_id;
+        } else if status == "error" || status == "denied" {
+            s.status = PlanStepStatus::Failed;
+        } else {
+            s.status = PlanStepStatus::Done;
+            if let Some(id) = tx_id {
+                if !s.tx_ids.contains(&id) {
+                    s.tx_ids.push(id);
+                }
+            }
+        }
+    }
+    refresh_plan_status(plan);
+}
+
+fn mark_plan_proposal(
+    session: &mut AiSession,
+    proposal_id: Uuid,
+    approved: bool,
+    tx_id: Option<Uuid>,
+) {
+    let Some(plan) = session.plan.as_mut() else {
+        return;
+    };
+    for s in &mut plan.steps {
+        if s.proposal_id == Some(proposal_id) {
+            if approved {
+                s.status = PlanStepStatus::Done;
+                if let Some(id) = tx_id {
+                    if !s.tx_ids.contains(&id) {
+                        s.tx_ids.push(id);
+                    }
+                }
+            } else {
+                s.status = PlanStepStatus::Skipped;
+            }
+        }
+    }
+    refresh_plan_status(plan);
+}
+
+/// Stage 68: batch undo of every applied transaction belonging to a plan.
+pub fn plan_undo(
+    session: &mut AiSession,
+    bus: &mut CommandBus,
+    plan_id: Option<Uuid>,
+) -> Result<Vec<crate::bus::ChangeSet>, Vec<Issue>> {
+    let Some(plan) = session.plan.as_ref() else {
+        return Err(vec![Issue::new(
+            "plan_missing",
+            "برنامه‌ای برای واگرد ثبت نشده.",
+        )]);
+    };
+    if let Some(id) = plan_id {
+        if plan.id != id {
+            return Err(vec![Issue::new("plan_not_found", "این برنامه پیدا نشد.")]);
+        }
+    }
+    if plan.undone {
+        return Err(vec![Issue::new(
+            "plan_already_undone",
+            "این برنامه همین الان واگرد شده؛ دکمهٔ «از نو کل برنامه» رو بزن.",
+        )]);
+    }
+    let ids: Vec<Uuid> = plan
+        .steps
+        .iter()
+        .flat_map(|s| s.tx_ids.iter().copied())
+        .collect();
+    let undone = bus.undo_ids(&ids)?;
+    if let Some(p) = session.plan.as_mut() {
+        p.undone = true;
+    }
+    session.audit(
+        "plan.undo",
+        &format!("واگرد کل برنامه ({} تراکنش)", undone.len()),
+        None,
+        0.0,
+    );
+    Ok(undone)
+}
+
+/// Stage 68: batch redo of a plan after `plan_undo`.
+pub fn plan_redo(
+    session: &mut AiSession,
+    bus: &mut CommandBus,
+    plan_id: Option<Uuid>,
+) -> Result<Vec<crate::bus::ChangeSet>, Vec<Issue>> {
+    let Some(plan) = session.plan.as_ref() else {
+        return Err(vec![Issue::new(
+            "plan_missing",
+            "برنامه‌ای برای از نو ساختن ثبت نشده.",
+        )]);
+    };
+    if let Some(id) = plan_id {
+        if plan.id != id {
+            return Err(vec![Issue::new("plan_not_found", "این برنامه پیدا نشد.")]);
+        }
+    }
+    if !plan.undone {
+        return Err(vec![Issue::new(
+            "plan_not_undone",
+            "اول کل برنامه رو واگرد کن تا بعد بشه از نو ساخت.",
+        )]);
+    }
+    let count = plan.steps.iter().map(|s| s.tx_ids.len()).sum::<usize>();
+    let redone = bus.redo_count(count)?;
+    if let Some(p) = session.plan.as_mut() {
+        p.undone = false;
+    }
+    session.audit(
+        "plan.redo",
+        &format!("از نو ساختن کل برنامه ({} تراکنش)", redone.len()),
+        None,
+        0.0,
+    );
+    Ok(redone)
+}
+
 /// Applies a transaction or queues it for explicit confirmation if destructive.
 /// Mutations always go through the Command Bus; AI history is marked `ai`.
 pub fn submit_transaction(
@@ -650,6 +1022,7 @@ pub fn submit_transaction(
         )]);
     }
     tx.actor = Actor::Ai;
+    let diff_fa = diff_preview(bus.ir(), &tx);
     let destructive = is_destructive(&tx, bus.ir());
     if destructive && !skip_confirmation {
         let preview_fa = preview_transaction(bus.ir(), &tx);
@@ -659,6 +1032,7 @@ pub fn submit_transaction(
             label_fa: tx.label_fa.clone(),
             transaction: tx,
             preview_fa: preview_fa.clone(),
+            diff_fa,
             destructive: true,
             status: ProposalStatus::Pending,
             ts_ms: now_ms(),
@@ -708,6 +1082,7 @@ pub fn resolve_proposal(
     if !approve {
         session.proposals[pos].status = ProposalStatus::Rejected;
         let label = session.proposals[pos].label_fa.clone();
+        mark_plan_proposal(session, proposal_id, false, None);
         session.audit(
             "command.approve",
             &format!("رد پیشنهاد «{label}»"),
@@ -722,6 +1097,7 @@ pub fn resolve_proposal(
     match bus.execute(tx) {
         Ok(changes) => {
             session.proposals[pos].status = ProposalStatus::Approved;
+            mark_plan_proposal(session, proposal_id, true, Some(changes.tx_id));
             session.audit(
                 "command.approve",
                 &format!("تأیید و اجرای «{label}»"),
@@ -972,7 +1348,8 @@ pub fn propose_extension(session: &mut AiSession, ext: &ExtensionRef) -> Result<
         id,
         label_fa: tx.label_fa.clone(),
         transaction: tx,
-        preview_fa,
+        preview_fa: preview_fa.clone(),
+        diff_fa: preview_fa,
         destructive: true,
         status: ProposalStatus::Pending,
         ts_ms: now_ms(),

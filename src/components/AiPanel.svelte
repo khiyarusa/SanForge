@@ -1,11 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { project } from '$lib/project.svelte';
+  import type { ProjectState } from '$lib/api';
   import { formatCount } from '$lib/format';
   import EmptyState from './EmptyState.svelte';
 
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
+
   type Audit = { ts_ms: number; tool: string; summary_fa: string; cost_usd: number };
-  type Proposal = { id: string; label_fa: string; preview_fa: string[]; status: string; destructive: boolean };
+  type Proposal = { id: string; label_fa: string; preview_fa: string[]; diff_fa?: string[]; status: string; destructive: boolean };
+  type PlanStepStatus = 'pending' | 'active' | 'waiting_approval' | 'done' | 'skipped' | 'failed';
+  type PlanStep = { id: string; label_fa: string; tool: string; status: PlanStepStatus; tx_ids: string[]; proposal_id?: string | null };
+  type Plan = { id: string; title_fa: string; steps: PlanStep[]; status: 'active' | 'waiting_approval' | 'completed' | 'stopped'; created_ts_ms: number; undone: boolean };
   type Settings = {
     provider: string;
     base_url: string;
@@ -28,6 +35,8 @@
     audit: Audit[];
     tools: string[];
     extension_capabilities: string[];
+    plan?: Plan | null;
+    resumable?: boolean;
   };
   type Step = {
     tool: string;
@@ -37,6 +46,7 @@
     tx_id?: string;
     proposal_id?: string;
     preview_fa?: string[];
+    diff_fa?: string[];
   };
   type ChatMsg = { role: 'user' | 'assistant' | 'system'; content: string; steps?: Step[] };
 
@@ -59,6 +69,59 @@
   let activeStep = $state(-1);
   let lastSteps = $state<Step[]>([]);
   let abortController: AbortController | null = null;
+  let planBusy = $state(false);
+  let statePoller: ReturnType<typeof setInterval> | undefined;
+  let plan = $derived(aiState?.plan ?? null);
+  let planTxCount = $derived(plan ? plan.steps.reduce((sum, s) => sum + (s.tx_ids?.length ?? 0), 0) : 0);
+
+  function planStatusLabel(status: string): string {
+    if (status === 'active') return tr('در جریان', 'In progress');
+    if (status === 'waiting_approval') return tr('در انتظار تأیید', 'Waiting for approval');
+    if (status === 'completed') return tr('تمام شد', 'Done');
+    if (status === 'stopped') return tr('متوقف شد', 'Stopped');
+    return status;
+  }
+  function stepStatusLabel(status: string): string {
+    if (status === 'pending') return tr('در صف', 'Queued');
+    if (status === 'active') return tr('در جریان', 'In progress');
+    if (status === 'waiting_approval') return tr('منتظر تأیید', 'Needs approval');
+    if (status === 'done') return tr('انجام شد', 'Done');
+    if (status === 'skipped') return tr('رد شد', 'Skipped');
+    if (status === 'failed') return tr('خطا', 'Failed');
+    return status;
+  }
+
+  function startStatePolling() {
+    if (statePoller) clearInterval(statePoller);
+    statePoller = setInterval(async () => {
+      try {
+        const r = await fetch('/api/ai/state');
+        if (r.ok) aiState = (await r.json()) as AiState;
+      } catch {
+        /* keep last state */
+      }
+    }, 300);
+  }
+  function stopStatePolling() {
+    if (statePoller) {
+      clearInterval(statePoller);
+      statePoller = undefined;
+    }
+  }
+  function stepIcon(status: string): string {
+    if (status === 'done') return '✓';
+    if (status === 'active') return '●';
+    if (status === 'waiting_approval') return '⏸';
+    if (status === 'skipped') return '−';
+    if (status === 'failed') return '✕';
+    return '○';
+  }
+  function diffClass(line: string): string {
+    if (line.startsWith('+')) return 'diff-add';
+    if (line.startsWith('−') || line.startsWith('-')) return 'diff-del';
+    if (line.startsWith('~')) return 'diff-chg';
+    return '';
+  }
   let extName = $state('پک اجارهٔ خانه');
   let extId = $state('rent_pack');
   let extCaps = $state('command.propose');
@@ -179,7 +242,71 @@
     const res = await fetch('/api/ai/resume', { method: 'POST' });
     const data = (await res.json()) as AiState;
     applyState(data);
-    toast = 'ایجنت دوباره آماده‌ست.';
+    if (!data.resumable) {
+      toast = 'ایجنت دوباره آماده‌ست.';
+      return;
+    }
+    busy = true;
+    abortController = new AbortController();
+    startStatePolling();
+    try {
+      const r = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [], resume: true }),
+        signal: abortController.signal,
+      });
+      const d = (await r.json()) as { ok: boolean; reply?: string; steps?: Step[]; ai?: AiState; error?: string };
+      if (d.ai) applyState(d.ai);
+      const steps = d.steps ?? [];
+      const assistantMsg: ChatMsg = {
+        role: 'assistant',
+        content: d.ok ? d.reply ?? '' : d.error ?? 'ادامهٔ کار انجام نشد',
+        steps,
+      };
+      messages = [...messages, assistantMsg];
+      if (d.ok) {
+        await project.refresh();
+        void animateSteps(steps);
+        toast = 'کار از همون‌جا که متوقف شده بود ادامه پیدا کرد.';
+      } else {
+        toast = d.error ?? 'ادامهٔ کار انجام نشد.';
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    } finally {
+      stopStatePolling();
+      busy = false;
+      abortController = null;
+    }
+  }
+
+  async function planAction(action: 'undo' | 'redo') {
+    if (!plan || planBusy) return;
+    planBusy = true;
+    try {
+      const res = await fetch(`/api/ai/plan/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_id: plan.id }),
+      });
+      const data = (await res.json()) as { ok: boolean; count?: number; ai?: AiState; bus?: ProjectState; issues?: { message_fa: string }[]; error?: string };
+      if (!data.ok) {
+        toast = data.issues?.[0]?.message_fa ?? data.error ?? 'انجام نشد.';
+        return;
+      }
+      if (data.ai) applyState(data.ai);
+      if (data.bus) project.applyResult({ ok: true, state: data.bus });
+      await project.refresh();
+      toast =
+        action === 'undo'
+          ? `کل برنامه واگرد شد (${formatCount(data.count ?? 0)} تراکنش)؛ با «از نو کل برنامه» برمی‌گرده.`
+          : `کل برنامه از نو ساخته شد (${formatCount(data.count ?? 0)} تراکنش).`;
+    } catch {
+      toast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    } finally {
+      planBusy = false;
+    }
   }
 
   function sleep(ms: number) {
@@ -217,6 +344,7 @@
     const history = messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role, content: m.content }));
     busy = true;
     abortController = new AbortController();
+    startStatePolling();
     let screenshot: string | undefined;
     if (settings.vision_enabled) {
       try {
@@ -257,6 +385,7 @@
         toast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
       }
     } finally {
+      stopStatePolling();
       busy = false;
       abortController = null;
     }
@@ -345,6 +474,7 @@
 
   onMount(() => {
     void loadState();
+    return () => stopStatePolling();
   });
 </script>
 
@@ -372,6 +502,37 @@
     </div>
     <div class="track"><div class="fill" style={`width:${usagePct}%`}></div></div>
   </div>
+  {#if plan}
+    <div class="plan-box" data-plan-status={plan.status}>
+      <div class="plan-head">
+        <div class="plan-title">
+          <strong>{tr('برنامهٔ کار', 'Work plan')}</strong>
+          <small>{plan.title_fa}</small>
+        </div>
+        <span class={plan.status === 'completed' ? 'plan-badge done' : plan.status === 'waiting_approval' ? 'plan-badge wait' : plan.status === 'stopped' ? 'plan-badge stop' : 'plan-badge'}>
+          {planStatusLabel(plan.status)}
+        </span>
+      </div>
+      <ol class="plan-steps">
+        {#each plan.steps as step (step.id)}
+          <li class={`plan-step ${step.status}`}>
+            <span class="plan-dot" aria-hidden="true">{stepIcon(step.status)}</span>
+            <span class="plan-label">{step.label_fa}</span>
+            <small class="plan-state">{stepStatusLabel(step.status)}</small>
+          </li>
+        {/each}
+      </ol>
+      <div class="plan-actions">
+        <button class="mini plan-undo" disabled={planBusy || planTxCount === 0 || plan.undone} onclick={() => planAction('undo')}>
+          {tr('واگرد کل برنامه', 'Undo whole plan')}
+        </button>
+        <button class="mini plan-redo" disabled={planBusy || !plan.undone} onclick={() => planAction('redo')}>
+          {tr('از نو کل برنامه', 'Redo whole plan')}
+        </button>
+        <small class="plan-meta">{formatCount(planTxCount)} {tr('تراکنش', 'transactions')}</small>
+      </div>
+    </div>
+  {/if}
   {#if toast}<p class="toast">{toast}</p>{/if}
 
   <details class="settings" open={!aiState?.key_configured}>
@@ -404,8 +565,18 @@
               <li class={s.status}>
                 <span class="step-tool" dir="ltr">{s.tool}</span>
                 <span>{s.label_fa ?? s.status}</span>
-                {#if s.status === 'proposed'}<small>نیاز به تأیید</small>{/if}
+                {#if s.status === 'proposed'}<small class="need">نیاز به تأیید</small>{/if}
                 {#if s.status === 'applied'}<small class="ok">اعمال شد</small>{/if}
+                {#if s.diff_fa && s.diff_fa.length > 0}
+                  <details class="diff-box" open={s.status === 'proposed'}>
+                    <summary>{tr('پیش‌نمایش تفاوت', 'Diff preview')}</summary>
+                    <ul class="diff-lines">
+                      {#each s.diff_fa as line, li (li)}
+                        <li class={diffClass(line)} dir="auto">{line}</li>
+                      {/each}
+                    </ul>
+                  </details>
+                {/if}
               </li>
             {/each}
           </ul>
@@ -446,8 +617,11 @@
       {#each aiState?.pending ?? [] as p (p.id)}
         <div class="proposal">
           <div class="proposal-head"><span>{p.label_fa}</span><small>حذف/تغییر گسترده</small></div>
-          <ul>
-            {#each p.preview_fa as line (line)}<li>{line}</li>{/each}
+          <span class="proposal-diff-title">{tr('تفاوت پیش و بعد', 'Before / after diff')}</span>
+          <ul class="proposal-diff">
+            {#each (p.diff_fa && p.diff_fa.length ? p.diff_fa : p.preview_fa) as line, li (li)}
+              <li class={diffClass(line)} dir="auto">{line}</li>
+            {/each}
           </ul>
           <div class="proposal-actions">
             <button class="approve" disabled={busy} onclick={() => resolveProposal(p.id, true)}>تأیید و اجرا</button>
@@ -547,4 +721,36 @@
   .ext-row, .audit-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 5px; padding: 4px 6px; border-radius: 7px; background: rgba(0,0,0,0.2); font-size: 9px; color: #bfd0e0; }
   .ext-row small, .audit-row small { color: #8699b0; }
   .audit-row small:nth-child(2) { flex: 1; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .plan-box { padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(84,220,208,0.3); background: linear-gradient(135deg, rgba(47,184,173,0.1), rgba(60,140,231,0.06)); display: grid; gap: 6px; }
+  .plan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .plan-title { display: grid; gap: 2px; }
+  .plan-title strong { font-size: 11.5px; color: #eaf7ff; }
+  .plan-title small { font-size: 9.5px; color: #9fb6ca; }
+  .plan-badge { font-size: 8.5px; padding: 2px 7px; border-radius: 999px; background: rgba(84,220,208,0.16); color: #a9f4ee; white-space: nowrap; }
+  .plan-badge.done { background: rgba(52,211,153,0.16); color: #9be7c4; }
+  .plan-badge.wait { background: rgba(246,196,83,0.16); color: #f6d58f; }
+  .plan-badge.stop { background: rgba(255,110,100,0.14); color: #ffc4bd; }
+  .plan-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .plan-step { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 8px; background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.05); font-size: 9.5px; color: #bfd0e0; }
+  .plan-step.active { border-color: rgba(84,220,208,0.35); color: #e6fffb; }
+  .plan-step.waiting_approval { border-color: rgba(246,196,83,0.35); color: #f6e1ab; }
+  .plan-step.done { color: #a9e8d4; }
+  .plan-step.done .plan-dot { color: #6ee7b7; }
+  .plan-step.skipped { opacity: 0.62; }
+  .plan-step.failed { border-color: rgba(255,120,110,0.35); color: #ffc4bd; }
+  .plan-dot { display: grid; place-items: center; font-size: 10px; color: #68d8cf; }
+  .plan-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-state { font-size: 8px; color: #8fa3ba; white-space: nowrap; }
+  .plan-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .plan-meta { margin-inline-start: auto; font-size: 8px; color: #8296ad; }
+  .steps li { flex-wrap: wrap; }
+  .steps li small.need { color: #f6d58f; }
+  .diff-box { flex-basis: 100%; margin-top: 4px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.07); background: rgba(3,7,12,0.45); padding: 4px 6px; font-size: 8.5px; color: #b8c8db; }
+  .diff-box summary { cursor: pointer; font-size: 8.5px; color: #9fd8d2; }
+  .diff-lines, .proposal-diff { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 8.5px; line-height: 1.65; text-align: right; }
+  .diff-add { color: #9be7c4; }
+  .diff-del { color: #ffc4bd; }
+  .diff-chg { color: #f6d58f; }
+  .proposal-diff-title { display: block; font-size: 8.5px; color: #f0d89f; margin-top: 3px; }
 </style>

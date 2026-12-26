@@ -1,0 +1,68 @@
+{
+  "errors": [],
+  "checks": {
+    "planChecklistShownBeforeActing": true,
+    "stopMidPlanAndResumable": true,
+    "resumeAfterStopContinued": true,
+    "deleteStepNeedsApproval": true,
+    "perTransactionDiffPreview": true,
+    "approveCompletesPlan": true,
+    "batchUndoWholePlan": true,
+    "batchRedoWholePlan": true,
+    "stopResumeAudited": true,
+    "costCapAndUsageTracked": true,
+    "englishPlanLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "steps": {
+    "aiStopped": {
+      "stopped": true,
+      "resumable": true,
+      "plan": "stopped"
+    },
+    "planStepsDuring": [
+      "●\nگذاشتن ستون نگهبان\nدر جریان",
+      "○\nگذاشتن ماشین ایجنت\nدر صف",
+      "○\nحذف ستون قدیمی (نیاز به تأیید)\nدر صف"
+    ],
+    "nodesAtStop": 1,
+    "afterResumeNodes": 3,
+    "afterApproveNodes": 2,
+    "nodesAfterUndo": 1,
+    "nodesAfterRedo": 2,
+    "stepStatuses": [
+      "done",
+      "done",
+      "waiting_approval"
+    ],
+    "auditTools": [
+      "provider.chat",
+      "command.propose",
+      "command.propose",
+      "provider.chat",
+      "command.propose",
+      "command.propose",
+      "provider.chat",
+      "command.propose",
+      "command.propose",
+      "provider.chat",
+      "resume",
+      "provider.chat",
+      "stop",
+      "plan.create",
+      "plan.create",
+      "provider.chat"
+    ],
+    "usage": 0.000252,
+    "cap": 0.5
+  },
+  "fixture": "mock provider + memory keyring (test only, no real key)",
+  "metrics": {
+    "canvasShare": 0.9184,
+    "horizontal": true,
+    "creator": "Made by Amin"
+  }
+}

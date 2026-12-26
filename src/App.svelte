@@ -528,7 +528,7 @@
           </div>
           <p class="drawer-note">دیالوگ و منو همین الان زنده ساخته می‌شن؛ بقیهٔ روش‌های ساخت مرحله‌به‌مرحله اضافه می‌شن.</p>
         {:else if activeArea === 'ai'}
-          <AiPanel />
+          <AiPanel {lang} />
         {:else if activeArea === 'help'}
           <HelpPanel {lang} />
         {:else if activeArea === 'export'}
