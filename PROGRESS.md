@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 47 — next stage (in progress through 59).
+- Current stage: 48 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -61,7 +61,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 44 | Gang wars, turfs, territory depth | done | see below | green | `TurfWar` model (attacker/defender/turf/start/duration/reward) + TurfWarSet/Delete commands; validation refs attacker/defender/turf node/values; factions_rp creates scheduled gang-vs-government war on existing gang turf; map Turf zone visualization (Three.js zone); tests validation/delete/undo/codegen counts; screenshots/stage-44 turf-on-map + report |
 | 45 | Racing, derby, minigames pack | done | see below | green | minigames_rp adds Race + Derby + TreasureHunt scheduled events + race checkpoints; SystemsPanel Missions/World tabs timeline/races/events; test validates race/derby/treasure + codegen counts; boot full_rp both targets; screenshots/stage-45 minigames-events + report |
 | 46 | NPCs and actors | done | see below | green | Actor IR node codegen (CreateActor + SetActorVirtualWorld on both targets) + validation skin/dialogue≤1024; mednews_gov_rp adds doctor & reporter NPC actors with Persian dialogue; test checks codegen both targets + actor count + long-dialogue rejection; full_rp boots both clean |
-| 47–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 47 | Custom objects and art direction tools | done | see below | green | Prefab library model already + prefab_commands helper (deterministic offset placement through Command bus, bounds checks, undo) + server `/api/helpers/prefab`; mednews_gov_rp seeds built-in bench-set & shelter prefabs; SystemsPanel World tab prefab list + place button; test offset/undo/count; screenshots/stage-47 prefab-library + report |
+| 48–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -665,3 +666,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 46 — NPCs and actors (2026-12-26)
 
 - Actor IR node codegen (CreateActor + SetActorVirtualWorld on both targets) + validation skin/dialogue≤1024; mednews_gov_rp adds doctor & reporter NPC actors with Persian dialogue; test checks codegen both targets + actor count + long-dialogue rejection; full_rp boots both clean.
+
+
+## Stage 47 — Custom objects and art direction tools (2026-12-26)
+
+- Prefab library model already + prefab_commands helper (deterministic offset placement through Command bus, bounds checks, undo) + server `/api/helpers/prefab`; mednews_gov_rp seeds built-in bench-set & shelter prefabs; SystemsPanel World tab prefab list + place button; test offset/undo/count; screenshots/stage-47 prefab-library + report.
