@@ -233,6 +233,38 @@ fn main() {
             }
             continue;
         }
+        if method == Method::Get && url == "/api/codegen/preview" {
+            let target = match query_param(&raw_url, "target").as_deref() {
+                Some("classic") => Target::Classic,
+                _ => Target::OpenMp,
+            };
+            let bus = bus.lock().unwrap();
+            match codegen::generate(bus.ir(), &ExportOptions::with_target(target)) {
+                Ok(pkg) => {
+                    let main = pkg
+                        .files
+                        .iter()
+                        .find(|f| f.path.ends_with(".pwn"))
+                        .map(|f| f.content.clone())
+                        .unwrap_or_default();
+                    let out = serde_json::json!({
+                        "ok": true,
+                        "target": if target == Target::OpenMp { "openmp" } else { "classic" },
+                        "gamemode": pkg.gamemode_slug,
+                        "content": main,
+                    });
+                    respond_json(request, 200, out.to_string());
+                }
+                Err(issues) => {
+                    respond_json(
+                        request,
+                        200,
+                        serde_json::json!({"ok": false, "issues": issues}).to_string(),
+                    );
+                }
+            }
+            continue;
+        }
         if method == Method::Get && url == "/api/validation" {
             let bus = bus.lock().unwrap();
             let issues = bus.ir().validate();

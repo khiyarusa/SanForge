@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "canvasAtLeast90": true,
+    "dialogSaved": true,
+    "livePreview": true,
+    "limitMeterVisible": true,
+    "dispatchPreview": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "errors": [],
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "dialogs": 1,
+    "preview": true,
+    "charMeter": "طول متن: ۱۰۱ از ۴٬۰۹۶ کاراکتر ",
+    "savedRows": 1,
+    "dispatchShown": true,
+    "creator": true
+  }
+}

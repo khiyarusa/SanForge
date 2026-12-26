@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 12 — Accounts, characters, spawn flow (in progress through 59).
+- Current stage: 14 — Textdraw editor (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -27,7 +27,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 10 | Scene depth: layers, zones, interiors | done | see below | green | Layers/Zones/Interiors/Pickups/Checkpoints/3D labels/Map icons/Enter-Exit/Teleport/Actors IR + typed commands with undo; streamer-aware budget UI + Three.js markers/zones; codegen sections for both targets; boot tests open.mp + classic clean; `screenshots/stage-10/` 2 shots + report.json (canvas 91.84%, 7 world nodes, layer, creator, no errors) |
 | 11 | Catalog depth and placement helpers | done | see below | green | Row/array placement, align, even distribute + spacing warnings via commands (`helpers.rs`, `/api/helpers/*`); favorites/recent commands; categories with counts+previews (`/api/catalog/categories`); UI mode tabs + category cards + star + inspector helper buttons; catalog search measured avg 2.74 ms / max 4.43 ms over 120 queries (budget 50 ms); `screenshots/stage-11/` 3 shots + report.json (all checks true) |
 | 12 | Accounts, characters, spawn flow | done | see below | green | `templates.rs` (16 ready templates, deterministic IDs, Command-Bus apply/undo) + accounts template; generated Pawn: `SF_HashPassword` salted hash, parameterized SQL defines with `?` placeholders, login/register/character-slot/spawn-choice dialogs (9000-9003), admin levels; schema.sql accounts/characters/moderation tables; full-RP golden fixture boots clean both targets (open.mp ok, classic ok, 0 warnings); 2 tests |
-| 13–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 13 | Dialogs and menus builder | done | see below | pending | Live DialogBuilder + MenuBuilder in Build drawer (fields, items/actions, live SA-MP-style preview, 4096-char meter, save via DialogSet/MenuSet, generated dispatch preview via `/api/codegen/preview`); proptest boundary 40 cases (4096 accept / 4097 reject) + dispatch codegen test; `screenshots/stage-13/` 2 shots + report.json all checks true |
+| 14–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -414,3 +415,20 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   non-parameterized SQL).
 - UI: systems drawer has live Account/Character/Spawn card with config summary
   and one-click «اعمال قالب حساب و کاراکتر».
+
+
+## Stage 13 — Dialogs and menus builder (2026-12-26)
+
+- UI `src/components/DialogBuilder.svelte`: dialog list/tablist/input/message
+  builder with live preview styled like the in-game dialog, item/action editor,
+  menu builder, live char counter against the 4096-char limit (blocks save over
+  limit), saved lists, and generated open.mp `OnDialogResponse` dispatch preview
+  from `GET /api/codegen/preview`.
+- Tests: `stage13_dialogs.rs` — dispatch codegen assertions for both targets
+  (ShowPlayerDialog, DIALOG_STYLE_LIST, menu as list dialog, OnDialogResponse
+  cases, ui.dialogs feature), SetDialogField undo, proptest 40 cases checking
+  every length around the 4096 boundary (over -> rejected + IR untouched,
+  within -> accepted + undoable).
+- Screenshots: `screenshots/stage-13/01-dialog-builder-preview.png`,
+  `02-dialog-saved-dispatch.png`, `report.json` (canvas 91.84%, dialog saved,
+  live preview, 4096 meter visible, dispatch shown, creator, no errors).

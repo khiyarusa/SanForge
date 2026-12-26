@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import MapView from './components/MapView.svelte';
+  import DialogBuilder from './components/DialogBuilder.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
   import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
@@ -472,6 +473,7 @@
           </div>
           <p class="drawer-note">پک‌های آماده از مرحلهٔ ۱۲ به بعد فعال می‌شن؛ همه‌چیز روی همون IR و Command Bus می‌مونه.</p>
         {:else if activeArea === 'build'}
+          <DialogBuilder />
           <div class="card-grid">
             {#each buildCards as card (card.title)}
               <div class="panel-card soon">
@@ -482,7 +484,7 @@
               </div>
             {/each}
           </div>
-          <p class="drawer-note">همین حالا می‌تونی از صحنه آبجکت و ماشین بذاری؛ همه‌چیز از همون Command Bus رد می‌شه.</p>
+          <p class="drawer-note">دیالوگ و منو همین الان زنده ساخته می‌شن؛ بقیهٔ روش‌های ساخت مرحله‌به‌مرحله اضافه می‌شن.</p>
         {:else if activeArea === 'export'}
           <div class="target-cards">
             <div class="target-card primary-target">
