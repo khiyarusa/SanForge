@@ -3,6 +3,8 @@
   import { project } from '$lib/project.svelte';
   import { applyTemplate, fetchTemplates, newUuid, postTransaction, simulateEconomy, type TemplateInfo } from '$lib/api';
   import { formatCount } from '$lib/format';
+  import EmptyState from './EmptyState.svelte';
+  import Skeleton from './Skeleton.svelte';
 
   type Section =
     | 'jobs' | 'factions' | 'economy' | 'shops' | 'houses' | 'vehicles'
@@ -28,6 +30,7 @@
 
   let tab = $state<Section>('jobs');
   let templates = $state<TemplateInfo[]>([]);
+  let templatesLoading = $state(true);
   let toast = $state('');
   let busy = $state(false);
   let sim = $state<Record<string, unknown> | null>(null);
@@ -331,7 +334,13 @@
   }
 
   onMount(async () => {
-    try { templates = await fetchTemplates(); } catch { /* offline works */ }
+    try {
+      templates = await fetchTemplates();
+    } catch {
+      /* offline works */
+    } finally {
+      templatesLoading = false;
+    }
     ecoMoney = economy.starting_money; ecoTax = economy.tax_percent; ecoInflation = economy.inflation_percent; ecoInterval = economy.paycheck_interval_s;
     fuelL = vehicles.fuel_capacity_l; fuelPerKm = vehicles.fuel_consumption_per_km; repairCost = vehicles.repair_cost_per_hp; impoundFee = vehicles.impound_fee;
     invSlots = inventory.max_slots; invWeight = inventory.max_weight;
@@ -347,6 +356,8 @@
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
 
+  {#key tab}
+  <div class="pane-enter sys-pane">
   {#if tab === 'jobs'}
     <div class="head"><strong>شغل‌ها</strong><button class="pack" disabled={busy} onclick={() => runTemplate('jobs_rp', 'پک شغل‌ها')}>اعمال پک شغل‌ها</button></div>
     <div class="form-grid">
@@ -357,13 +368,15 @@
       <label class="fld"><span>Y نقطهٔ کار</span><input type="number" bind:value={jobY} /></label>
     </div>
     <button class="save" disabled={busy} onclick={addJob}>+ افزودن شغل</button>
-    {#each jobs as j (j.id)}
-      <div class="card">
+    {#each jobs as j, ji (j.id)}
+      <div class="card rise-item" style={`--i:${Math.min(ji, 8)}`}>
         <div class="card-head"><strong>{j.name_fa}</strong><span>{formatCount(j.ranks[0]?.paycheck ?? 0)} حقوق</span></div>
         <small dir="ltr">{j.ranks.length} ranks · {j.work_points.length} work points · skin {j.ranks[0]?.skin}</small>
         <div class="card-actions"><button class="mini" onclick={() => tx(`تغییر حقوق «${j.name_fa}»`, [{ type: 'set_paycheck', job_id: j.id, rank_index: 0, paycheck: (j.ranks[0]?.paycheck ?? 0) + 100 }])}>+۱۰۰ حقوق</button><button class="mini danger" onclick={() => tx(`حذف شغل «${j.name_fa}»`, [{ type: 'job_delete', id: j.id }])}>حذف</button></div>
       </div>
-    {:else}<p class="empty">هنوز شغلی تعریف نشده؛ از پک آماده شروع کن یا خودت اضافه کن.</p>{/each}
+    {:else}
+      <EmptyState compact title="هنوز شغلی نساختی" text="از پک آماده شروع کن یا فرم بالا رو پر کن؛ هر دو روی IR و قابل واگردن." />
+    {/each}
   {:else if tab === 'factions'}
     <div class="head"><strong>دسته‌ها و قلمرو</strong><button class="pack" disabled={busy} onclick={() => runTemplate('factions_rp', 'پک دسته‌ها')}>اعمال پک دسته‌ها</button></div>
     <div class="form-grid">
@@ -379,7 +392,9 @@
         <small dir="ltr">HQ {Math.round(f.hq.x)},{Math.round(f.hq.y)} · {f.ranks.length} ranks · {f.vehicles.length} cars · turf {f.turfs.length}</small>
         <div class="card-actions"><button class="mini danger" onclick={() => tx(`حذف دسته «${f.name_fa}»`, [{ type: 'faction_delete', id: f.id }])}>حذف</button></div>
       </div>
-    {:else}<p class="empty">دسته‌ای نداری؛ پک دسته‌ها پلیس، اورژانس، دولت و گنگ رو با قلمرو می‌سازه.</p>{/each}
+    {:else}
+      <EmptyState compact title="دسته‌ای نداری" text="پک دسته‌ها پلیس، اورژانس، دولت و گنگ رو با قلمرو می‌سازه." />
+    {/each}
   {:else if tab === 'economy'}
     <div class="head"><strong>اقتصاد و شبیه‌ساز</strong><button class="pack" disabled={busy} onclick={() => runTemplate('economy_rp', 'پک اقتصاد')}>اعمال پک اقتصاد</button></div>
     <div class="form-grid">
@@ -424,7 +439,9 @@
         {#each s.stock as st (st.name_fa)}<small dir="ltr">{st.name_fa} · ${st.price} · stock {st.stock}</small>{/each}
         <div class="card-actions"><button class="mini danger" onclick={() => tx(`حذف فروشگاه «${s.name_fa}»`, [{ type: 'shop_delete', id: s.id }])}>حذف</button></div>
       </div>
-    {:else}<p class="empty">فروشگاهی نیست؛ پک فروشگاه سوپرمارکت ۲۴ ساعته با کالا و موجودی می‌سازه.</p>{/each}
+    {:else}
+      <EmptyState compact title="فروشگاهی نیست" text="پک فروشگاه یه سوپرمارکت ۲۴ ساعته با کالا و موجودی می‌سازه." />
+    {/each}
     {#each businesses as b (b.id)}
       <div class="card">
         <div class="card-head"><strong>{b.name_fa}</strong><span dir="ltr">{b.for_sale ? 'for sale' : `owner: ${b.owner || '—'}`}</span></div>
@@ -448,7 +465,9 @@
         <small dir="ltr">rent ${h.rent}/day · interior {h.interior_id} · furniture {h.furniture.length}</small>
         <div class="card-actions"><button class="mini" onclick={() => addHouseFurniture(h)}>+ مبلمان</button><button class="mini danger" onclick={() => tx(`حذف خانهٔ «${h.name_fa}»`, [{ type: 'house_delete', id: h.id }])}>حذف</button></div>
       </div>
-    {:else}<p class="empty">خانه‌ای ثبت نشده.</p>{/each}
+    {:else}
+      <EmptyState compact title="خانه‌ای ثبت نشده" text="از فرم بالا خانه بساز یا پک خانه‌ها رو اعمال کن." />
+    {/each}
   {:else if tab === 'vehicles'}
     <div class="head"><strong>سیستم ماشین‌ها</strong><button class="pack" disabled={busy} onclick={() => runTemplate('vehicles_rp', 'پک ماشین‌ها')}>اعمال پک ماشین‌ها</button></div>
     <div class="form-grid">
@@ -485,7 +504,9 @@
         <small>{effectText(it)} • پشته {formatCount(it.max_stack)}</small>
         <div class="card-actions"><button class="mini danger" onclick={() => tx(`حذف آیتم «${it.name_fa}»`, [{ type: 'item_delete', id: it.id }])}>حذف</button></div>
       </div>
-    {:else}<p class="empty">آیتمی نداری.</p>{/each}
+    {:else}
+      <EmptyState compact title="آیتمی نداری" text="از فرم بالا آیتم بساز؛ پک کوله هم چند آیتم آماده داره." />
+    {/each}
   {:else if tab === 'police'}
     <div class="head"><strong>پلیس و زندان</strong><button class="pack" disabled={busy} onclick={() => runTemplate('police_rp', 'پک پلیس و زندان')}>اعمال پک پلیس</button></div>
     <div class="form-grid">
@@ -519,7 +540,9 @@
         </ol>
         <div class="card-actions"><button class="mini" onclick={() => addMissionStep(m)}>+ مرحله</button><button class="mini danger" onclick={() => tx(`حذف مأموریت «${m.name_fa}»`, [{ type: 'mission_delete', id: m.id }])}>حذف</button></div>
       </div>
-    {:else}<p class="empty">مأموریتی نداری.</p>{/each}
+    {:else}
+      <EmptyState compact title="مأموریتی نداری" text="اولین مأموریتت رو از فرم بالا بساز یا پک مأموریت رو اعمال کن." />
+    {/each}
   {:else if tab === 'world'}
     <div class="head"><strong>جهان، آب‌وهوا و رویدادها</strong><button class="pack" disabled={busy} onclick={() => runTemplate('atmosphere_rp', 'پک آب‌وهوا')}>اعمال پک آب‌وهوا</button></div>
     <button class="pack wide-btn" disabled={busy} onclick={() => runTemplate('minigames_rp', 'پک مسابقه')}>اعمال پک مسابقه و مینی‌گیم</button>
@@ -555,19 +578,28 @@
     </div>
   {:else}
     <div class="head"><strong>گالری قالب‌ها</strong><span class="tag">{formatCount(templates.length)} قالب</span></div>
-    {#each templates as t (t.id)}
-      <div class="card template-card">
-        <div class="card-head"><strong>{t.name_fa}</strong><span class="tag soft">{t.category_fa}</span></div>
-        <p>{t.description_fa}</p>
-        <div class="steps">{#each t.steps_fa as s (s)}<span>{s}</span>{/each}</div>
-        <div class="card-actions"><button class="mini primary-mini" disabled={busy} onclick={() => runTemplate(t.id, t.name_fa)}>{t.id === 'blank' ? 'انتخاب' : 'اعمال قالب'}</button></div>
-      </div>
-    {/each}
+    {#if templatesLoading}
+      <Skeleton rows={4} label="در حال خواندن قالب‌ها…" />
+    {:else if templates.length === 0}
+      <EmptyState compact title="قالبی نیومد" text="اتصال به هسته رو چک کن و دوباره بخش قالب‌ها رو باز کن." />
+    {:else}
+      {#each templates as t, ti (t.id)}
+        <div class="card template-card rise-item" style={`--i:${Math.min(ti, 8)}`}>
+          <div class="card-head"><strong>{t.name_fa}</strong><span class="tag soft">{t.category_fa}</span></div>
+          <p>{t.description_fa}</p>
+          <div class="steps">{#each t.steps_fa as s (s)}<span>{s}</span>{/each}</div>
+          <div class="card-actions"><button class="mini primary-mini" disabled={busy} onclick={() => runTemplate(t.id, t.name_fa)}>{t.id === 'blank' ? 'انتخاب' : 'اعمال قالب'}</button></div>
+        </div>
+      {/each}
+    {/if}
   {/if}
+  </div>
+  {/key}
 </section>
 
 <style>
-  .sys-panel { margin-top: 12px; display: grid; gap: 8px; }
+  .sys-panel { margin-top: 14px; display: grid; gap: 10px; }
+  .sys-pane { display: grid; gap: 9px; }
   .sys-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 3px; }
   .stab { font-family: inherit; font-size: 9.5px; white-space: nowrap; border-radius: 999px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); color: #b8c8db; padding: 4px 8px; cursor: pointer; }
   .stab.active { background: rgba(84,220,208,0.16); border-color: rgba(84,220,208,0.42); color: #e7fffc; }
@@ -578,7 +610,8 @@
   .fld { display: grid; gap: 2px; font-size: 9.5px; color: #8fa3ba; }
   .fld input, .fld select { font-family: inherit; font-size: 10.5px; padding: 5px 7px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #eef4fb; width: 100%; }
   .save { font-family: inherit; font-size: 10.5px; font-weight: 600; border-radius: 9px; border: 1px solid rgba(84,220,208,0.4); background: rgba(84,220,208,0.16); color: #dcfffb; padding: 6px; cursor: pointer; }
-  .card { padding: 8px 9px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); display: grid; gap: 4px; font-size: 10.5px; color: #d6e3f1; }
+  .card { padding: 10px 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); display: grid; gap: 5px; font-size: 10.5px; color: #d6e3f1; }
+  .card:hover { transform: translateY(-2px); border-color: rgba(84,220,208,0.26); background: rgba(84,220,208,0.05); box-shadow: 0 8px 18px rgba(0,0,0,0.2); }
   .card-head { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
   .card-head span { font-size: 9px; color: #96acc2; }
   .card small { font-size: 9.5px; color: #8fa3ba; line-height: 1.6; }
@@ -587,7 +620,6 @@
   .mini { font-family: inherit; font-size: 9.5px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #d8e4f2; padding: 4px 7px; cursor: pointer; }
   .mini.danger { color: #ffc4bd; border-color: rgba(255,120,110,0.3); }
   .primary-mini { border-color: rgba(84,220,208,0.38); background: rgba(84,220,208,0.14); color: #dcfffb; }
-  .empty { margin: 0; font-size: 10px; color: #8296ad; line-height: 1.8; }
   .toast { margin: 0; font-size: 10px; color: #9be7c4; line-height: 1.7; }
   .sim-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; }
   .sim-box { padding: 8px; border-radius: 10px; border: 1px solid rgba(84,220,208,0.22); background: rgba(84,220,208,0.05); display: grid; gap: 4px; font-size: 10px; color: #b7c9d9; }

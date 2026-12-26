@@ -1,0 +1,63 @@
+{
+  "errors": [],
+  "checks": {
+    "drawerPaneTransition": true,
+    "emptyStateLively": true,
+    "hoverMicroInteraction": true,
+    "cardStaggerBounded": true,
+    "skeletonVisibleDuringLoad": true,
+    "skeletonShimmerCheap": true,
+    "validationCleanAnimated": true,
+    "tabStaggerBounded": true,
+    "englishToggleTranslated": true,
+    "reducedMotionRespected": true,
+    "spaciousDrawer": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "beforeAfterEvidence": true,
+    "noPageErrors": true
+  },
+  "before": {
+    "files": [
+      "00-before-empty-jobs-fa.png",
+      "00-before-jobs-cards-fa.png",
+      "00-before-export-panel-fa.png"
+    ],
+    "present": true
+  },
+  "metrics": {
+    "canvasShare": 0.9184,
+    "drawerWidth": 360,
+    "paneAnimation": {
+      "name": "paneIn",
+      "duration": "0.23s",
+      "width": 360
+    },
+    "transformBefore": "none",
+    "transformAfter": "matrix(1, 0, 0, 1, 0, -2)",
+    "cardStagger": {
+      "name": "riseIn",
+      "delay": "0.03s"
+    },
+    "tabStagger": {
+      "name": "riseIn",
+      "delay": "0.03s"
+    },
+    "skeleton": {
+      "blocks": 1,
+      "bars": 6,
+      "busy": "true",
+      "role": "status",
+      "shimmer": "skeletonSweep"
+    },
+    "cleanShown": 1,
+    "enHeading": "Game Systems",
+    "reduced": {
+      "paneDuration": "0s",
+      "orbitName": "none",
+      "coreName": "none",
+      "btnTransition": "0s"
+    }
+  }
+}

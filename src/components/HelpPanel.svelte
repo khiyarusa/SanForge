@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatCount } from '$lib/format';
+  import { staggerStyle } from '$lib/motion';
   let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
   const guides = [
     { title: '۱. نقشه و چیدمان', body: 'از جستجو یا دسته‌بندی روی نقشه آبجکت و ماشین بذار. با کلیک انتخاب کن، با کشیدن جابه‌جا کن و با پنل ویژگی‌ها بچرخون. ردیف ۵تایی و بررسی تداخل توی همون پنل هست.' },
@@ -23,13 +24,13 @@
 
 <section class="help-panel" dir="rtl">
   <p class="lead">راهنمای کوتاه و انسانی SanForge؛ هر مرحله رو ساده انجام بده و هر وقت خواستی با Ctrl+Z برگرد.</p>
-  {#each guides as g (g.title)}
-    <div class="guide-card">
+  {#each guides as g, gi (g.title)}
+    <div class="guide-card rise-item" style={staggerStyle(gi)}>
       <strong>{g.title}</strong>
       <p>{g.body}</p>
     </div>
   {/each}
-  <div class="guide-card export-guide">
+  <div class="guide-card export-guide rise-item" style={staggerStyle(6)}>
     <strong>خروجی اول — قدم‌به‌قدم</strong>
     <ol>
       <li>از بخش «سیستم‌ها» پک دلخواه (یا «سرور کامل RP») رو اعمال کن.</li>
@@ -39,11 +40,11 @@
       <li>همین کار رو برای SA-MP کلاسیک تکرار کن و ZIP مستقل رو دانلود کن.</li>
     </ol>
   </div>
-  <div class="guide-card">
+  <div class="guide-card rise-item" style={staggerStyle(7)}>
     <strong>دربارهٔ داده‌ها و امنیت</strong>
     <p>هیچ دارایی راک‌استاری توزیع نمی‌شه. نقشهٔ پیش‌فرض از منابع عمومی دارای لایسنس استخراج شده و حالت واقعی فقط پوشهٔ GTA خودت رو می‌خونه. کلید API فقط در کی‌چین سیستم می‌مونه.</p>
   </div>
-  <div class="guide-card unsigned-note" data-lang={lang}>
+  <div class="guide-card unsigned-note rise-item" data-lang={lang} style={staggerStyle(8)}>
     <strong>{lang === 'en' ? 'Unsigned build (honest note)' : 'نصب‌کننده امضا نشده است'}</strong>
     {#if lang === 'en'}
       <p class="note-fa" dir="rtl">این نسخه امضا نشده (unsigned) و بدون notarization است؛ تا وقتی امین گواهی امضا تهیه نکرده، صادقانه همین‌طور برچسب می‌خوره.</p>
@@ -53,7 +54,7 @@
       <p dir="ltr">Unsigned build: on Windows SmartScreen may warn — choose “More info” → “Run anyway”. On macOS right-click the app → Open.</p>
     {/if}
   </div>
-  <div class="guide-card gatekeeper-note" data-lang={lang}>
+  <div class="guide-card gatekeeper-note rise-item" data-lang={lang} style={staggerStyle(8)}>
     <strong>{lang === 'en' ? 'macOS Gatekeeper (unsigned app)' : 'هشدار Gatekeeper در مک (اپ امضانشده)'}</strong>
     <p dir="rtl">روی مک چون اپ امضا و notarize نشده، بار اول روی اپ راست‌کلیک کن → Open؛ یا از System Settings → Privacy &amp; Security → Open Anyway.</p>
     <p dir="ltr">On macOS this app is unsigned and not notarized: right-click SanForge.app → Open, or System Settings → Privacy &amp; Security → Open Anyway.</p>
@@ -67,9 +68,10 @@
 </section>
 
 <style>
-  .help-panel { margin-top: 12px; display: grid; gap: 8px; }
-  .lead { margin: 0; font-size: 10.5px; line-height: 1.8; color: #a9bbcf; }
-  .guide-card { padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); display: grid; gap: 4px; }
+  .help-panel { margin-top: 14px; display: grid; gap: 10px; }
+  .lead { margin: 0; font-size: 11px; line-height: 1.9; color: #a9bbcf; }
+  .guide-card { padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); display: grid; gap: 5px; }
+  .guide-card:hover { border-color: rgba(84,220,208,0.26); background: rgba(84,220,208,0.05); }
   .guide-card strong { font-size: 11.5px; color: #eef4fb; }
   .guide-card p { margin: 0; font-size: 10px; line-height: 1.8; color: #9fb2c8; }
   .guide-card ol { margin: 0; padding-inline-start: 18px; font-size: 10px; line-height: 1.9; color: #a9bbcf; }

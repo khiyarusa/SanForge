@@ -10,3 +10,12 @@
 - [x] English toggle covers shell areas/titles/actions; Persian remains default (RTL).
 - [x] Security/privacy copy explains OS keyring and read-only GTA folder in plain words.
 - [x] Placeholders and template descriptions explain what each pack gives you and that everything is editable/undoable.
+
+## Stage 66 — UI liveliness pass 2 copy check
+
+- [x] Empty states speak like a teammate, not a robot: «هنوز شغلی نساختی»، «خانه‌ای ثبت نشده»، «آیتمی نداری»، «قانونی ذخیره نشده».
+- [x] Loading labels say what is actually loading (اعتبارسنجی، اسکیما، نسخه‌ها، قالب‌ها) with ellipsis, no fake progress claims.
+- [x] Error/empty fallbacks give one concrete next step (بررسی دوباره، چک کردن اتصال هسته، اعمال پک).
+- [x] Buttons stay verbs: «بررسی دوباره»، «ذخیرهٔ نسخه»، «اعمال پک شغل‌ها».
+- [x] No AI-sounding filler; regression test in `src/lib/motion.test.ts` scans all `.svelte` files for banned phrases.
+- [x] Labels remain horizontal (`writing-mode: horizontal-tb`) and drawer copy is short so Persian never stacks letter-under-letter.

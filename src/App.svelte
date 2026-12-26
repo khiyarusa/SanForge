@@ -374,7 +374,11 @@
     <div class="brand">
       <span class="logo" aria-hidden="true">◆</span>
       <span class="name">SanForge</span>
-      <span class="project">{project.state?.ir.project.name ?? 'پروژهٔ بدون نام'}</span>
+      {#if project.state}
+        <span class="project">{project.state.ir.project.name || 'پروژهٔ بدون نام'}</span>
+      {:else}
+        <span class="skeleton sk-project project-loading" role="status" aria-label="در حال خواندن پروژه"></span>
+      {/if}
     </div>
     <div class="toolbar">
       <button
@@ -433,6 +437,8 @@
           <button class="close" onclick={closeDrawer} aria-label={t.close}>✕</button>
         </div>
 
+        {#key activeArea}
+        <div class="pane-enter drawer-pane">
         {#if activeArea === 'scene'}
           <div class="scene-section">
             <div class="section-title">
@@ -624,6 +630,8 @@
           {/if}
           <p class="drawer-note">خروجی همیشه قبلش اعتبارسنجی می‌شه؛ تست بوت واقعی از مرحلهٔ ۰۸ فعال می‌شه.</p>
         {/if}
+        </div>
+        {/key}
       </aside>
     {/if}
   </main>
@@ -693,6 +701,9 @@
     max-width: 190px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .project-loading {
+    margin-inline-start: 9px;
   }
   .toolbar {
     margin-inline-start: auto;
@@ -816,15 +827,21 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(340px, 80vw);
+    width: min(360px, 82vw);
     background: rgba(11, 17, 27, 0.93);
     border-inline-start: 1px solid rgba(255, 255, 255, 0.09);
     backdrop-filter: blur(18px);
-    padding: 15px;
+    padding: 16px 16px 28px;
     z-index: 7;
     box-shadow: -18px 0 50px rgba(0, 0, 0, 0.42);
-    animation: slideIn 220ms cubic-bezier(0.22, 0.9, 0.3, 1);
+    animation: slideIn 240ms cubic-bezier(0.22, 0.9, 0.3, 1);
     overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .drawer-pane {
+    display: grid;
+    gap: 2px;
+    padding-bottom: 4px;
   }
   .drawer-head {
     display: flex;
@@ -834,13 +851,13 @@
   }
   .drawer-head h2 {
     margin: 0;
-    font-size: 15.5px;
+    font-size: 16px;
   }
   .drawer-sub {
     margin: 6px 0 0;
     color: #8ea1b8;
-    font-size: 11px;
-    line-height: 1.8;
+    font-size: 11.5px;
+    line-height: 1.85;
   }
   .close {
     font-family: inherit;
@@ -860,8 +877,8 @@
   }
 .scene-section {
     margin-top: 14px;
-    padding: 11px;
-    border-radius: 13px;
+    padding: 13px;
+    border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.075);
     background: rgba(255, 255, 255, 0.03);
   }
@@ -1073,7 +1090,7 @@
     border-radius: 13px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.035);
-    padding: 11px 12px;
+    padding: 12px 13px;
   }
   .target-card.primary-target {
     border-color: rgba(84, 220, 208, 0.3);
@@ -1339,6 +1356,11 @@
     background: #5fe3d8;
     transform: translateY(-50%);
     box-shadow: 0 0 10px rgba(95, 227, 216, 0.8);
+    animation: indicatorIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes indicatorIn {
+    from { opacity: 0; transform: translateY(-50%) scaleY(0.3); }
+    to { opacity: 1; transform: translateY(-50%) scaleY(1); }
   }
   .area-icon {
     font-size: 13px;

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { project } from '$lib/project.svelte';
   import { formatCount } from '$lib/format';
+  import EmptyState from './EmptyState.svelte';
 
   type Audit = { ts_ms: number; tool: string; summary_fa: string; cost_usd: number };
   type Proposal = { id: string; label_fa: string; preview_fa: string[]; status: string; destructive: boolean };
@@ -394,7 +395,7 @@
 
   <div class="chat-log">
     {#each messages as m, mi (mi)}
-      <div class={m.role === 'user' ? 'msg user' : 'msg assistant'}>
+      <div class={m.role === 'user' ? 'msg user rise-item' : 'msg assistant rise-item'} style={`--i:${Math.min(mi, 8)}`}>
         <span class="who">{m.role === 'user' ? 'تو' : 'ایجنت'}</span>
         <p>{m.content || (busy && mi === messages.length - 1 ? 'داره فکر می‌کنه…' : '')}</p>
         {#if m.steps && m.steps.length > 0}
@@ -412,7 +413,11 @@
       </div>
     {/each}
     {#if messages.length === 0}
-      <p class="empty">یه کار بخواه، مثلاً: «یه دیوار و یه ماشین نزدیک لوس سانتوس بذار و بعد تست بوت بگیر.»</p>
+      <EmptyState
+        compact
+        title="چیزی هنوز نگفته‌ای"
+        text="یه کار بخواه، مثلاً: «یه دیوار و یه ماشین نزدیک لوس سانتوس بذار و بعد تست بوت بگیر.»"
+      />
     {/if}
   </div>
 

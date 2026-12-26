@@ -3,6 +3,8 @@
   import { project } from '$lib/project.svelte';
   import { postTransaction, type TransactionResult } from '$lib/api';
   import { formatCount } from '$lib/format';
+  import EmptyState from './EmptyState.svelte';
+  import Skeleton from './Skeleton.svelte';
 
   type Tab = 'validation' | 'db' | 'project' | 'server';
   type Issue = { code: string; message_fa: string; node?: string };
@@ -36,6 +38,9 @@
   let suite = $state<Suite | null>(null);
   let db = $state<DbSchema | null>(null);
   let snapshots = $state<Snapshot[]>([]);
+  let suiteLoading = $state(false);
+  let dbLoading = $state(false);
+  let snapshotsLoading = $state(false);
   let snapshotLabel = $state('نسخهٔ دستی');
   let importText = $state('');
   let server = $state<ServerStatus>({ ok: true, running: false, log: '', players: [] });
@@ -51,27 +56,36 @@
   let history = $derived(project.state?.history ?? []);
 
   async function loadSuite() {
+    suiteLoading = true;
     try {
       suite = (await (await fetch('/api/validation/suite')).json()) as Suite;
     } catch {
       toast = 'مرکز اعتبارسنجی پاسخ نداد.';
+    } finally {
+      suiteLoading = false;
     }
   }
 
   async function loadDb() {
+    dbLoading = true;
     try {
       db = (await (await fetch('/api/db/schema')).json()) as DbSchema;
     } catch {
       toast = 'نمایشگر دیتابیس پاسخ نداد.';
+    } finally {
+      dbLoading = false;
     }
   }
 
   async function loadSnapshots() {
+    snapshotsLoading = true;
     try {
       const data = (await (await fetch('/api/project/snapshots')).json()) as { snapshots?: Snapshot[] };
       snapshots = data.snapshots ?? [];
     } catch {
       snapshots = [];
+    } finally {
+      snapshotsLoading = false;
     }
   }
 
@@ -277,6 +291,8 @@
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
 
+  {#key tab}
+  <div class="pane-enter et-pane">
   {#if tab === 'validation'}
     <div class="suite-head">
       <strong>مرکز خطاها</strong>
@@ -292,7 +308,10 @@
         <span class="stat">دیتابیس {formatCount(suite.by_area.database ?? 0)}</span>
       </div>
       {#if suite.total === 0}
-        <p class="clean">همه‌چیز سالمه: مختصات، سقف‌ها، ارجاع‌ها، اقتصاد، دیالوگ‌ها (≤۴۰۹۶) و SQL پارامتری پاس شدن.</p>
+        <div class="clean">
+          <span class="clean-badge" aria-hidden="true">✓</span>
+          <p>همه‌چیز سالمه: مختصات، سقف‌ها، ارجاع‌ها، اقتصاد، دیالوگ‌ها (≤۴۰۹۶) و SQL پارامتری پاس شدن.</p>
+        </div>
       {:else}
         <ul class="issue-list">
           {#each suite.issues as issue (issue.code + (issue.node ?? ''))}
@@ -306,6 +325,10 @@
           <button class="save" disabled={busy} onclick={fixAll}>اصلاح خودکار همهٔ موارد امن</button>
         {/if}
       {/if}
+    {:else if suiteLoading}
+      <Skeleton rows={4} label="در حال خواندن اعتبارسنجی…" />
+    {:else}
+      <EmptyState compact title="مرکز اعتبارسنجی جواب نداد" text="یه بار «بررسی دوباره» رو بزن؛ اگه بازم نیومد اتصال هسته رو چک کن." />
     {/if}
   {:else if tab === 'db'}
     <div class="suite-head">
@@ -315,7 +338,9 @@
         <button class={db?.database === 'mysql' ? 'mini active' : 'mini'} onclick={() => setDatabase('mysql')}>MySQL</button>
       </div>
     </div>
-    {#if db}
+    {#if dbLoading && !db}
+      <Skeleton rows={3} label="در حال خواندن اسکیما…" />
+    {:else if db}
       <p class="note">دیتابیس فعلی: <b dir="ltr">{db.database}</b> • جدول‌ها: {formatCount(db.tables.length)} • اختلاف SQLite/MySQL: {db.diff.only_sqlite.length + db.diff.only_mysql.length === 0 ? 'صفر (هم‌گام)' : 'داره'}</p>
       <div class="table-list">
         {#each db.tables as [name, cols] (name)}
@@ -324,16 +349,22 @@
             <div class="cols" dir="ltr">{cols.join(', ')}</div>
           </details>
         {/each}
-        {#if db.tables.length === 0}<p class="empty">هنوز پروژه جدولی نداره؛ اول یک پک مثل حساب یا فروشگاه اعمال کن.</p>{/if}
+        {#if db.tables.length === 0}
+          <EmptyState compact title="هنوز جدولی نداری" text="اول یک پک مثل حساب یا فروشگاه اعمال کن تا جدول‌ها ساخته بشن." />
+        {/if}
       </div>
-    {:else}<p class="empty">در حال خواندن اسکیما…</p>{/if}
+    {:else}
+      <EmptyState compact title="اسکیما نیومد" text="اتصال به هسته رو چک کن و دوباره روی دیتابیس بزن." />
+    {/if}
   {:else if tab === 'project'}
     <div class="suite-head"><strong>نسخه‌ها، پشتیبان و وارد کردن</strong></div>
     <div class="row-line">
       <input bind:value={snapshotLabel} placeholder="اسم نسخه" aria-label="اسم نسخه" />
       <button class="mini active" disabled={busy} onclick={saveSnapshot}>ذخیرهٔ نسخه</button>
     </div>
-    {#if snapshots.length > 0}
+    {#if snapshotsLoading}
+      <Skeleton rows={2} label="در حال خواندن نسخه‌ها…" />
+    {:else if snapshots.length > 0}
       <ul class="snap-list">
         {#each snapshots as s (s.id)}
           <li>
@@ -342,7 +373,9 @@
           </li>
         {/each}
       </ul>
-    {:else}<p class="empty">هنوز نسخه‌ای ذخیره نشده.</p>{/if}
+    {:else}
+      <EmptyState compact title="هنوز نسخه‌ای ذخیره نشده" text="اسم نسخه رو بنویس و «ذخیرهٔ نسخه» رو بزن تا بعداً بتونی برگردی بهش." />
+    {/if}
     <div class="row-line">
       <button class="mini" onclick={downloadBackup}>دانلود پشتیبان JSON</button>
       <button class="mini" onclick={loadSnapshots}>تازه‌سازی</button>
@@ -352,16 +385,16 @@
       <textarea rows="3" dir="ltr" bind:value={importText} placeholder="محتوای فایل پروژه رو اینجا بذار"></textarea>
     </label>
     <button class="mini active" disabled={busy || !importText.trim()} onclick={importProject}>اعتبارسنجی و وارد کردن</button>
-    <div class="history-box">
+      <div class="history-box">
       <strong>تاریخچهٔ تغییرات ({formatCount(history.length)})</strong>
-      {#each history.slice(-12).reverse() as h (h.id)}
-        <div class="hist-row">
+      {#each history.slice(-12).reverse() as h, hi (h.id)}
+        <div class="hist-row rise-item" style={`--i:${Math.min(hi, 8)}`}>
           <span class={h.actor === 'ai' ? 'actor ai' : 'actor'}>{h.actor === 'ai' ? 'ایجنت' : 'انسان'}</span>
           <small>{h.label_fa}</small>
           <small dir="ltr">{new Date(h.ts_ms).toLocaleTimeString('fa-IR')}</small>
         </div>
       {:else}
-        <p class="empty">هنوز تغییری ثبت نشده.</p>
+        <EmptyState compact title="هنوز تغییری ثبت نشده" text="اولین کاری که توی صحنه یا سیستم‌ها انجام بدی، همین‌جا ثبت می‌شه." />
       {/each}
     </div>
   {:else}
@@ -406,12 +439,15 @@
       {/each}
     </div>
   {/if}
+  </div>
+  {/key}
 </section>
 
 <style>
-  .export-tools { margin-top: 12px; display: grid; gap: 8px; }
+  .export-tools { margin-top: 14px; display: grid; gap: 10px; }
+  .et-pane { display: grid; gap: 9px; }
   .et-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .etab { font-family: inherit; font-size: 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); color: #b8c8db; padding: 5px 2px; cursor: pointer; }
+  .etab { font-family: inherit; font-size: 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); color: #b8c8db; padding: 6px 2px; cursor: pointer; }
   .etab.active { background: rgba(84,220,208,0.14); border-color: rgba(84,220,208,0.4); color: #e7fffc; }
   .suite-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: #eef4fb; }
   .mini { font-family: inherit; font-size: 9.5px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #d8e4f2; padding: 4px 7px; cursor: pointer; white-space: nowrap; }
@@ -421,7 +457,13 @@
   .stat { font-size: 9px; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #adbfd2; }
   .stat.ok { background: rgba(52,211,153,0.14); color: #9be7c4; }
   .stat.fail { background: rgba(255,110,100,0.14); color: #ffc4bd; }
-  .clean { margin: 0; font-size: 10px; color: #9be7c4; line-height: 1.8; padding: 7px 8px; border-radius: 9px; border: 1px solid rgba(52,211,153,0.25); background: rgba(52,211,153,0.06); }
+  .clean { display: flex; align-items: center; gap: 9px; margin: 0; padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(52,211,153,0.25); background: rgba(52,211,153,0.06); }
+  .clean p { margin: 0; font-size: 10px; color: #9be7c4; line-height: 1.8; }
+  .clean-badge { width: 24px; height: 24px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: rgba(52,211,153,0.18); color: #b9f6dd; font-size: 12px; border: 1px solid rgba(52,211,153,0.35); animation: cleanPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes cleanPop {
+    from { opacity: 0; transform: scale(0.7); }
+    to { opacity: 1; transform: scale(1); }
+  }
   .issue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .issue-list li { padding: 6px 7px; border-radius: 8px; border: 1px solid rgba(255,120,110,0.2); background: rgba(255,110,100,0.06); display: grid; gap: 2px; font-size: 10px; color: #ffd9d3; }
   .issue-list li div { display: flex; justify-content: space-between; gap: 6px; }
@@ -430,14 +472,16 @@
   .save { font-family: inherit; font-size: 10px; font-weight: 600; border-radius: 9px; border: 1px solid rgba(84,220,208,0.4); background: rgba(84,220,208,0.16); color: #dcfffb; padding: 6px; cursor: pointer; }
   .note { margin: 0; font-size: 9.5px; color: #8fa3ba; line-height: 1.7; }
   .table-list { display: grid; gap: 4px; max-height: 180px; overflow: auto; }
-  .tbl { border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); padding: 5px 7px; font-size: 10px; color: #cfdcea; }
+  .tbl { border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); padding: 6px 8px; font-size: 10px; color: #cfdcea; transition: transform 170ms cubic-bezier(0.22, 0.9, 0.3, 1), border-color 170ms ease, background 170ms ease; }
+  .tbl:hover { transform: translateY(-1px); border-color: rgba(84,220,208,0.28); background: rgba(84,220,208,0.06); }
   .cols { margin-top: 4px; font-size: 9px; color: #8fa3ba; line-height: 1.6; word-break: break-word; }
   .db-btns { display: flex; gap: 4px; }
   .row-line { display: flex; gap: 5px; align-items: center; }
   .row-line input, .fld textarea, .diag-box textarea { flex: 1; min-width: 0; font-family: inherit; font-size: 10px; padding: 5px 7px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #eef4fb; }
   .suite-head select { font-family: inherit; font-size: 9.5px; padding: 4px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #eef4fb; }
   .snap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-  .snap-list li { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 8px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); font-size: 10px; color: #d6e3f1; }
+  .snap-list li { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); font-size: 10px; color: #d6e3f1; transition: transform 170ms cubic-bezier(0.22, 0.9, 0.3, 1), border-color 170ms ease; }
+  .snap-list li:hover { transform: translateY(-1px); border-color: rgba(84,220,208,0.28); }
   .snap-list small { color: #7f93aa; }
   .fld { display: grid; gap: 3px; font-size: 9.5px; color: #8fa3ba; }
   .history-box { display: grid; gap: 4px; padding: 7px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); font-size: 10px; color: #cfdcea; }
@@ -455,5 +499,4 @@
   .diag p { margin: 0; font-size: 9.5px; line-height: 1.7; color: #e3d6b0; }
   .diag small { font-size: 9px; color: #c9bd97; line-height: 1.6; }
   .toast { margin: 0; font-size: 10px; color: #9be7c4; line-height: 1.7; }
-  .empty { margin: 0; font-size: 9.5px; color: #8296ad; line-height: 1.7; }
 </style>

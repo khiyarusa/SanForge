@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { project } from '$lib/project.svelte';
   import { newUuid, postTransaction } from '$lib/api';
+  import EmptyState from './EmptyState.svelte';
 
   type Rule = { id: string; name_fa: string; trigger: unknown; conditions: unknown[]; actions: unknown[]; enabled: boolean };
   type Block = { id: string; kind: string; label_fa: string; children: Block[] };
@@ -139,7 +140,7 @@
           {/each}
         </div>
       {:else}
-        <p class="empty">اول جمله رو ترجمه کن تا بلوک‌ها ساخته بشن.</p>
+        <EmptyState compact title="بلوکی نیست" text="اول جمله رو ترجمه کن تا بلوک‌ها ساخته بشن." />
       {/each}
     </div>
     <div class="pane">
@@ -150,7 +151,7 @@
           <small dir="ltr">{r.actions.length} actions</small>
         </button>
       {:else}
-        <p class="empty">هنوز قانونی ذخیره نشده؛ یا خودت بنویس یا از پک قانون‌ها استفاده کن.</p>
+        <EmptyState compact title="قانونی ذخیره نشده" text="یا خودت بنویس یا از پک قانون‌ها استفاده کن." />
       {/each}
     </div>
   </div>
@@ -179,5 +180,4 @@
   .bkind { font-size: 8px; padding: 1px 5px; border-radius: 999px; background: rgba(60,140,231,0.2); color: #a9d2ff; }
   .rule-row { font-family: inherit; display: flex; justify-content: space-between; gap: 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); color: #dbe7f4; padding: 5px 8px; cursor: pointer; font-size: 10px; text-align: right; }
   .rule-row small { color: #7f93aa; font-size: 8.5px; }
-  .empty { margin: 0; font-size: 9.5px; color: #8296ad; line-height: 1.7; }
 </style>
