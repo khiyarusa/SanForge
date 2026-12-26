@@ -536,6 +536,23 @@ pub fn load_gta_texture_cached(
     Ok((loaded, false))
 }
 
+/// Reads a COL file's bounds from the user's GTA folder read-only (no writes).
+pub fn read_gta_col_bounds(root: &Path, name: &str) -> Result<crate::col::ColBounds, String> {
+    let clean =
+        normalize_asset_name(name, "col").map_err(|e| format!("نام فایل COL نامعتبره: {e}"))?;
+    for rel in [
+        format!("models/collision/{clean}.col"),
+        format!("models/{clean}.col"),
+        format!("data/maps/{clean}.col"),
+    ] {
+        if let Some(path) = resolve_gta_path(root, &rel) {
+            let data = std::fs::read(&path).map_err(|e| format!("خواندن COL نشد: {e}"))?;
+            return crate::col::parse_col_bounds(&data);
+        }
+    }
+    Err("فایل COL در پوشهٔ GTA پیدا نشد.".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

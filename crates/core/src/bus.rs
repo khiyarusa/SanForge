@@ -99,6 +99,10 @@ impl CommandBus {
         &self.ir
     }
 
+    pub fn ir_mut(&mut self) -> &mut Ir {
+        &mut self.ir
+    }
+
     pub fn snapshot(&self) -> BusSnapshot {
         BusSnapshot {
             ir: self.ir.clone(),

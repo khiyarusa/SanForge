@@ -89,6 +89,7 @@ impl_has_id!(
     RaceDef,
     AudioStream,
     LayerDef,
+    TurfWar,
 );
 
 fn finite_in_world(p: Vec3) -> bool {
@@ -356,6 +357,16 @@ pub enum Command {
     CatalogAddRecent {
         key: String,
     },
+    /// Replaces the whole project atomically (snapshot restore / import).
+    ReplaceProject {
+        ir: Box<Ir>,
+    },
+    TurfWarSet {
+        war: TurfWar,
+    },
+    TurfWarDelete {
+        id: Uuid,
+    },
 }
 
 enum SystemEdit {
@@ -457,6 +468,8 @@ impl Command {
             Command::ExtensionDelete { id } => s.extensions.retain(|x| x.id != *id),
             Command::AudioStreamSet { stream } => upsert(&mut s.audio_streams, stream.clone()),
             Command::AudioStreamDelete { id } => s.audio_streams.retain(|x| x.id != *id),
+            Command::TurfWarSet { war } => upsert(&mut s.turf_wars, war.clone()),
+            Command::TurfWarDelete { id } => s.turf_wars.retain(|x| x.id != *id),
             Command::SetPrice {
                 table_id,
                 key,
@@ -765,6 +778,21 @@ impl Command {
             }
             Command::SetTarget { .. } | Command::SetDatabase { .. } => Ok(()),
             Command::SetProjectName { name } => check_name(name),
+            Command::ReplaceProject { ir: next } => {
+                if next.project.name.trim().is_empty() {
+                    return Err(vec![Issue::new(
+                        "empty_name",
+                        "اسم پروژه نمی‌تونه خالی باشه.",
+                    )]);
+                }
+                if next.version != crate::ir::IR_VERSION {
+                    return Err(vec![Issue::new(
+                        "ir_version",
+                        "نسخهٔ پروژه واردشده با این نسخهٔ SanForge نمی‌خونه.",
+                    )]);
+                }
+                Ok(())
+            }
             Command::LayerDelete { id } => {
                 if !ir.systems.layers.iter().any(|l| l.id == *id) {
                     return Err(vec![Issue::new(
@@ -921,6 +949,10 @@ impl Command {
                 let old = std::mem::replace(&mut ir.project.name, name.clone());
                 Command::SetProjectName { name: old }
             }
+            Command::ReplaceProject { ir: next } => {
+                let old = std::mem::replace(ir, (**next).clone());
+                Command::ReplaceProject { ir: Box::new(old) }
+            }
             _ => {
                 let old = ir.systems.clone();
                 let new_systems = self
@@ -1033,6 +1065,9 @@ impl Command {
             Command::ReorderSteps { .. } => "جابه‌جایی مرحله‌های مأموریت".to_string(),
             Command::CatalogToggleFavorite { .. } => "علاقه‌مندی کاتالوگ".to_string(),
             Command::CatalogAddRecent { .. } => "ثبت اخیر کاتالوگ".to_string(),
+            Command::ReplaceProject { .. } => "جایگزینی کل پروژه".to_string(),
+            Command::TurfWarSet { war } => format!("ذخیرهٔ جنگ قلمرو «{}»", war.name_fa),
+            Command::TurfWarDelete { .. } => "حذف جنگ قلمرو".to_string(),
         }
     }
 }

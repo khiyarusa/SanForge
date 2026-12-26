@@ -1,5 +1,19 @@
 {
   "nodes": {
+    "032c55a0-186c-4dde-9184-ff7261f83277": {
+      "id": "032c55a0-186c-4dde-9184-ff7261f83277",
+      "name": "بیمارستان مرکزی",
+      "node": {
+        "kind": "hospital",
+        "label": "بیمارستان",
+        "pos": {
+          "x": 1175.0,
+          "y": -1325.0,
+          "z": 14.0
+        },
+        "type": "point_of_interest"
+      }
+    },
     "0bca1315-f2fa-4b2f-9eba-2ad7113e92bc": {
       "id": "0bca1315-f2fa-4b2f-9eba-2ad7113e92bc",
       "name": "مقر خبرگزاری",
@@ -131,6 +145,34 @@
         "type": "point_of_interest"
       }
     },
+    "5253a3d3-7f0a-4c44-89b2-cd5c0fee5509": {
+      "id": "5253a3d3-7f0a-4c44-89b2-cd5c0fee5509",
+      "name": "خبرگزاری شهر",
+      "node": {
+        "kind": "news",
+        "label": "خبرگزاری",
+        "pos": {
+          "x": 1430.0,
+          "y": -1600.0,
+          "z": 15.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "529cb454-fb7f-4ae1-830c-5aa651d47b8c": {
+      "id": "529cb454-fb7f-4ae1-830c-5aa651d47b8c",
+      "name": "ساختمان دولت",
+      "node": {
+        "kind": "government",
+        "label": "دولت",
+        "pos": {
+          "x": 1470.0,
+          "y": -1750.0,
+          "z": 19.0
+        },
+        "type": "point_of_interest"
+      }
+    },
     "5fc9b498-35e4-497c-808b-863a3132e2c3": {
       "id": "5fc9b498-35e4-497c-808b-863a3132e2c3",
       "name": "نقطهٔ پیک موتوری",
@@ -228,6 +270,22 @@
         "type": "spawn"
       }
     },
+    "8bad9fbb-4a3c-4ea6-842e-a9f56610c921": {
+      "id": "8bad9fbb-4a3c-4ea6-842e-a9f56610c921",
+      "name": "خبرنگار میدانی",
+      "node": {
+        "dialogue": "خبر داغ داری؟ به خبرگزاری بگو.",
+        "pos": {
+          "x": 1432.0,
+          "y": -1598.0,
+          "z": 15.0
+        },
+        "rot": 90.0,
+        "scenario": "reporter",
+        "skin": 147,
+        "type": "actor"
+      }
+    },
     "bb6e4b65-4d87-4ce5-8200-244694923b84": {
       "id": "bb6e4b65-4d87-4ce5-8200-244694923b84",
       "name": "نقطهٔ راننده کامیون",
@@ -285,6 +343,22 @@
           "z": 14.0
         },
         "type": "point_of_interest"
+      }
+    },
+    "e7c8c14e-ed3d-466d-871e-a83deeb298fb": {
+      "id": "e7c8c14e-ed3d-466d-871e-a83deeb298fb",
+      "name": "دکتر کشیک",
+      "node": {
+        "dialogue": "سلام! اگر زخمی شدی اینجا درمانت می‌کنیم.",
+        "pos": {
+          "x": 1178.0,
+          "y": -1322.0,
+          "z": 14.0
+        },
+        "rot": 180.0,
+        "scenario": "medic",
+        "skin": 274,
+        "type": "actor"
       }
     },
     "fdb2636a-d109-4d0d-9da1-6853ab51e4c2": {
@@ -350,7 +424,21 @@
         "weather": 1
       }
     ],
-    "audio_streams": [],
+    "audio_streams": [
+      {
+        "enabled": false,
+        "id": "820e048a-1981-48cc-9ae9-c342dee6a4e6",
+        "name_fa": "استریم صدای نمونه",
+        "pos": {
+          "x": 1500.0,
+          "y": -1700.0,
+          "z": 14.0
+        },
+        "radius": 80.0,
+        "url": "",
+        "volume": 0.5
+      }
+    ],
     "businesses": [
       {
         "enabled": true,
@@ -468,6 +556,34 @@
         },
         "reward": 15000,
         "start_clock": "21:00"
+      },
+      {
+        "enabled": true,
+        "id": "e0eb82a8-5a26-4038-989d-609e125a65b6",
+        "interval_s": 10800,
+        "kind": "derby",
+        "name_fa": "دریبی شبانه",
+        "pos": {
+          "x": 1500.0,
+          "y": -1680.0,
+          "z": 14.0
+        },
+        "reward": 8000,
+        "start_clock": "20:30"
+      },
+      {
+        "enabled": true,
+        "id": "0ab46bf0-30b6-4dac-9203-ede01d8657ca",
+        "interval_s": 10800,
+        "kind": "treasure_hunt",
+        "name_fa": "شکار گنج",
+        "pos": {
+          "x": 1500.0,
+          "y": -1680.0,
+          "z": 14.0
+        },
+        "reward": 6000,
+        "start_clock": "18:00"
       }
     ],
     "extensions": [],
@@ -1346,7 +1462,94 @@
       "spike_strips_enabled": true,
       "wanted_max_stars": 6
     },
-    "prefabs": [],
+    "prefabs": [
+      {
+        "built_in": true,
+        "category_fa": "شهری",
+        "id": "f2f761ef-dd17-490e-9be6-644350fd1ede",
+        "items": [
+          {
+            "model": 1256,
+            "name_fa": "نیمکت",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          {
+            "model": 1256,
+            "name_fa": "نیمکت",
+            "pos": {
+              "x": 4.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          {
+            "model": 1238,
+            "name_fa": "سطل زباله",
+            "pos": {
+              "x": 2.0,
+              "y": 2.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        ],
+        "name_fa": "ست نیمکت پارک"
+      },
+      {
+        "built_in": true,
+        "category_fa": "رویداد",
+        "id": "4eb534fa-ce10-45e7-942a-07a8323ad4f0",
+        "items": [
+          {
+            "model": 19473,
+            "name_fa": "ستون",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          {
+            "model": 19473,
+            "name_fa": "ستون",
+            "pos": {
+              "x": 4.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        ],
+        "name_fa": "پناهگاه چک‌پوینت"
+      }
+    ],
     "races": [
       {
         "checkpoint_ids": [
@@ -1500,6 +1703,19 @@
       }
     ],
     "textdraws": [],
+    "turf_wars": [
+      {
+        "attacker_faction": "bf76645a-015c-4b3e-a9fa-008b3d3db7bb",
+        "defender_faction": "af58ae76-1dd3-4610-8f42-3daea4e97fd2",
+        "duration_s": 900,
+        "enabled": true,
+        "id": "56f46b48-41f4-44cb-b42d-136b7ea9eb7d",
+        "name_fa": "جنگ قلمرو خیابان",
+        "reward": 15000,
+        "start_clock": "22:00",
+        "turf_node": "6e97444f-0b0d-4c68-b487-39ab5e0b8671"
+      }
+    ],
     "vehicles": {
       "dealerships": [
         {

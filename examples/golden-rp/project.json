@@ -1,0 +1,1782 @@
+{
+  "nodes": {
+    "032c55a0-186c-4dde-9184-ff7261f83277": {
+      "id": "032c55a0-186c-4dde-9184-ff7261f83277",
+      "name": "بیمارستان مرکزی",
+      "node": {
+        "kind": "hospital",
+        "label": "بیمارستان",
+        "pos": {
+          "x": 1175.0,
+          "y": -1325.0,
+          "z": 14.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "0bca1315-f2fa-4b2f-9eba-2ad7113e92bc": {
+      "id": "0bca1315-f2fa-4b2f-9eba-2ad7113e92bc",
+      "name": "مقر خبرگزاری",
+      "node": {
+        "kind": "news",
+        "label": "مقر خبرگزاری",
+        "pos": {
+          "x": 1430.0,
+          "y": -1600.0,
+          "z": 15.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "0fe326c9-4e27-46a8-9843-1c8666debde1": {
+      "id": "0fe326c9-4e27-46a8-9843-1c8666debde1",
+      "name": "گاراژ شهر",
+      "node": {
+        "kind": "garage",
+        "label": "گاراژ شهر",
+        "pos": {
+          "x": 1180.0,
+          "y": -1350.0,
+          "z": 13.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "1599988a-c62d-42fa-abaf-c72472f4a9a5": {
+      "id": "1599988a-c62d-42fa-abaf-c72472f4a9a5",
+      "name": "بانک",
+      "node": {
+        "kind": "bank",
+        "label": "بانک",
+        "pos": {
+          "x": 1460.0,
+          "y": -1740.0,
+          "z": 14.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "1d7358e4-18f8-4834-8465-cdfd490f6c54": {
+      "id": "1d7358e4-18f8-4834-8465-cdfd490f6c54",
+      "name": "نقطهٔ ماهی‌گیر",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": -2000.0,
+          "y": 1400.0,
+          "z": 8.0
+        },
+        "text": "نقطهٔ کار ماهی‌گیر",
+        "type": "text_label_3d"
+      }
+    },
+    "1f1508f3-5b8f-4944-b379-b62873937f88": {
+      "id": "1f1508f3-5b8f-4944-b379-b62873937f88",
+      "name": "مقر دولت",
+      "node": {
+        "kind": "government",
+        "label": "مقر دولت",
+        "pos": {
+          "x": 1470.0,
+          "y": -1750.0,
+          "z": 19.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "1f44caa3-13f6-452f-9230-f79b391be55c": {
+      "id": "1f44caa3-13f6-452f-9230-f79b391be55c",
+      "name": "نقطهٔ مأمور زباله",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": 1360.0,
+          "y": -1650.0,
+          "z": 17.0
+        },
+        "text": "نقطهٔ کار مأمور زباله",
+        "type": "text_label_3d"
+      }
+    },
+    "25e4e362-3c01-45fb-bdc7-f20821b56392": {
+      "id": "25e4e362-3c01-45fb-bdc7-f20821b56392",
+      "name": "نقطهٔ معدن‌کار",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": -2100.0,
+          "y": -200.0,
+          "z": 13.0
+        },
+        "text": "نقطهٔ کار معدن‌کار",
+        "type": "text_label_3d"
+      }
+    },
+    "3e417974-525c-405c-af05-1abd784a522a": {
+      "id": "3e417974-525c-405c-af05-1abd784a522a",
+      "name": "اینتریور خانهٔ نمونه",
+      "node": {
+        "depth": 12.0,
+        "height": 4.0,
+        "interior_id": 3,
+        "pos": {
+          "x": 250.0,
+          "y": 300.0,
+          "z": 10.0
+        },
+        "type": "interior",
+        "width": 14.0
+      }
+    },
+    "3f5de47e-9146-473a-ae43-ebefc9a9d6ba": {
+      "id": "3f5de47e-9146-473a-ae43-ebefc9a9d6ba",
+      "name": "مقر گنگ خیابان",
+      "node": {
+        "kind": "garage",
+        "label": "مقر گنگ خیابان",
+        "pos": {
+          "x": 1480.0,
+          "y": -1720.0,
+          "z": 13.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "5253a3d3-7f0a-4c44-89b2-cd5c0fee5509": {
+      "id": "5253a3d3-7f0a-4c44-89b2-cd5c0fee5509",
+      "name": "خبرگزاری شهر",
+      "node": {
+        "kind": "news",
+        "label": "خبرگزاری",
+        "pos": {
+          "x": 1430.0,
+          "y": -1600.0,
+          "z": 15.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "529cb454-fb7f-4ae1-830c-5aa651d47b8c": {
+      "id": "529cb454-fb7f-4ae1-830c-5aa651d47b8c",
+      "name": "ساختمان دولت",
+      "node": {
+        "kind": "government",
+        "label": "دولت",
+        "pos": {
+          "x": 1470.0,
+          "y": -1750.0,
+          "z": 19.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "5fc9b498-35e4-497c-808b-863a3132e2c3": {
+      "id": "5fc9b498-35e4-497c-808b-863a3132e2c3",
+      "name": "نقطهٔ پیک موتوری",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": 1620.0,
+          "y": -1200.0,
+          "z": 27.0
+        },
+        "text": "نقطهٔ کار پیک موتوری",
+        "type": "text_label_3d"
+      }
+    },
+    "627ef22b-c527-47cd-9dc7-3913e7b3a35f": {
+      "id": "627ef22b-c527-47cd-9dc7-3913e7b3a35f",
+      "name": "چک‌پوینت مسابقه ۱",
+      "node": {
+        "pos": {
+          "x": 1600.0,
+          "y": -1650.0,
+          "z": 14.0
+        },
+        "radius": 6.0,
+        "type": "race_checkpoint"
+      }
+    },
+    "6524bb22-f889-4ba3-b6e0-280307ab15b5": {
+      "id": "6524bb22-f889-4ba3-b6e0-280307ab15b5",
+      "name": "مقر پلیس لس سانتوس",
+      "node": {
+        "kind": "police",
+        "label": "مقر پلیس لس سانتوس",
+        "pos": {
+          "x": 1555.0,
+          "y": -1675.0,
+          "z": 16.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "66326c85-54cd-4617-830f-991ed1e363e1": {
+      "id": "66326c85-54cd-4617-830f-991ed1e363e1",
+      "name": "عابربانک",
+      "node": {
+        "kind": "atm",
+        "label": "عابربانک",
+        "pos": {
+          "x": 1520.0,
+          "y": -1690.0,
+          "z": 14.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "6e97444f-0b0d-4c68-b487-39ab5e0b8671": {
+      "id": "6e97444f-0b0d-4c68-b487-39ab5e0b8671",
+      "name": "قلمرو گنگ خیابان",
+      "node": {
+        "label": "قلمرو گنگ خیابان",
+        "max_x": 1560.0,
+        "max_y": -1660.0,
+        "min_x": 1400.0,
+        "min_y": -1780.0,
+        "owner_faction": "bf76645a-015c-4b3e-a9fa-008b3d3db7bb",
+        "type": "zone",
+        "zone_kind": "gang"
+      }
+    },
+    "7ce848aa-3b99-4f6c-aa5a-839219087bfe": {
+      "id": "7ce848aa-3b99-4f6c-aa5a-839219087bfe",
+      "name": "چک‌پوینت مسابقه ۲",
+      "node": {
+        "pos": {
+          "x": 1700.0,
+          "y": -1750.0,
+          "z": 14.0
+        },
+        "radius": 6.0,
+        "type": "race_checkpoint"
+      }
+    },
+    "8858930c-c6c6-4f44-a494-2c121caa0c23": {
+      "id": "8858930c-c6c6-4f44-a494-2c121caa0c23",
+      "name": "اسپاون شروع",
+      "node": {
+        "pos": {
+          "x": 1751.1,
+          "y": -2106.45,
+          "z": 13.55
+        },
+        "rot": 180.0,
+        "skin": 0,
+        "type": "spawn"
+      }
+    },
+    "8bad9fbb-4a3c-4ea6-842e-a9f56610c921": {
+      "id": "8bad9fbb-4a3c-4ea6-842e-a9f56610c921",
+      "name": "خبرنگار میدانی",
+      "node": {
+        "dialogue": "خبر داغ داری؟ به خبرگزاری بگو.",
+        "pos": {
+          "x": 1432.0,
+          "y": -1598.0,
+          "z": 15.0
+        },
+        "rot": 90.0,
+        "scenario": "reporter",
+        "skin": 147,
+        "type": "actor"
+      }
+    },
+    "bb6e4b65-4d87-4ce5-8200-244694923b84": {
+      "id": "bb6e4b65-4d87-4ce5-8200-244694923b84",
+      "name": "نقطهٔ راننده کامیون",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": -40.0,
+          "y": -1130.0,
+          "z": 5.0
+        },
+        "text": "نقطهٔ کار راننده کامیون",
+        "type": "text_label_3d"
+      }
+    },
+    "bc5b113a-8493-4184-b7fc-2352031822bb": {
+      "id": "bc5b113a-8493-4184-b7fc-2352031822bb",
+      "name": "نقطهٔ مکانیک",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": 1160.0,
+          "y": -1360.0,
+          "z": 17.0
+        },
+        "text": "نقطهٔ کار مکانیک",
+        "type": "text_label_3d"
+      }
+    },
+    "c23475dd-1c51-451e-b851-838db1011115": {
+      "id": "c23475dd-1c51-451e-b851-838db1011115",
+      "name": "نقطهٔ راننده تاکسی",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": 1740.0,
+          "y": -1860.0,
+          "z": 16.6
+        },
+        "text": "نقطهٔ کار راننده تاکسی",
+        "type": "text_label_3d"
+      }
+    },
+    "c5af774e-a7e9-475b-8b3d-06a2a18d2dd9": {
+      "id": "c5af774e-a7e9-475b-8b3d-06a2a18d2dd9",
+      "name": "مقر اورژانس",
+      "node": {
+        "kind": "hospital",
+        "label": "مقر اورژانس",
+        "pos": {
+          "x": 1175.0,
+          "y": -1325.0,
+          "z": 14.0
+        },
+        "type": "point_of_interest"
+      }
+    },
+    "e7c8c14e-ed3d-466d-871e-a83deeb298fb": {
+      "id": "e7c8c14e-ed3d-466d-871e-a83deeb298fb",
+      "name": "دکتر کشیک",
+      "node": {
+        "dialogue": "سلام! اگر زخمی شدی اینجا درمانت می‌کنیم.",
+        "pos": {
+          "x": 1178.0,
+          "y": -1322.0,
+          "z": 14.0
+        },
+        "rot": 180.0,
+        "scenario": "medic",
+        "skin": 274,
+        "type": "actor"
+      }
+    },
+    "fdb2636a-d109-4d0d-9da1-6853ab51e4c2": {
+      "id": "fdb2636a-d109-4d0d-9da1-6853ab51e4c2",
+      "name": "نقطهٔ کشاورز",
+      "node": {
+        "color": 4292905727,
+        "distance": 40.0,
+        "pos": {
+          "x": -400.0,
+          "y": -1450.0,
+          "z": 29.0
+        },
+        "text": "نقطهٔ کار کشاورز",
+        "type": "text_label_3d"
+      }
+    }
+  },
+  "project": {
+    "database": "sqlite",
+    "name": "Golden RP",
+    "target": "open_mp"
+  },
+  "systems": {
+    "accounts": {
+      "enabled": true,
+      "max_admin_level": 5,
+      "max_characters": 3,
+      "password_min_len": 8,
+      "require_login": true,
+      "save_interval_s": 300,
+      "spawn_selection": true,
+      "sql_parameterized": true
+    },
+    "admin": {
+      "anti_cheat_max_speed_kmh": 420.0,
+      "anti_cheat_money_delta": 1000000,
+      "anti_cheat_teleport_distance": 900.0,
+      "anti_cheat_weapon_check": true,
+      "default_level": 0,
+      "enabled": true,
+      "freeze_enabled": true,
+      "jail_enabled": true,
+      "owner_level": 5,
+      "reports_enabled": true,
+      "spectate_enabled": true,
+      "warn_history_limit": 10
+    },
+    "ambience_zones": [
+      {
+        "audio_url": "",
+        "audio_volume": 0.5,
+        "enabled": true,
+        "id": "2386e2fe-88a6-45a9-a602-18c6b6032bc6",
+        "name_fa": "حال‌وهوای مرکز شهر",
+        "pos": {
+          "x": 1500.0,
+          "y": -1700.0,
+          "z": 14.0
+        },
+        "radius": 120.0,
+        "time_hour": 20,
+        "weather": 1
+      }
+    ],
+    "audio_streams": [
+      {
+        "enabled": false,
+        "id": "820e048a-1981-48cc-9ae9-c342dee6a4e6",
+        "name_fa": "استریم صدای نمونه",
+        "pos": {
+          "x": 1500.0,
+          "y": -1700.0,
+          "z": 14.0
+        },
+        "radius": 80.0,
+        "url": "",
+        "volume": 0.5
+      }
+    ],
+    "businesses": [
+      {
+        "enabled": true,
+        "for_sale": true,
+        "id": "26fc68e7-11cd-49fe-af5d-827d357202d4",
+        "income_per_hour": 1800,
+        "kind_fa": "سوپرمارکت",
+        "name_fa": "سوپرمارکت محله",
+        "owner": "",
+        "pos": {
+          "x": 1510.0,
+          "y": -1700.0,
+          "z": 14.0
+        },
+        "price": 60000
+      }
+    ],
+    "catalog_favorites": [],
+    "catalog_recent": [],
+    "code_fragments": [],
+    "dialogs": [
+      {
+        "body_fa": "نام کاربری و رمزت رو بنویس؛ اگه حساب نداری ثبت‌نام کن.",
+        "button_cancel_fa": "ثبت‌نام",
+        "button_ok_fa": "ورود",
+        "enabled": true,
+        "id": "127dc1e7-1268-4223-8b0e-4fa1f50923a2",
+        "items": [],
+        "kind": "input",
+        "name_fa": "ورود بازیکن",
+        "title_fa": "ورود به حساب"
+      },
+      {
+        "body_fa": "",
+        "button_cancel_fa": "بستن",
+        "button_ok_fa": "استفاده",
+        "enabled": true,
+        "id": "6df92f3c-a405-483a-97fa-e750240106dd",
+        "items": [
+          {
+            "action": "close",
+            "text_fa": "آب معدنی"
+          },
+          {
+            "action": "close",
+            "text_fa": "برگر"
+          }
+        ],
+        "kind": "list",
+        "name_fa": "کوله‌پشتی",
+        "title_fa": "کوله‌پشتی"
+      },
+      {
+        "body_fa": "قانون‌ها رو توی چت بخون و از پلیس کمک بگیر.",
+        "button_cancel_fa": "",
+        "button_ok_fa": "فهمیدم",
+        "enabled": true,
+        "id": "b6c2dd43-2767-4865-b0c0-fd2fe16e5e14",
+        "items": [],
+        "kind": "message",
+        "name_fa": "خوش‌آمد",
+        "title_fa": "به سرور خوش اومدی"
+      }
+    ],
+    "economy": {
+      "anti_dupe_checks": true,
+      "atm_enabled": true,
+      "bank_interest_bps": 25,
+      "enabled": true,
+      "inflation_percent": 0.0,
+      "paycheck_interval_s": 3600,
+      "price_tables": [
+        {
+          "entries": [
+            {
+              "key": "food",
+              "label_fa": "غذا",
+              "price": 25
+            },
+            {
+              "key": "water",
+              "label_fa": "آب",
+              "price": 10
+            },
+            {
+              "key": "fuel",
+              "label_fa": "بنزین (لیتر)",
+              "price": 4
+            },
+            {
+              "key": "repair",
+              "label_fa": "تعمیر ماشین",
+              "price": 150
+            }
+          ],
+          "id": "4c1e81e1-699a-4bd1-a653-750209b96da4",
+          "name_fa": "جدول قیمت اصلی"
+        }
+      ],
+      "starting_bank": 1000,
+      "starting_money": 5000,
+      "tax_percent": 5.0
+    },
+    "events": [
+      {
+        "enabled": true,
+        "id": "97e56a24-f9a5-46d1-bfa9-e8f7da9b37c4",
+        "interval_s": 7200,
+        "kind": "race",
+        "name_fa": "مسابقهٔ شبانه",
+        "pos": {
+          "x": 1500.0,
+          "y": -1650.0,
+          "z": 14.0
+        },
+        "reward": 15000,
+        "start_clock": "21:00"
+      },
+      {
+        "enabled": true,
+        "id": "e0eb82a8-5a26-4038-989d-609e125a65b6",
+        "interval_s": 10800,
+        "kind": "derby",
+        "name_fa": "دریبی شبانه",
+        "pos": {
+          "x": 1500.0,
+          "y": -1680.0,
+          "z": 14.0
+        },
+        "reward": 8000,
+        "start_clock": "20:30"
+      },
+      {
+        "enabled": true,
+        "id": "0ab46bf0-30b6-4dac-9203-ede01d8657ca",
+        "interval_s": 10800,
+        "kind": "treasure_hunt",
+        "name_fa": "شکار گنج",
+        "pos": {
+          "x": 1500.0,
+          "y": -1680.0,
+          "z": 14.0
+        },
+        "reward": 6000,
+        "start_clock": "18:00"
+      }
+    ],
+    "extensions": [],
+    "factions": [
+      {
+        "description_fa": "دستهٔ پلیس لس سانتوس با مقر، رنک و ماشین.",
+        "enabled": true,
+        "hq": {
+          "x": 1555.0,
+          "y": -1675.0,
+          "z": 16.0
+        },
+        "id": "e469b824-25ab-4a75-9791-aa62b31b5089",
+        "kind": "police",
+        "name_fa": "پلیس لس سانتوس",
+        "ranks": [
+          {
+            "level": 1,
+            "permissions": [
+              "duty"
+            ],
+            "salary": 400,
+            "title_fa": "عضو"
+          },
+          {
+            "level": 2,
+            "permissions": [
+              "duty",
+              "arrest"
+            ],
+            "salary": 800,
+            "title_fa": "سرگروه"
+          },
+          {
+            "level": 3,
+            "permissions": [
+              "duty",
+              "arrest",
+              "manage"
+            ],
+            "salary": 1400,
+            "title_fa": "فرمانده"
+          }
+        ],
+        "treasury": 50000,
+        "turfs": [],
+        "vehicles": [
+          {
+            "color1": 0,
+            "color2": 1,
+            "model": 596,
+            "pos": {
+              "x": 1561.0,
+              "y": -1675.0,
+              "z": 16.0
+            }
+          }
+        ]
+      },
+      {
+        "description_fa": "دستهٔ اورژانس با مقر، رنک و ماشین.",
+        "enabled": true,
+        "hq": {
+          "x": 1175.0,
+          "y": -1325.0,
+          "z": 14.0
+        },
+        "id": "d2460a55-8486-4abf-9996-8b1303105de2",
+        "kind": "medical",
+        "name_fa": "اورژانس",
+        "ranks": [
+          {
+            "level": 1,
+            "permissions": [
+              "duty"
+            ],
+            "salary": 400,
+            "title_fa": "عضو"
+          },
+          {
+            "level": 2,
+            "permissions": [
+              "duty",
+              "arrest"
+            ],
+            "salary": 800,
+            "title_fa": "سرگروه"
+          },
+          {
+            "level": 3,
+            "permissions": [
+              "duty",
+              "arrest",
+              "manage"
+            ],
+            "salary": 1400,
+            "title_fa": "فرمانده"
+          }
+        ],
+        "treasury": 50000,
+        "turfs": [],
+        "vehicles": [
+          {
+            "color1": 0,
+            "color2": 1,
+            "model": 596,
+            "pos": {
+              "x": 1181.0,
+              "y": -1325.0,
+              "z": 14.0
+            }
+          }
+        ]
+      },
+      {
+        "description_fa": "دستهٔ دولت با مقر، رنک و ماشین.",
+        "enabled": true,
+        "hq": {
+          "x": 1470.0,
+          "y": -1750.0,
+          "z": 19.0
+        },
+        "id": "af58ae76-1dd3-4610-8f42-3daea4e97fd2",
+        "kind": "government",
+        "name_fa": "دولت",
+        "ranks": [
+          {
+            "level": 1,
+            "permissions": [
+              "duty"
+            ],
+            "salary": 400,
+            "title_fa": "عضو"
+          },
+          {
+            "level": 2,
+            "permissions": [
+              "duty",
+              "arrest"
+            ],
+            "salary": 800,
+            "title_fa": "سرگروه"
+          },
+          {
+            "level": 3,
+            "permissions": [
+              "duty",
+              "arrest",
+              "manage"
+            ],
+            "salary": 1400,
+            "title_fa": "فرمانده"
+          }
+        ],
+        "treasury": 50000,
+        "turfs": [],
+        "vehicles": [
+          {
+            "color1": 0,
+            "color2": 1,
+            "model": 596,
+            "pos": {
+              "x": 1476.0,
+              "y": -1750.0,
+              "z": 19.0
+            }
+          }
+        ]
+      },
+      {
+        "description_fa": "دستهٔ گنگ خیابان با مقر، رنک و ماشین.",
+        "enabled": true,
+        "hq": {
+          "x": 1480.0,
+          "y": -1720.0,
+          "z": 13.0
+        },
+        "id": "bf76645a-015c-4b3e-a9fa-008b3d3db7bb",
+        "kind": "gang",
+        "name_fa": "گنگ خیابان",
+        "ranks": [
+          {
+            "level": 1,
+            "permissions": [
+              "duty"
+            ],
+            "salary": 400,
+            "title_fa": "عضو"
+          },
+          {
+            "level": 2,
+            "permissions": [
+              "duty",
+              "arrest"
+            ],
+            "salary": 800,
+            "title_fa": "سرگروه"
+          },
+          {
+            "level": 3,
+            "permissions": [
+              "duty",
+              "arrest",
+              "manage"
+            ],
+            "salary": 1400,
+            "title_fa": "فرمانده"
+          }
+        ],
+        "treasury": 50000,
+        "turfs": [
+          "6e97444f-0b0d-4c68-b487-39ab5e0b8671"
+        ],
+        "vehicles": [
+          {
+            "color1": 0,
+            "color2": 1,
+            "model": 596,
+            "pos": {
+              "x": 1486.0,
+              "y": -1720.0,
+              "z": 13.0
+            }
+          }
+        ]
+      },
+      {
+        "description_fa": "دستهٔ خبرگزاری با مقر، رنک و ماشین.",
+        "enabled": true,
+        "hq": {
+          "x": 1430.0,
+          "y": -1600.0,
+          "z": 15.0
+        },
+        "id": "bbd721aa-528a-4635-8876-28a107b21e81",
+        "kind": "news",
+        "name_fa": "خبرگزاری",
+        "ranks": [
+          {
+            "level": 1,
+            "permissions": [
+              "duty"
+            ],
+            "salary": 400,
+            "title_fa": "عضو"
+          },
+          {
+            "level": 2,
+            "permissions": [
+              "duty",
+              "arrest"
+            ],
+            "salary": 800,
+            "title_fa": "سرگروه"
+          },
+          {
+            "level": 3,
+            "permissions": [
+              "duty",
+              "arrest",
+              "manage"
+            ],
+            "salary": 1400,
+            "title_fa": "فرمانده"
+          }
+        ],
+        "treasury": 50000,
+        "turfs": [],
+        "vehicles": [
+          {
+            "color1": 0,
+            "color2": 1,
+            "model": 596,
+            "pos": {
+              "x": 1436.0,
+              "y": -1600.0,
+              "z": 15.0
+            }
+          }
+        ]
+      }
+    ],
+    "houses": [
+      {
+        "enabled": true,
+        "for_sale": true,
+        "furniture": [
+          {
+            "model": 2315,
+            "name_fa": "مبل",
+            "pos": {
+              "x": 1.0,
+              "y": 1.0,
+              "z": 10.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          {
+            "model": 1796,
+            "name_fa": "تخت",
+            "pos": {
+              "x": 5.0,
+              "y": 3.0,
+              "z": 10.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 90.0
+            }
+          }
+        ],
+        "id": "53535f3b-5a6c-421e-996c-d9c49c5c4917",
+        "interior_id": 3,
+        "interior_node": "3e417974-525c-405c-af05-1abd784a522a",
+        "keys": [],
+        "locked": true,
+        "name_fa": "خانهٔ نمونهٔ لس سانتوس",
+        "owner": "",
+        "pos": {
+          "x": 1490.0,
+          "y": -1730.0,
+          "z": 14.0
+        },
+        "price": 85000,
+        "rent": 2000,
+        "vehicle_models": [
+          400
+        ]
+      }
+    ],
+    "inventory": {
+      "backpack_upgrades": [
+        12,
+        24,
+        40
+      ],
+      "drop_pickups": true,
+      "enabled": true,
+      "max_slots": 24,
+      "max_weight": 40.0,
+      "trade_enabled": true
+    },
+    "items": [
+      {
+        "category_fa": "مصرفی",
+        "description_fa": "آب معدنی قابل خرید از فروشگاه.",
+        "effect": {
+          "hunger": 10,
+          "type": "food"
+        },
+        "id": "5a00c5d8-4599-42d4-96cb-3785de33442a",
+        "max_stack": 10,
+        "name_fa": "آب معدنی",
+        "price": 10,
+        "usable": true,
+        "weight": 0.5
+      },
+      {
+        "category_fa": "مصرفی",
+        "description_fa": "برگر قابل خرید از فروشگاه.",
+        "effect": {
+          "amount": 25,
+          "type": "heal"
+        },
+        "id": "df7954c4-252a-4570-b753-46e67c4424e4",
+        "max_stack": 10,
+        "name_fa": "برگر",
+        "price": 25,
+        "usable": true,
+        "weight": 0.4
+      },
+      {
+        "category_fa": "مصرفی",
+        "description_fa": "جعبه کمک‌های اولیه قابل خرید از فروشگاه.",
+        "effect": {
+          "amount": 75,
+          "type": "heal"
+        },
+        "id": "51c68b4a-a933-4d4e-b959-4483141b5975",
+        "max_stack": 10,
+        "name_fa": "جعبه کمک‌های اولیه",
+        "price": 120,
+        "usable": true,
+        "weight": 1.0
+      },
+      {
+        "category_fa": "مصرفی",
+        "description_fa": "جلیقه ضدگلوله قابل خرید از فروشگاه.",
+        "effect": {
+          "amount": 50,
+          "type": "armor"
+        },
+        "id": "ed3d7f88-e15e-49d9-a09e-1794879441c6",
+        "max_stack": 10,
+        "name_fa": "جلیقه ضدگلوله",
+        "price": 350,
+        "usable": true,
+        "weight": 3.0
+      },
+      {
+        "category_fa": "ابزار",
+        "description_fa": "گوشی برای کوله‌پشتی.",
+        "effect": {
+          "type": "none"
+        },
+        "id": "3bf3e962-49e6-41ed-a21d-e9255251d2cf",
+        "max_stack": 5,
+        "name_fa": "گوشی",
+        "price": 300,
+        "usable": false,
+        "weight": 0.3
+      },
+      {
+        "category_fa": "ابزار",
+        "description_fa": "بی‌سیم برای کوله‌پشتی.",
+        "effect": {
+          "type": "none"
+        },
+        "id": "4aed7ee7-ab1e-43ec-b623-7b3bd56de40d",
+        "max_stack": 5,
+        "name_fa": "بی‌سیم",
+        "price": 450,
+        "usable": false,
+        "weight": 0.8
+      },
+      {
+        "category_fa": "ابزار",
+        "description_fa": "قیچی سیم برای کوله‌پشتی.",
+        "effect": {
+          "type": "none"
+        },
+        "id": "b04429e8-f3bb-4fb1-9c21-c5ee57ec0a1f",
+        "max_stack": 5,
+        "name_fa": "قیچی سیم",
+        "price": 200,
+        "usable": false,
+        "weight": 0.5
+      }
+    ],
+    "jobs": [
+      {
+        "description_fa": "شغل راننده تاکسی با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": 420,
+        "enabled": true,
+        "id": "ca399e1c-0076-4bc4-a30a-e678893b3552",
+        "name_fa": "راننده تاکسی",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 700,
+            "skin": 61,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 1050,
+            "skin": 61,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 61,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار راننده تاکسی",
+            "pos": {
+              "x": 1740.0,
+              "y": -1860.0,
+              "z": 13.6
+            },
+            "radius": 4.0,
+            "vehicle_model": 420
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل مکانیک با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": 525,
+        "enabled": true,
+        "id": "6c3ce8b1-a49b-4bea-b4ae-e6ca40f73e50",
+        "name_fa": "مکانیک",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 900,
+            "skin": 50,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 1350,
+            "skin": 50,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 50,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار مکانیک",
+            "pos": {
+              "x": 1160.0,
+              "y": -1360.0,
+              "z": 14.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 525
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل راننده کامیون با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": 403,
+        "enabled": true,
+        "id": "9fd994c4-3e93-49d0-a080-7919d9965d60",
+        "name_fa": "راننده کامیون",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 1100,
+            "skin": 253,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 1650,
+            "skin": 253,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 253,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار راننده کامیون",
+            "pos": {
+              "x": -40.0,
+              "y": -1130.0,
+              "z": 2.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 403
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل کشاورز با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": 532,
+        "enabled": true,
+        "id": "0ac46e2a-942c-4747-9596-8bae9c7970a9",
+        "name_fa": "کشاورز",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 650,
+            "skin": 158,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 975,
+            "skin": 158,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 158,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار کشاورز",
+            "pos": {
+              "x": -400.0,
+              "y": -1450.0,
+              "z": 26.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 532
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل پیک موتوری با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": null,
+        "enabled": true,
+        "id": "d8cd021c-be71-46b3-8549-44f63ddb08f1",
+        "name_fa": "پیک موتوری",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 550,
+            "skin": 0,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 825,
+            "skin": 0,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 0,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار پیک موتوری",
+            "pos": {
+              "x": 1620.0,
+              "y": -1200.0,
+              "z": 24.0
+            },
+            "radius": 4.0,
+            "vehicle_model": null
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل مأمور زباله با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": 408,
+        "enabled": true,
+        "id": "b0cc0381-8c3d-4f9f-9656-07565b85d9a9",
+        "name_fa": "مأمور زباله",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 600,
+            "skin": 0,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 900,
+            "skin": 0,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 0,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار مأمور زباله",
+            "pos": {
+              "x": 1360.0,
+              "y": -1650.0,
+              "z": 14.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 408
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل معدن‌کار با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": 414,
+        "enabled": true,
+        "id": "2e5c1ff9-61ed-459e-9fe8-c70e7954e02e",
+        "name_fa": "معدن‌کار",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 1200,
+            "skin": 0,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 1800,
+            "skin": 0,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 0,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار معدن‌کار",
+            "pos": {
+              "x": -2100.0,
+              "y": -200.0,
+              "z": 10.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 414
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل ماهی‌گیر با شیفت، حقوق و نقطهٔ کار روی نقشه.",
+        "duty_vehicle": 453,
+        "enabled": true,
+        "id": "abff94a2-aa3f-4157-888a-74be04811126",
+        "name_fa": "ماهی‌گیر",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 800,
+            "skin": 0,
+            "title_fa": "کارآموز"
+          },
+          {
+            "level": 2,
+            "paycheck": 1200,
+            "skin": 0,
+            "title_fa": "کارشناس"
+          }
+        ],
+        "uniform_skin": 0,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار ماهی‌گیر",
+            "pos": {
+              "x": -2000.0,
+              "y": 1400.0,
+              "z": 5.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 453
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل پزشک.",
+        "duty_vehicle": 416,
+        "enabled": true,
+        "id": "d6c49fa8-14b2-4709-82e3-1e3c075c53b7",
+        "name_fa": "پزشک",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 900,
+            "skin": 274,
+            "title_fa": "کارآموز"
+          }
+        ],
+        "uniform_skin": 274,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار پزشک",
+            "pos": {
+              "x": 1175.0,
+              "y": -1325.0,
+              "z": 14.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 416
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل خبرنگار.",
+        "duty_vehicle": 582,
+        "enabled": true,
+        "id": "3a5cdc08-6c4e-4f0e-ba37-cc340086fec2",
+        "name_fa": "خبرنگار",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 900,
+            "skin": 147,
+            "title_fa": "کارآموز"
+          }
+        ],
+        "uniform_skin": 147,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار خبرنگار",
+            "pos": {
+              "x": 1430.0,
+              "y": -1600.0,
+              "z": 15.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 582
+          }
+        ]
+      },
+      {
+        "description_fa": "شغل کارمند دولت.",
+        "duty_vehicle": 405,
+        "enabled": true,
+        "id": "e3c68b09-6e53-42d9-bd9e-fdcf3cc74a63",
+        "name_fa": "کارمند دولت",
+        "ranks": [
+          {
+            "level": 1,
+            "paycheck": 900,
+            "skin": 57,
+            "title_fa": "کارآموز"
+          }
+        ],
+        "uniform_skin": 57,
+        "work_points": [
+          {
+            "label_fa": "نقطهٔ کار کارمند دولت",
+            "pos": {
+              "x": 1470.0,
+              "y": -1750.0,
+              "z": 19.0
+            },
+            "radius": 4.0,
+            "vehicle_model": 405
+          }
+        ]
+      }
+    ],
+    "layers": [],
+    "menus": [],
+    "missions": [
+      {
+        "description_fa": "بسته رو از فروشگاه بردار و به گاراژ برسون.",
+        "enabled": true,
+        "id": "f1ffaae7-7034-4f54-a77d-213b72bd56fe",
+        "name_fa": "اولین تحویل",
+        "repeatable": true,
+        "required_faction": null,
+        "required_job": null,
+        "reward_money": 500,
+        "steps": [
+          {
+            "id": "0559578e-fd81-472a-b69c-f550beb2c7d8",
+            "kind": {
+              "pos": {
+                "x": 1510.0,
+                "y": -1700.0,
+                "z": 14.0
+              },
+              "radius": 4.0,
+              "type": "go_to"
+            },
+            "reward_item": null,
+            "reward_money": 100,
+            "timer_s": 180,
+            "title_fa": "برو به فروشگاه"
+          },
+          {
+            "id": "3c2b822e-2478-4242-b46a-1b18bf651eeb",
+            "kind": {
+              "pos": {
+                "x": 1180.0,
+                "y": -1350.0,
+                "z": 13.0
+              },
+              "type": "deliver"
+            },
+            "reward_item": null,
+            "reward_money": 400,
+            "timer_s": null,
+            "title_fa": "بسته رو برسون"
+          }
+        ]
+      }
+    ],
+    "police": {
+      "bail_per_star": 1000,
+      "cells": [
+        {
+          "id": "7ea4009d-c5f3-4df1-a9bf-d23b39f8cf00",
+          "interior": 1,
+          "name_fa": "سلول ۱",
+          "pos": {
+            "x": 260.0,
+            "y": 77.0,
+            "z": 1002.0
+          }
+        }
+      ],
+      "dispatch_enabled": true,
+      "enabled": true,
+      "fine_per_star": 500,
+      "jail_interior": 1,
+      "jail_pos": {
+        "x": 260.0,
+        "y": 77.0,
+        "z": 1002.0
+      },
+      "jail_seconds_per_star": 60,
+      "police_faction": "e469b824-25ab-4a75-9791-aa62b31b5089",
+      "roadblocks_enabled": true,
+      "spike_strips_enabled": true,
+      "wanted_max_stars": 6
+    },
+    "prefabs": [
+      {
+        "built_in": true,
+        "category_fa": "شهری",
+        "id": "f2f761ef-dd17-490e-9be6-644350fd1ede",
+        "items": [
+          {
+            "model": 1256,
+            "name_fa": "نیمکت",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          {
+            "model": 1256,
+            "name_fa": "نیمکت",
+            "pos": {
+              "x": 4.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          {
+            "model": 1238,
+            "name_fa": "سطل زباله",
+            "pos": {
+              "x": 2.0,
+              "y": 2.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        ],
+        "name_fa": "ست نیمکت پارک"
+      },
+      {
+        "built_in": true,
+        "category_fa": "رویداد",
+        "id": "4eb534fa-ce10-45e7-942a-07a8323ad4f0",
+        "items": [
+          {
+            "model": 19473,
+            "name_fa": "ستون",
+            "pos": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          },
+          {
+            "model": 19473,
+            "name_fa": "ستون",
+            "pos": {
+              "x": 4.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "rot": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        ],
+        "name_fa": "پناهگاه چک‌پوینت"
+      }
+    ],
+    "races": [
+      {
+        "checkpoint_ids": [
+          "627ef22b-c527-47cd-9dc7-3913e7b3a35f",
+          "7ce848aa-3b99-4f6c-aa5a-839219087bfe"
+        ],
+        "enabled": true,
+        "entry_fee": 500,
+        "id": "7e8218f0-0726-4c29-8798-82c18e6dccfc",
+        "kind": "race",
+        "lobby_pos": {
+          "x": 1480.0,
+          "y": -1620.0,
+          "z": 14.0
+        },
+        "min_players": 2,
+        "name_fa": "حلقهٔ دور لس سانتوس",
+        "reward": 10000
+      }
+    ],
+    "rules": [
+      {
+        "actions": [
+          {
+            "text_fa": "خوش اومدی! اول قوانین رو بخون.",
+            "type": "send_message"
+          },
+          {
+            "amount": 250,
+            "type": "give_money"
+          }
+        ],
+        "conditions": [
+          {
+            "type": "always"
+          }
+        ],
+        "enabled": true,
+        "id": "7cab3af2-ae4f-4f05-b6b7-19366dffa4f6",
+        "name_fa": "خوش‌آمد و هدیهٔ شروع",
+        "trigger": {
+          "type": "on_player_spawn"
+        }
+      },
+      {
+        "actions": [
+          {
+            "text_fa": "شیفت تاکسی شروع شد.",
+            "type": "send_message"
+          },
+          {
+            "amount": 50,
+            "type": "give_money"
+          }
+        ],
+        "conditions": [
+          {
+            "amount": 0,
+            "type": "money_at_least"
+          }
+        ],
+        "enabled": true,
+        "id": "2a8cb4c2-9136-4761-977a-6ebf7c9d5f1e",
+        "name_fa": "شروع کار تاکسی با دستور",
+        "trigger": {
+          "command": "taxi",
+          "type": "on_command"
+        }
+      },
+      {
+        "actions": [
+          {
+            "count": 1,
+            "item_id": "5a00c5d8-4599-42d4-96cb-3785de33442a",
+            "type": "give_item"
+          }
+        ],
+        "conditions": [
+          {
+            "type": "always"
+          }
+        ],
+        "enabled": true,
+        "id": "4fdcf954-506a-417e-9ac8-546a5bd6cd32",
+        "name_fa": "استفاده از آب",
+        "trigger": {
+          "command": "drink",
+          "type": "on_command"
+        }
+      },
+      {
+        "actions": [
+          {
+            "dialog_id": "b6c2dd43-2767-4865-b0c0-fd2fe16e5e14",
+            "type": "open_dialog"
+          }
+        ],
+        "conditions": [
+          {
+            "type": "always"
+          }
+        ],
+        "enabled": true,
+        "id": "e954aeff-c33f-47a8-a73d-7dcd34570cd0",
+        "name_fa": "باز کردن دیالوگ خوش‌آمد",
+        "trigger": {
+          "command": "welcome",
+          "type": "on_command"
+        }
+      }
+    ],
+    "shops": [
+      {
+        "enabled": true,
+        "entrance_node": null,
+        "id": "59455ebb-b3c9-40d4-bf0d-35f570e27fd3",
+        "interior": 0,
+        "kind": "twenty_four_seven",
+        "name_fa": "سوپرمارکت ۲۴ ساعته",
+        "owner_business": "26fc68e7-11cd-49fe-af5d-827d357202d4",
+        "pos": {
+          "x": 1510.0,
+          "y": -1700.0,
+          "z": 14.0
+        },
+        "restock_interval_s": 600,
+        "stock": [
+          {
+            "item_id": "5a00c5d8-4599-42d4-96cb-3785de33442a",
+            "name_fa": "آب معدنی",
+            "price": 10,
+            "restock_amount": 20,
+            "stock": 50
+          },
+          {
+            "item_id": "df7954c4-252a-4570-b753-46e67c4424e4",
+            "name_fa": "برگر",
+            "price": 25,
+            "restock_amount": 10,
+            "stock": 30
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "enabled": true,
+        "id": "2b978298-5fb5-4c82-bec7-5ccabf7d7272",
+        "name_fa": "سرور کامل RP",
+        "template_id": "full_rp"
+      }
+    ],
+    "textdraws": [],
+    "turf_wars": [
+      {
+        "attacker_faction": "bf76645a-015c-4b3e-a9fa-008b3d3db7bb",
+        "defender_faction": "af58ae76-1dd3-4610-8f42-3daea4e97fd2",
+        "duration_s": 900,
+        "enabled": true,
+        "id": "56f46b48-41f4-44cb-b42d-136b7ea9eb7d",
+        "name_fa": "جنگ قلمرو خیابان",
+        "reward": 15000,
+        "start_clock": "22:00",
+        "turf_node": "6e97444f-0b0d-4c68-b487-39ab5e0b8671"
+      }
+    ],
+    "vehicles": {
+      "dealerships": [
+        {
+          "enabled": true,
+          "id": "48723a09-26ea-4681-8973-3e71b9755c72",
+          "models": [
+            400,
+            411,
+            416,
+            420,
+            596
+          ],
+          "name_fa": "نمایشگاه لس سانتوس",
+          "pos": {
+            "x": 1500.0,
+            "y": -1600.0,
+            "z": 14.0
+          }
+        }
+      ],
+      "enabled": true,
+      "fuel_capacity_l": 50.0,
+      "fuel_consumption_per_km": 0.12,
+      "fuel_enabled": true,
+      "impound_fee": 1500,
+      "insurance_enabled": true,
+      "insurance_rate_percent": 4.0,
+      "ownership_enabled": true,
+      "pools": [
+        {
+          "faction": null,
+          "id": "629d1024-136e-4ccf-a2af-581305a20b87",
+          "job": "ca399e1c-0076-4bc4-a30a-e678893b3552",
+          "models": [
+            420
+          ],
+          "name_fa": "استخر ماشین تاکسی",
+          "pos": {
+            "x": 1740.0,
+            "y": -1860.0,
+            "z": 13.6
+          }
+        }
+      ],
+      "repair_cost_per_hp": 50,
+      "tuning_enabled": true
+    },
+    "weather_cycles": [
+      {
+        "enabled": true,
+        "id": "1d2802b6-5cc2-4c5d-95b8-9c253ecda8a1",
+        "interval_s": 900,
+        "name_fa": "چرخهٔ آب‌وهوای روزانه",
+        "weathers": [
+          0,
+          1,
+          2,
+          16
+        ]
+      }
+    ]
+  },
+  "version": 1
+}

@@ -586,7 +586,11 @@ pub fn is_destructive(tx: &Transaction, ir: &Ir) -> bool {
             .ok()
             .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(str::to_string))
             .unwrap_or_default();
-        if name.contains("delete") || name == "remove_node" || name == "restore_node" {
+        if name.contains("delete")
+            || name == "remove_node"
+            || name == "restore_node"
+            || name == "replace_project"
+        {
             return true;
         }
         if name == "code_fragment_set" {

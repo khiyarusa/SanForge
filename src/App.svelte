@@ -5,13 +5,47 @@
   import TextdrawEditor from './components/TextdrawEditor.svelte';
   import CodeEditor from './components/CodeEditor.svelte';
   import SystemsPanel from './components/SystemsPanel.svelte';
+  import ExportTools from './components/ExportTools.svelte';
   import LogicBuilder from './components/LogicBuilder.svelte';
   import AiPanel from './components/AiPanel.svelte';
+  import HelpPanel from './components/HelpPanel.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
   import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
 
-  type AreaId = 'scene' | 'systems' | 'build' | 'export' | 'ai';
+  type AreaId = 'scene' | 'systems' | 'build' | 'export' | 'ai' | 'help';
+  type Lang = 'fa' | 'en';
+  let lang = $state<Lang>('fa');
+  const copy = {
+    fa: {
+      brand: 'SanForge', undo: 'واگرد', redo: 'از نو', ready: 'آماده', export: 'خروجی بگیر',
+      creator: 'ساختهٔ امین', close: 'بستن',
+      areas: { scene: 'صحنه', systems: 'سیستم‌ها', build: 'ساخت', export: 'خروجی و تست', ai: 'چت و ساخت', help: 'راهنما' },
+      titles: {
+        scene: 'صحنه و لایه‌ها', sceneSub: 'ناحیه‌ها، اینتریور، بودجهٔ آبجکت و استریمینگ.',
+        systems: 'سیستم‌های بازی', systemsSub: 'هر سیستم کارت و فرم خودش رو داره؛ همه روی یک IR.',
+        build: 'ساخت منطق', buildSub: 'از جمله تا کد، هر روش همون داده رو می‌بینه.',
+        ai: 'چت و ساخت با ایجنت', aiSub: 'با API خودت؛ زنده روی نقشه، امن و قابل واگرد.',
+        export: 'خروجی و تست', exportSub: 'هدف اصلی open.mp؛ سازگاری با SA-MP کلاسیک.',
+        help: 'راهنمای داخل برنامه', helpSub: 'راهنمای کوتاه، خروجی اول قدم‌به‌قدم و میان‌برها.',
+      },
+    },
+    en: {
+      brand: 'SanForge', undo: 'Undo', redo: 'Redo', ready: 'Ready', export: 'Export',
+      creator: 'Made by Amin', close: 'Close',
+      areas: { scene: 'Scene', systems: 'Systems', build: 'Build', export: 'Export & Test', ai: 'Chat & Build', help: 'Help' },
+      titles: {
+        scene: 'Scene & Layers', sceneSub: 'Zones, interiors, object budget and streaming.',
+        systems: 'Game Systems', systemsSub: 'Every system has its own cards and forms on one IR.',
+        build: 'Build Logic', buildSub: 'From sentences to code — all views over the same data.',
+        ai: 'Chat & Build with Agent', aiSub: 'Your own API, live on the map, safe and undoable.',
+        export: 'Export & Test', exportSub: 'open.mp primary; SA-MP classic compatibility.',
+        help: 'In-app help', helpSub: 'Quick guides, first export walkthrough and shortcuts.',
+      },
+    },
+  };
+  let t = $derived(copy[lang]);
+  let dir: 'rtl' | 'ltr' = $derived(lang === 'fa' ? 'rtl' : 'ltr');
 
   const areas: { id: AreaId; label: string; icon: string; key: string }[] = [
     { id: 'scene', label: 'صحنه', icon: '◈', key: '۱' },
@@ -19,6 +53,7 @@
     { id: 'build', label: 'ساخت', icon: '⚙', key: '۳' },
     { id: 'export', label: 'خروجی و تست', icon: '⇪', key: '۴' },
     { id: 'ai', label: 'چت و ساخت', icon: '◈', key: '۵' },
+    { id: 'help', label: 'راهنما', icon: '؟', key: '۶' },
   ];
 
   const systemCards = [
@@ -283,14 +318,16 @@
 
   let drawer = $derived(
     activeArea === 'scene'
-      ? { title: 'صحنه و لایه‌ها', sub: 'ناحیه‌ها، اینتریور، بودجهٔ آبجکت و استریمینگ.' }
+      ? { title: t.titles.scene, sub: t.titles.sceneSub }
       : activeArea === 'systems'
-        ? { title: 'سیستم‌های بازی', sub: 'هر سیستم کارت و فرم خودش رو داره؛ همه روی یک IR.' }
+        ? { title: t.titles.systems, sub: t.titles.systemsSub }
         : activeArea === 'build'
-          ? { title: 'ساخت منطق', sub: 'از جمله تا کد، هر روش همون داده رو می‌بینه.' }
+          ? { title: t.titles.build, sub: t.titles.buildSub }
           : activeArea === 'ai'
-            ? { title: 'چت و ساخت با ایجنت', sub: 'با API خودت؛ زنده روی نقشه، امن و قابل واگرد.' }
-            : { title: 'خروجی و تست', sub: 'هدف اصلی open.mp؛ سازگاری با SA-MP کلاسیک.' },
+            ? { title: t.titles.ai, sub: t.titles.aiSub }
+            : activeArea === 'help'
+              ? { title: t.titles.help, sub: t.titles.helpSub }
+              : { title: t.titles.export, sub: t.titles.exportSub },
   );
 
   function selectArea(id: AreaId) {
@@ -322,6 +359,7 @@
     else if (ev.key === '3') selectArea('build');
     else if (ev.key === '4') selectArea('export');
     else if (ev.key === '5') selectArea('ai');
+    else if (ev.key === '6') selectArea('help');
   }
 
   onMount(() => {
@@ -331,7 +369,7 @@
   });
 </script>
 
-<div class="shell" dir="rtl">
+<div class="shell" dir={dir} lang={lang}>
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">◆</span>
@@ -341,23 +379,24 @@
     <div class="toolbar">
       <button
         class="tool"
-        title={project.state?.undo_label_fa ? `واگرد: ${project.state.undo_label_fa} (Ctrl+Z)` : 'واگرد (Ctrl+Z)'}
-        aria-label="واگرد"
+        title={project.state?.undo_label_fa ? `${t.undo}: ${project.state.undo_label_fa} (Ctrl+Z)` : `${t.undo} (Ctrl+Z)`}
+        aria-label={t.undo}
         disabled={!project.canUndo}
         onclick={() => project.undo()}
-      >↩ واگرد</button>
+      >↩ {t.undo}</button>
       <button
         class="tool"
         title={project.state?.redo_label_fa ? `از نو: ${project.state.redo_label_fa} (Ctrl+Shift+Z)` : 'از نو (Ctrl+Shift+Z)'}
-        aria-label="از نو"
+        aria-label={t.redo}
         disabled={!project.canRedo}
         onclick={() => project.redo()}
-      >↪ از نو</button>
-      <span class="status ok" title="بررسی پروژه">
+      >↪ {t.redo}</button>
+      <span class="status ok" role="status" aria-live="polite" title="بررسی پروژه">
         <i></i>
-        {project.connectionError || 'آماده'}
+        {project.connectionError || t.ready}
       </span>
-      <button class="primary" onclick={() => selectArea('export')}>خروجی بگیر</button>
+      <button class="primary" onclick={() => selectArea('export')}>{t.export}</button>
+      <button class="tool lang-toggle" onclick={() => (lang = lang === 'fa' ? 'en' : 'fa')} aria-label="Language toggle">{lang === 'fa' ? 'EN' : 'فا'}</button>
     </div>
     <div class="creator-wrap">
       <button
@@ -367,7 +406,7 @@
         aria-expanded={creatorOpen}
       >
         <span class="creator-dot"></span>
-        <span>ساختهٔ امین</span>
+        <span>{t.creator}</span>
       </button>
       {#if creatorOpen}
         <div class="creator-card" dir="rtl">
@@ -390,7 +429,7 @@
             <h2>{drawer.title}</h2>
             <p class="drawer-sub">{drawer.sub}</p>
           </div>
-          <button class="close" onclick={closeDrawer} aria-label="بستن">✕</button>
+          <button class="close" onclick={closeDrawer} aria-label={t.close}>✕</button>
         </div>
 
         {#if activeArea === 'scene'}
@@ -483,7 +522,10 @@
           <p class="drawer-note">دیالوگ و منو همین الان زنده ساخته می‌شن؛ بقیهٔ روش‌های ساخت مرحله‌به‌مرحله اضافه می‌شن.</p>
         {:else if activeArea === 'ai'}
           <AiPanel />
+        {:else if activeArea === 'help'}
+          <HelpPanel />
         {:else if activeArea === 'export'}
+          <ExportTools />
           <div class="target-cards">
             <div class="target-card primary-target">
               <div class="target-head">
@@ -590,11 +632,11 @@
       <button
         class={activeArea === area.id ? 'area active' : 'area'}
         onclick={() => selectArea(area.id)}
-        title={`${area.label} (${area.key})`}
+        title={`${t.areas[area.id]} (${area.key})`}
         aria-current={activeArea === area.id ? 'page' : undefined}
       >
         <span class="area-icon" aria-hidden="true">{area.icon}</span>
-        <span class="area-label">{area.label}</span>
+        <span class="area-label">{t.areas[area.id]}</span>
       </button>
     {/each}
   </nav>
@@ -1271,7 +1313,7 @@
     color: #c8d5e5;
     border-radius: 11px;
     padding: 7px 3px;
-    min-height: 48px;
+    min-height: 44px;
     cursor: pointer;
     transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
   }

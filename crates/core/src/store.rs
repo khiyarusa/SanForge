@@ -1,8 +1,10 @@
 //! SQLite project save/load + autosave log for crash recovery.
 
 use crate::canonical::{canonical_json, from_canonical};
+use crate::codegen;
 use crate::ir::Ir;
 use rusqlite::{params, Connection};
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -50,6 +52,12 @@ impl ProjectStore {
                 label_fa TEXT NOT NULL,
                 actor TEXT NOT NULL,
                 affected_json TEXT NOT NULL,
+                ir_json TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS snapshots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts_ms INTEGER NOT NULL,
+                label_fa TEXT NOT NULL,
                 ir_json TEXT NOT NULL
             );",
         )
@@ -124,4 +132,92 @@ impl ProjectStore {
             Ok(None)
         }
     }
+
+    pub fn create_snapshot(&self, label_fa: &str, ir: &Ir) -> Result<i64, String> {
+        let json = canonical_json(ir).map_err(|e| format!("ساخت نسخه نشد: {e}"))?;
+        self.conn
+            .execute(
+                "INSERT INTO snapshots (ts_ms, label_fa, ir_json) VALUES (?1, ?2, ?3)",
+                params![now_ms(), label_fa, json],
+            )
+            .map_err(|e| format!("ذخیرهٔ نسخه نشد: {e}"))?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
+    pub fn list_snapshots(&self) -> Result<Vec<SnapshotInfo>, String> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, ts_ms, label_fa FROM snapshots ORDER BY id DESC LIMIT 100")
+            .map_err(|e| format!("خواندن نسخه‌ها نشد: {e}"))?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(SnapshotInfo {
+                    id: r.get(0)?,
+                    ts_ms: r.get(1)?,
+                    label_fa: r.get(2)?,
+                })
+            })
+            .map_err(|e| format!("خواندن نسخه‌ها نشد: {e}"))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|e| format!("خواندن نسخه‌ها نشد: {e}"))?);
+        }
+        Ok(out)
+    }
+
+    pub fn restore_snapshot(&self, id: i64) -> Result<Ir, String> {
+        let json: String = self
+            .conn
+            .query_row(
+                "SELECT ir_json FROM snapshots WHERE id = ?1",
+                params![id],
+                |r| r.get(0),
+            )
+            .map_err(|_| "این نسخه پیدا نشد.".to_string())?;
+        import_project_json(&json)
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct SnapshotInfo {
+    pub id: i64,
+    pub ts_ms: i64,
+    pub label_fa: String,
+}
+
+/// Validates and imports a project JSON file: malformed JSON or invalid IR is
+/// rejected in Persian without touching the current project.
+pub fn import_project_json(json: &str) -> Result<Ir, String> {
+    if json.len() > 20 * 1024 * 1024 {
+        return Err("حجم فایل پروژه از ۲۰ مگابایت بیشتره.".into());
+    }
+    let ir = from_canonical(json).map_err(|e| format!("فایل پروژه معتبر نیست: {e}"))?;
+    if ir.version != crate::ir::IR_VERSION {
+        return Err(format!(
+            "نسخهٔ فایل پروژه ({}) با این نسخهٔ SanForge ({}) نمی‌خونه.",
+            ir.version,
+            crate::ir::IR_VERSION
+        ));
+    }
+    let issues = ir.validate();
+    if !issues.is_empty() {
+        return Err(format!(
+            "پروژه خطای اعتبارسنجی داره: {}",
+            issues
+                .iter()
+                .map(|i| i.message_fa.clone())
+                .collect::<Vec<_>>()
+                .join(" • ")
+        ));
+    }
+    Ok(ir)
+}
+
+/// Deterministic backup string (canonical pretty JSON with trailing newline).
+pub fn export_backup_json(ir: &Ir) -> Result<String, String> {
+    crate::canonical::canonical_pretty(ir).map_err(|e| format!("ساخت پشتیبان نشد: {e}"))
+}
+
+pub fn _codegen_version_anchor() -> &'static str {
+    codegen::SANFORGE_VERSION
 }

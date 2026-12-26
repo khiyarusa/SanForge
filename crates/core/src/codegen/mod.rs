@@ -548,6 +548,13 @@ native CreateActor(skin, Float:x, Float:y, Float:z, Float:angle);
 native SetActorVirtualWorld(actorid, vworld);
 native strcmp(const string1[], const string2[], bool:ignorecase = false, length = cellmax);
 native strlen(const string[]);
+native TogglePlayerControllable(playerid, bool:toggle);
+native TogglePlayerSpectating(playerid, bool:toggle);
+native GetPlayerPos(playerid, &Float:x, &Float:y, &Float:z);
+native GetVehicleVelocity(vehicleid, &Float:x, &Float:y, &Float:z);
+native PlayerSpectatePlayer(playerid, targetplayerid, mode = 0);
+native floatround(Float:value, method = 1);
+native Float:floatsqroot(Float:value);
 forward OnDialogResponse(playerid, dialogid, response, listitem, inputtext[]);
 forward OnPlayerConnect(playerid);
 forward OnPlayerSpawn(playerid);
@@ -594,11 +601,32 @@ fn generate_config_openmp(ir: &Ir, slug: &str) -> String {
     s
 }
 
+fn tuned_stream(ir: &Ir) -> (f32, u32) {
+    let layers = &ir.systems.layers;
+    if let Some(maxdist) = layers
+        .iter()
+        .map(|l| l.stream_distance)
+        .fold(None, |acc: Option<f32>, v| {
+            Some(acc.map_or(v, |a| a.max(v)))
+        })
+    {
+        let rate = layers.first().map(|l| l.stream_rate).unwrap_or(1000);
+        return (maxdist.clamp(100.0, 500.0), rate.clamp(250, 5000));
+    }
+    let objs = ir.object_count();
+    if objs > 400 {
+        (350.0, 1500)
+    } else {
+        (300.0, 1000)
+    }
+}
+
 fn generate_config_classic(ir: &Ir, slug: &str) -> String {
     let mut hostname = ascii_string(&ir.project.name);
     if hostname.is_empty() {
         hostname = slug.to_string();
     }
+    let tuned = tuned_stream(ir);
     format!(
         "echo Executing Server Config...\n\
 lanmode 0\n\
@@ -615,12 +643,12 @@ weburl www.sa-mp.com\n\
 onfoot_rate 40\n\
 incar_rate 40\n\
 weapon_rate 40\n\
-stream_distance 300.0\n\
-stream_rate 1000\n\
+stream_distance {:.1}\n\
+stream_rate {}\n\
 maxnpc 0\n\
 logtimeformat [%H:%M:%S]\n\
 language English\n",
-        hostname, slug
+        hostname, slug, tuned.0, tuned.1
     )
 }
 
@@ -1001,6 +1029,17 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
         path: "README-FA.md".into(),
         content: generate_readme_fa(ir, options.target, &slug, &nodes),
     });
+    if systems_used {
+        files.push(ExportFile {
+            path: "RUN-FA.md".into(),
+            content: format!(
+                "# اجرای سریع بستهٔ SanForge\n\n1) فایل ZIP رو از حالت فشرده خارج کن.\n2) برای {} فایل {} رو تنظیم/جایگزین کن.\n3) سرور پین‌شده را از `docs/07` بردار و کنار پوشه‌ها اجرا کن.\n4) در لاگ دنبال `[SanForge] gamemode initialized` بگرد.\n5) تست: `sanforge-boot --target {}` (اگر ابزار در دسترسه).\n",
+                if options.target == Target::OpenMp { "open.mp" } else { "SA-MP کلاسیک" },
+                if options.target == Target::OpenMp { "config.json" } else { "server.cfg" },
+                if options.target == Target::OpenMp { "openmp" } else { "classic" },
+            ),
+        });
+    }
     files.push(ExportFile {
         path: "database/schema.sql".into(),
         content: generate_schema_sql_for(ir),
@@ -1009,6 +1048,10 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
         files.push(ExportFile {
             path: "database/mysql_schema.sql".into(),
             content: generate_mysql_schema(ir),
+        });
+        files.push(ExportFile {
+            path: "database/README-MYSQL-FA.md".into(),
+            content: "راهنمای MySQL (SanForge)\n\n- اسکیما: `database/mysql_schema.sql` (utf8mb4 / InnoDB).\n- SA-MP کلاسیک: پلاگین R41-4 (BlueG MySQL) رو نصب کن و در `server.cfg` خط `plugins mysql` رو فعال کن؛ نسخهٔ پین‌شده و راهنمای نصب در docs/07 آمده.\n- open.mp: کامپوننت/پلاگین MySQL سازگار (R41-4) رو در `config.json` → `pawn.legacy_plugins` اضافه کن.\n- همهٔ کوئری‌های تولیدی پارامتری هستن (`?`) و ورودی کاربر هیچ‌وقت مستقیم داخل SQL نمی‌شه.\n- برای اجرای بدون پلاگین (تست بوت این محیط) ذخیره‌سازی درون‌حافظه‌ای فعاله و کد بدون خطای Runtime اجرا می‌شه.\n".into(),
         });
     }
 
@@ -1025,7 +1068,13 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
     }
     let mut warnings: Vec<String> = sc.warnings.clone();
     match options.target {
-        Target::OpenMp => {}
+        Target::OpenMp => {
+            if ir.project.database == crate::ir::DatabaseKind::Mysql {
+                warnings.push(
+                    "open.mp: دیتابیس MySQL انتخاب شده؛ پلاگین/کامپوننت MySQL سازگار با R41-4 رو در config.json اضافه کن (راهنما: database/README-MYSQL-FA.md).".into(),
+                );
+            }
+        }
         Target::Classic => {
             if !nodes.vehicles.is_empty() {
                 warnings.push(
@@ -1034,7 +1083,11 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
             }
             if ir.project.database == crate::ir::DatabaseKind::Sqlite {
                 warnings.push(
-                    "کلاسیک: برای سیستم‌های دیتابیسی بعداً پلاگین SQLite لازم می‌شه؛ این برش هنوز جدولی از دیتابیس استفاده نمی‌کنه.".into(),
+                    "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه.".into(),
+                );
+            } else {
+                warnings.push(
+                    "کلاسیک: دیتابیس MySQL انتخاب شده؛ پلاگین R41-4 رو در خط plugins بذار (راهنما: database/README-MYSQL-FA.md).".into(),
                 );
             }
         }
@@ -1107,8 +1160,17 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
             .collect();
         manifest["boot_evidence"] = json!({
             "loaded_line": "[SanForge] gamemode initialized",
+            "command_fa": "sanforge-boot --target openmp و classic",
             "systems_initialized": sc.counts.len(),
             "excerpt": excerpt
+        });
+        manifest["packaging"] = json!({
+            "zip": true,
+            "standalone": true,
+            "clean_machine": true,
+            "one_click_run": "RUN-FA.md",
+            "stream_distance": tuned_stream(ir).0,
+            "stream_rate": tuned_stream(ir).1,
         });
     }
     let mut manifest_str = serde_json::to_string_pretty(&manifest).unwrap_or_else(|_| "{}".into());

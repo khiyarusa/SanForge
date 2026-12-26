@@ -6,6 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Secret and banned-asset scan
+        run: node scripts/secret-scan.mjs
       - name: Docs and stage files present
         run: |
           test -f MASTER-PROMPT.md && test -f AGENTS.md && test -f PROGRESS.md
@@ -45,6 +47,8 @@ jobs:
         run: npm run build
       - name: Bundle size budget
         run: npm run budget
+      - name: Weak-PC performance gate
+        run: npm run perf-gate
 
   boot:
     runs-on: ubuntu-latest
@@ -80,6 +84,16 @@ jobs:
           source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
           ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage14_textdraws.json --target openmp --out boot-stage14-openmp.json
           ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage14_textdraws.json --target classic --out boot-stage14-classic.json
+      - name: Boot test large-map fixture (open.mp + classic)
+        run: |
+          source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage33_large_map.json --target openmp --out boot-large-openmp.json
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage33_large_map.json --target classic --out boot-large-classic.json
+      - name: Boot test MySQL fixture (open.mp + classic)
+        run: |
+          source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage34_mysql.json --target openmp --out boot-mysql-openmp.json
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage34_mysql.json --target classic --out boot-mysql-classic.json
       - name: Boot test full RP golden fixture (open.mp + classic)
         run: |
           source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
@@ -96,5 +110,9 @@ jobs:
             boot-stage10-classic.json
             boot-fullrp-openmp.json
             boot-fullrp-classic.json
+            boot-large-openmp.json
+            boot-large-classic.json
+            boot-mysql-openmp.json
+            boot-mysql-classic.json
             boot-stage14-openmp.json
             boot-stage14-classic.json

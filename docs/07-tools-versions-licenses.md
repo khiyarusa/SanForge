@@ -81,3 +81,28 @@ property-tested.
   repo; boot-test harness downloads pinned releases in CI/local setup.
 - Generated gamemode code belongs to the user; SanForge templates are licensed
   so users can ship servers built with them.
+
+## Stage additions (34, 48, 51, 54)
+
+- **MySQL export (stage 34):** `mysql_schema.sql` is generated from the same
+  IR schema as SQLite (utf8mb4/InnoDB); classic guidance uses the BlueG R41-4
+  plugin line (`plugins mysql`), open.mp guidance uses a compatible MySQL
+  component/plugin entry in `config.json`. Generated account SQL uses `?`
+  placeholders only. The pinned test servers boot without the plugin using the
+  in-memory auth fallback; no plugin binary is bundled.
+- **Audio (stage 48):** SanForge only accepts user-provided URLs/files for
+  audio streams; no Rockstar audio is bundled, generated, or downloaded.
+- **Extension sandbox (stage 31/54):** extensions are declarative typed
+  command blueprints validated against a capability whitelist
+  (`command.propose`, `template.apply`, `scene.inspect`, `catalog.search`).
+  No filesystem, network, shell, or keyring capabilities exist.
+- **NPM (stage 26):** `codemirror`, `@codemirror/view`, `@codemirror/state`,
+  `@codemirror/lang-cpp` (MIT) added for lazy-loaded direct code editing;
+  loaded as a separate chunk after user opens the Code tab.
+- **Signing (stage 51):** release builds are unsigned and labelled honestly;
+  code signing certificates are an owner item. The Linux portable artifact is
+  a tar.gz under the 60 MB installer budget; Tauri desktop bundling config is
+  present (`src-tauri/`).
+- **User datasets:** map/catalog provenance remains in `data/provenance.json`
+  (OpenSanAndreasMap CC-BY-SA-3.0, Toliak Apache-2.0, MapAndreas, Prineside,
+  open.mp docs MPL-2.0). No GTA install data is committed or exported.

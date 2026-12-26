@@ -1171,6 +1171,36 @@ pub struct AudioStream {
     pub enabled: bool,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct TurfWar {
+    pub id: Uuid,
+    pub name_fa: String,
+    pub attacker_faction: Uuid,
+    pub defender_faction: Option<Uuid>,
+    pub turf_node: Uuid,
+    pub start_clock: String,
+    pub duration_s: u32,
+    pub reward: i64,
+    pub enabled: bool,
+}
+
+impl Default for TurfWar {
+    fn default() -> Self {
+        Self {
+            id: Uuid::nil(),
+            name_fa: "جنگ قلمرو".into(),
+            attacker_faction: Uuid::nil(),
+            defender_faction: None,
+            turf_node: Uuid::nil(),
+            start_clock: "22:00".into(),
+            duration_s: 900,
+            reward: 5_000,
+            enabled: true,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct Systems {
@@ -1204,6 +1234,7 @@ pub struct Systems {
     /// Stage 11: catalog favorites and recent placements (keys are "kind:id").
     pub catalog_favorites: Vec<String>,
     pub catalog_recent: Vec<String>,
+    pub turf_wars: Vec<TurfWar>,
 }
 
 fn in_world(p: Vec3) -> bool {
@@ -1943,6 +1974,9 @@ impl Systems {
             }
         }
         for z in &self.ambience_zones {
+            if !z.enabled {
+                continue;
+            }
             check_pos(z.pos, &z.name_fa, &mut issues);
             if z.radius <= 0.0 || z.audio_volume < 0.0 || z.audio_volume > 1.0 {
                 issues.push(Issue::new(
@@ -1952,6 +1986,9 @@ impl Systems {
             }
         }
         for a in &self.audio_streams {
+            if !a.enabled {
+                continue;
+            }
             check_pos(a.pos, &a.name_fa, &mut issues);
             if a.url.trim().is_empty() {
                 issues.push(Issue::new(
@@ -1988,6 +2025,35 @@ impl Systems {
                         format!("چک‌پوینت مسابقهٔ «{}» پیدا نشد.", r.name_fa),
                     ));
                 }
+            }
+        }
+        for w in &self.turf_wars {
+            check_uuid_unique(&mut seen, w.id, "جنگ‌های قلمرو", &mut issues);
+            if !faction_ids.contains(&w.attacker_faction) {
+                issues.push(Issue::new(
+                    "turf_war_attacker_missing",
+                    format!("دستهٔ مهاجم جنگ «{}» پیدا نشد.", w.name_fa),
+                ));
+            }
+            if let Some(def) = w.defender_faction {
+                if !faction_ids.contains(&def) {
+                    issues.push(Issue::new(
+                        "turf_war_defender_missing",
+                        format!("دستهٔ مدافع جنگ «{}» پیدا نشد.", w.name_fa),
+                    ));
+                }
+            }
+            if !ir.nodes.contains_key(&w.turf_node) {
+                issues.push(Issue::new(
+                    "turf_war_zone_missing",
+                    format!("قلمرو جنگ «{}» پیدا نشد.", w.name_fa),
+                ));
+            }
+            if w.duration_s == 0 || w.reward < 0 {
+                issues.push(Issue::new(
+                    "turf_war_values_invalid",
+                    format!("مدت یا جایزهٔ جنگ «{}» نامعتبره.", w.name_fa),
+                ));
             }
         }
         // Extension sandbox safety check

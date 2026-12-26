@@ -19,7 +19,7 @@
   type Inventory = { enabled: boolean; max_slots: number; max_weight: number; drop_pickups: boolean; trade_enabled: boolean };
   type Police = { enabled: boolean; wanted_max_stars: number; jail_seconds_per_star: number; bail_per_star: number; fine_per_star: number; dispatch_enabled: boolean; cells: { id: string; name_fa: string }[] };
   type Mission = { id: string; name_fa: string; steps: { id: string; title_fa: string; kind: { type: string }; reward_money: number }[]; reward_money: number; enabled: boolean; repeatable: boolean };
-  type World = { weather_cycles?: { id: string; name_fa: string; weathers: number[]; enabled: boolean }[]; races?: { id: string; name_fa: string; kind: string; checkpoint_ids: string[]; reward: number }[]; audio_streams?: { id: string; name_fa: string; url: string }[] };
+  type World = { prefabs?: { id: string; name_fa: string; category_fa: string; items: unknown[] }[]; weather_cycles?: { id: string; name_fa: string; weathers: number[]; enabled: boolean }[]; races?: { id: string; name_fa: string; kind: string; checkpoint_ids: string[]; reward: number }[]; audio_streams?: { id: string; name_fa: string; url: string }[] };
   type Systems = {
     jobs?: Job[]; factions?: Faction[]; economy?: Economy; shops?: Shop[]; businesses?: Business[];
     houses?: House[]; vehicles?: VehicleSys; items?: Item[]; inventory?: Inventory; police?: Police;
@@ -100,6 +100,10 @@
   let stepTitle = $state('برو به نقطهٔ اول');
   let stepX = $state(1500);
   let stepY = $state(-1700);
+  let audioName = $state('صدای محله');
+  let audioUrl = $state('');
+  let audioRadius = $state(80);
+  let audioVolume = $state(0.5);
 
   const tabs: { id: Section; label: string }[] = [
     { id: 'jobs', label: 'شغل‌ها' },
@@ -296,6 +300,35 @@
     if (it.effect?.type === 'money') return `${amt} پول اضافه می‌کنه`;
     return 'بدون اثر مصرفی';
   };
+
+  async function addAudio() {
+    const id = newUuid();
+    await tx(`ساختن استریم صوتی «${audioName}»`, [{
+      type: 'audio_stream_set',
+      stream: { id, name_fa: audioName, url: audioUrl, pos: { x: 1500, y: -1700, z: 14 }, radius: Number(audioRadius), volume: Number(audioVolume), enabled: true },
+    }]);
+  }
+
+  async function placePrefab(p: { id: string; name_fa: string }) {
+    busy = true;
+    toast = '';
+    try {
+      const res = await fetch('/api/helpers/prefab', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefab_id: p.id, origin: { x: 1500, y: -1680, z: 15 } }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        toast = data.issues?.[0]?.message_fa ?? data.error ?? 'گذاشتن پریفب انجام نشد.';
+        return;
+      }
+      project.applyResult(data);
+      toast = `پریفب «${p.name_fa}» روی نقشه گذاشته شد؛ با Ctrl+Z قابل برگشته.`;
+    } finally {
+      busy = false;
+    }
+  }
 
   onMount(async () => {
     try { templates = await fetchTemplates(); } catch { /* offline works */ }
@@ -500,7 +533,25 @@
     </div>
     <div class="card">
       <div class="card-head"><strong>صدای کاربر</strong><span dir="ltr">{world.audio_streams?.length ?? 0}</span></div>
+      <div class="form-grid">
+        <label class="fld"><span>اسم</span><input bind:value={audioName} /></label>
+        <label class="fld"><span>آدرس URL/فایل</span><input dir="ltr" bind:value={audioUrl} placeholder="https://example.com/stream.mp3" /></label>
+        <label class="fld"><span>شعاع پخش</span><input type="number" bind:value={audioRadius} /></label>
+        <label class="fld"><span>صدا (۰ تا ۱)</span><input type="number" step="0.1" bind:value={audioVolume} /></label>
+      </div>
+      <div class="card-actions"><button class="mini" disabled={busy} onclick={addAudio}>افزودن استریم صوتی</button></div>
       <small>فقط لینک یا فایل خود کاربر؛ هیچ صدای راک‌استار توزیع نمی‌شه.</small>
+    </div>
+    <div class="card">
+      <div class="card-head"><strong>کتابخانهٔ پریفب</strong><span dir="ltr">{world.prefabs?.length ?? 0}</span></div>
+      {#each world.prefabs ?? [] as p (p.id)}
+        <div class="card-actions" style="justify-content: space-between; align-items: center;">
+          <small>{p.name_fa} — {p.category_fa} ({p.items.length} آیتم)</small>
+          <button class="mini" disabled={busy} onclick={() => placePrefab(p)}>گذاشتن روی نقشه</button>
+        </div>
+      {:else}
+        <small>هنوز پریفبی نداری؛ از قالب «درمان، خبر و دولت» یا پک کامل استفاده کن.</small>
+      {/each}
     </div>
   {:else}
     <div class="head"><strong>گالری قالب‌ها</strong><span class="tag">{formatCount(templates.length)} قالب</span></div>

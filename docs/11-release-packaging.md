@@ -16,3 +16,18 @@
   never break project files (IR migrations tested per release).
 - **Release gate:** golden gamemode boots on open.mp (primary) and classic;
   screenshot set refreshed; weak-PC budget evidence recorded; PROGRESS updated.
+
+## Verified v1.0.0 pipeline (stage 51/57/59)
+
+- Script: `scripts/build-release.sh` → builds `dist/`, release bins
+  (`sanforge-server`, `sanforge-boot`, `sanforge-export`), docs/licenses,
+  golden RP project and SHA256SUMS into `release/sanforge-<version>-linux-x64.tar.gz`
+  with `release/release-manifest.json` (`signed: false`, honest note).
+- Size budget enforced by the script (≤60 MB). No server binaries or Rockstar
+  assets are baked into exports; the portable build contains only SanForge's
+  own code and the pinned public map docs/provenance.
+- Update check: optional explicit button in Help panel → `GET /api/update/check`
+  returns current version + GitHub releases URL; no automatic network call.
+- Tauri desktop installer config is kept in `src-tauri/` (Windows first);
+  building signed installers requires the Tauri bundler and Amin's signing
+  certificate, so the portable build is labelled unsigned.

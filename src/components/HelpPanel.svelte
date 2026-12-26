@@ -1,0 +1,64 @@
+<script lang="ts">
+  import { formatCount } from '$lib/format';
+  const guides = [
+    { title: '۱. نقشه و چیدمان', body: 'از جستجو یا دسته‌بندی روی نقشه آبجکت و ماشین بذار. با کلیک انتخاب کن، با کشیدن جابه‌جا کن و با پنل ویژگی‌ها بچرخون. ردیف ۵تایی و بررسی تداخل توی همون پنل هست.' },
+    { title: '۲. سیستم‌های بازی', body: 'از بخش «سیستم‌ها» پک آماده اعمال کن یا خودت شغل، دسته، فروشگاه، خانه، ماشین، آیتم، پلیس و مأموریت بساز. همه‌چیز روی یک IR و قابل واگرده.' },
+    { title: '۳. ساخت منطق و منو', body: 'در بخش «ساخت» دیالوگ و منو با پیش‌نمایش زنده بساز، تکست‌دراو رو روی بوم واقعی ۶۴۰×۴۴۸ بذار، قانون فارسی رو با جمله یا بلوک بنویس یا کد مستقیم رو در ناحیهٔ محافظت‌شده ویرایش کن.' },
+    { title: '۴. خروجی و تست بوت', body: 'خروجی open.mp (هدف اصلی) یا SA-MP کلاسیک بگیر، ZIP مستقل دانلود کن و با دکمهٔ تست بوت سرور واقعی رو بالا بیار. کامپایل تنها کافی نیست؛ لود شدن گیم‌مود توی لاگ ملاکه.' },
+    { title: '۵. ایجنت چت‌وساخت', body: 'با API خودت وصل شو؛ کلید فقط توی کی‌چین سیستم ذخیره می‌شه. ایجنت از Command Bus استفاده می‌کنه، کارهای مخرب پیش‌نمایش و تأیید می‌خوان، سقف هزینه و توقف فوری همیشه هست.' },
+    { title: '۶. میان‌برها', body: 'کلیدهای ۱ تا ۶ برای بخش‌ها، Ctrl+Z / Ctrl+Shift+Z برای واگرد و از نو، Ctrl+D برای کپی آیتم، R برای چرخش ۹۰ درجه و Delete برای حذف.' },
+  ];
+  let updateInfo = $state('');
+  async function checkUpdate() {
+    try {
+      const res = await fetch('/api/update/check');
+      const d = (await res.json()) as { ok: boolean; current_version: string; note_fa: string; releases_url: string };
+      updateInfo = `نسخهٔ فعلی ${d.current_version} — ${d.note_fa} ${d.releases_url}`;
+    } catch {
+      updateInfo = 'بررسی به‌روزرسانی انجام نشد.';
+    }
+  }
+</script>
+
+<section class="help-panel" dir="rtl">
+  <p class="lead">راهنمای کوتاه و انسانی SanForge؛ هر مرحله رو ساده انجام بده و هر وقت خواستی با Ctrl+Z برگرد.</p>
+  {#each guides as g (g.title)}
+    <div class="guide-card">
+      <strong>{g.title}</strong>
+      <p>{g.body}</p>
+    </div>
+  {/each}
+  <div class="guide-card export-guide">
+    <strong>خروجی اول — قدم‌به‌قدم</strong>
+    <ol>
+      <li>از بخش «سیستم‌ها» پک دلخواه (یا «سرور کامل RP») رو اعمال کن.</li>
+      <li>به «خروجی و تست» برو و هدف open.mp رو انتخاب کن.</li>
+      <li>دکمهٔ «خروجی open.mp» رو بزن و فایل‌های ساخته‌شده رو ببین.</li>
+      <li>دکمهٔ «تست بوت سرور open.mp» رو بزن تا گیم‌مود واقعاً بالا بیاد.</li>
+      <li>همین کار رو برای SA-MP کلاسیک تکرار کن و ZIP مستقل رو دانلود کن.</li>
+    </ol>
+  </div>
+  <div class="guide-card">
+    <strong>دربارهٔ داده‌ها و امنیت</strong>
+    <p>هیچ دارایی راک‌استاری توزیع نمی‌شه. نقشهٔ پیش‌فرض از منابع عمومی دارای لایسنس استخراج شده و حالت واقعی فقط پوشهٔ GTA خودت رو می‌خونه. کلید API فقط در کی‌چین سیستم می‌مونه.</p>
+  </div>
+  <div class="row">
+    <button class="mini" onclick={checkUpdate}>بررسی به‌روزرسانی (اختیاری)</button>
+    <span class="version" dir="ltr">SanForge v1.0.0 • {formatCount(6)} بخش</span>
+  </div>
+  {#if updateInfo}<p class="update">{updateInfo}</p>{/if}
+</section>
+
+<style>
+  .help-panel { margin-top: 12px; display: grid; gap: 8px; }
+  .lead { margin: 0; font-size: 10.5px; line-height: 1.8; color: #a9bbcf; }
+  .guide-card { padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); display: grid; gap: 4px; }
+  .guide-card strong { font-size: 11.5px; color: #eef4fb; }
+  .guide-card p { margin: 0; font-size: 10px; line-height: 1.8; color: #9fb2c8; }
+  .guide-card ol { margin: 0; padding-inline-start: 18px; font-size: 10px; line-height: 1.9; color: #a9bbcf; }
+  .export-guide { border-color: rgba(84,220,208,0.28); background: rgba(47,184,173,0.07); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .mini { font-family: inherit; font-size: 9.5px; border-radius: 8px; border: 1px solid rgba(84,220,208,0.35); background: rgba(84,220,208,0.12); color: #dcfffb; padding: 5px 8px; cursor: pointer; }
+  .version { font-size: 9px; color: #7f93aa; }
+  .update { margin: 0; font-size: 9.5px; color: #9be7c4; line-height: 1.7; }
+</style>

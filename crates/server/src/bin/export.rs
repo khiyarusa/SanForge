@@ -9,6 +9,7 @@ fn main() {
     let mut fixture = "crates/core/tests/fixtures/golden_slice.json".to_string();
     let mut out = "export-out".to_string();
     let mut target = Target::OpenMp;
+    let mut zip_path: Option<String> = None;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -19,6 +20,10 @@ fn main() {
             "--out" => {
                 i += 1;
                 out = args.get(i).cloned().unwrap_or(out);
+            }
+            "--zip" => {
+                i += 1;
+                zip_path = args.get(i).cloned();
             }
             "--target" => {
                 i += 1;
@@ -43,6 +48,11 @@ fn main() {
                     fs::create_dir_all(parent).unwrap();
                 }
                 fs::write(&path, &file.content).unwrap();
+            }
+            if let Some(zip) = zip_path {
+                let bytes = sanforge_core::zip::package_zip(&pkg);
+                fs::write(&zip, &bytes).unwrap();
+                println!("zip {} bytes -> {}", bytes.len(), zip);
             }
             println!("{} files -> {}", pkg.files.len(), out);
         }

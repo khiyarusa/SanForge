@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { QUALITY_CONFIGS } from './map/quality';
+
+function luminance(hex: string): number {
+  const h = hex.replace('#', '');
+  const rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const lin = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+function contrast(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+describe('accessibility contrast tokens', () => {
+  it('main text and muted labels meet WCAG AA on dark surfaces', () => {
+    expect(contrast('#e8eef8', '#070a10')).toBeGreaterThanOrEqual(7);
+    expect(contrast('#dfe6f2', '#090e17')).toBeGreaterThanOrEqual(7);
+    expect(contrast('#9fb0c6', '#070a10')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#8fa3ba', '#0b1018')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#a9f4ee', '#0b1018')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffc4bd', '#0b1018')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('quality tiers cap pixel ratio for weak devices', () => {
+    expect(QUALITY_CONFIGS.low.maxPixelRatio).toBe(1);
+    expect(QUALITY_CONFIGS.medium.maxPixelRatio).toBeLessThanOrEqual(1.25);
+    expect(QUALITY_CONFIGS.high.maxPixelRatio).toBeLessThanOrEqual(1.5);
+  });
+});

@@ -76,7 +76,11 @@ impl Toolchain {
         })
     }
 
-    fn runner_command(&self, exe: &Path) -> Command {
+    pub(crate) fn pawncc_command_public(&self) -> Command {
+        self.pawncc_command()
+    }
+
+    pub(crate) fn runner_command(&self, exe: &Path) -> Command {
         if let Some(runner) = &self.runner {
             let mut cmd = Command::new(runner);
             if let Some(sysroot) = &self.runner_sysroot {

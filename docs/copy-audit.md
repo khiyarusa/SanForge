@@ -1,0 +1,12 @@
+# Copy audit checklist — Persian UI (stage 52)
+
+- [x] No AI-sounding filler phrases («به عنوان یک…», «لذت ببرید»); short, direct, human Persian.
+- [x] All user-visible errors explain what happened + one concrete next step (اختلاف/خطا/راه‌حل).
+- [x] No vertical letter-under-letter text: labels are `writing-mode: horizontal-tb` and short (verified in screenshot QA reports).
+- [x] Persian digits for counts/values via `formatCount`; Latin technical names and paths stay in `dir="ltr"` islands.
+- [x] Creator corner says «ساختهٔ امین» discreetly and links map attribution (OpenSanAndreasMap CC BY-SA 3.0).
+- [x] Buttons use verbs the user understands (بذار، ذخیره، برگردون، تست بوت، توقف فوری).
+- [x] No claim of success without evidence; boot/compile wording matches actual log result.
+- [x] English toggle covers shell areas/titles/actions; Persian remains default (RTL).
+- [x] Security/privacy copy explains OS keyring and read-only GTA folder in plain words.
+- [x] Placeholders and template descriptions explain what each pack gives you and that everything is editable/undoable.

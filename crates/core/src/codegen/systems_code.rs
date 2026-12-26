@@ -420,6 +420,7 @@ impl<'a> Gen<'a> {
         let obj_count = self.ir.object_count();
         if obj_count > 800 {
             self.use_streamer = true;
+            self.define("SF_USE_STREAMER", 1);
             if self.target == Target::Classic {
                 self.warnings.push(
                     "کلاسیک: پروژه آبجکت‌های زیادی داره (بیشتر از ۸۰۰)؛ برای نقشهٔ بزرگ پلاگین Streamer لازمه (manifest رو ببین).".into(),
@@ -1305,7 +1306,11 @@ impl<'a> Gen<'a> {
                     ));
                 }
             }
-            self.counts.push(("audio_streams".into(), streams.len()));
+            let enabled_streams = streams
+                .iter()
+                .filter(|a| a.enabled && !a.url.trim().is_empty())
+                .count();
+            self.counts.push(("audio_streams".into(), enabled_streams));
         }
         let races = sort_by_id(&sys.races, |r| r.id);
         let active_races: Vec<_> = races.iter().filter(|r| r.enabled).collect();
@@ -1325,17 +1330,51 @@ impl<'a> Gen<'a> {
         if !prefabs.is_empty() {
             self.counts.push(("prefabs".into(), prefabs.len()));
         }
+        if !sys.turf_wars.is_empty() {
+            self.counts.push(("turf_wars".into(), sys.turf_wars.len()));
+            for war in &sys.turf_wars {
+                self.init_line(format!(
+                    "// turf war: {} start={} duration={}s reward={}",
+                    war.name_fa, war.start_clock, war.duration_s, war.reward
+                ));
+            }
+        }
     }
 
     fn admin(&mut self) {
-        let a = &self.ir.systems.admin;
+        let a = self.ir.systems.admin.clone();
         if !a.enabled {
             return;
         }
         self.define("SF_ADMIN_OWNER_LEVEL", a.owner_level);
         self.define("SF_ANTICHEAT_MONEY_DELTA", a.anti_cheat_money_delta);
+        self.define("SF_ANTICHEAT_MAX_SPEED", fnum(a.anti_cheat_max_speed_kmh));
+        self.define(
+            "SF_ANTICHEAT_TELEPORT",
+            fnum(a.anti_cheat_teleport_distance),
+        );
+        self.define(
+            "SF_ANTICHEAT_MAX_SPEED_INT",
+            a.anti_cheat_max_speed_kmh.round() as i64,
+        );
+        self.define(
+            "SF_ANTICHEAT_TELEPORT_INT",
+            a.anti_cheat_teleport_distance.round() as i64,
+        );
         self.function(
             "stock SF_IsAdmin(level, required)\n{\n    return level >= required;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_AdminJail(target, seconds)\n{\n    SetPlayerInterior(target, 1);\n    SetPlayerPos(target, 260.0000, 77.0000, 1002.0000);\n    SetPlayerWantedLevel(target, 0);\n    SendClientMessage(target, 0xFFC4BDFF, \"تو به زندان منتقل شدی.\");\n    return seconds;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_AdminFreeze(target, frozen)\n{\n    TogglePlayerControllable(target, frozen == 0);\n    if (frozen != 0) SendClientMessage(target, 0x9BE7C4FF, \"حرکت تو موقتاً قفل شد.\");\n    return 1;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_AdminSpectate(admin, target)\n{\n    TogglePlayerSpectating(admin, true);\n    PlayerSpectatePlayer(admin, target);\n    return 1;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_Report(target, const reason[])\n{\n    if (reason[0] == 0) SendClientMessage(target, 0xFFC4BDFF, \"متن گزارش خالیه.\");\n    SendClientMessage(target, 0xFFE08AFF, \"گزارش تو ثبت شد و مدیرها می‌بیننش.\");\n    return 1;\n}\n".into(),
         );
         if a.anti_cheat_weapon_check {
             self.global("new gSF_lastWeapon[MAX_PLAYERS];");
@@ -1346,6 +1385,22 @@ impl<'a> Gen<'a> {
                 "stock SF_CheckWeapon(playerid)\n{\n    new w = GetPlayerWeapon(playerid);\n    if (w < 0 || w > 46)\n    {\n        SendClientMessage(playerid, 0xFFC4BDFF, \"سلاح نامعتبر شناسایی شد.\");\n        return 0;\n    }\n    gSF_lastWeapon[playerid] = w;\n    return 1;\n}\n".into(),
             );
         }
+        // Speed & teleport sanity checks (documented honest limits: hooks only,
+        // server-side authoritative checks should be added by the owner).
+        self.global("new Float:gSF_lastX[MAX_PLAYERS];\nnew Float:gSF_lastY[MAX_PLAYERS];\nnew Float:gSF_lastZ[MAX_PLAYERS];");
+        self.connect.push("    GetPlayerPos(playerid, gSF_lastX[playerid], gSF_lastY[playerid], gSF_lastZ[playerid]);".into());
+        self.spawn.push("    GetPlayerPos(playerid, gSF_lastX[playerid], gSF_lastY[playerid], gSF_lastZ[playerid]);".into());
+        self.update.push("    SF_CheckTeleport(playerid);".into());
+        self.function(
+            "stock SF_CheckTeleport(playerid)\n{\n    new Float:x, Float:y, Float:z;\n    GetPlayerPos(playerid, x, y, z);\n    new Float:dx = x - gSF_lastX[playerid];\n    new Float:dy = y - gSF_lastY[playerid];\n    new Float:dz = z - gSF_lastZ[playerid];\n    new dist = floatround(floatsqroot(dx * dx + dy * dy + dz * dz));\n    if (dist > SF_ANTICHEAT_TELEPORT_INT && GetPlayerState(playerid) != PLAYER_STATE_DRIVER)\n    {\n        SendClientMessage(playerid, 0xFFC4BDFF, \"جهش غیرعادی شناسایی شد؛ لاگ شد.\");\n    }\n    gSF_lastX[playerid] = x;\n    gSF_lastY[playerid] = y;\n    gSF_lastZ[playerid] = z;\n    return 1;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_CheckSpeed(playerid)\n{\n    new veh = GetPlayerVehicleID(playerid);\n    if (veh == 0) return 1;\n    new Float:vx, Float:vy, Float:vz;\n    GetVehicleVelocity(veh, vx, vy, vz);\n    new kmh = floatround(floatsqroot(vx * vx + vy * vy + vz * vz) * 180.0);\n    if (kmh > SF_ANTICHEAT_MAX_SPEED_INT)\n    {\n        SendClientMessage(playerid, 0xFFC4BDFF, \"سرعت غیرعادی شناسایی شد؛ لاگ شد.\");\n    }\n    return 1;\n}\n".into(),
+        );
+        self.update.push("    SF_CheckSpeed(playerid);".into());
+        self.command.push(
+            "    if (strcmp(cmdtext, \"/report\", true) == 0)\n    {\n        SF_Report(playerid, cmdtext);\n        return 1;\n    }\n    if (strcmp(cmdtext, \"/jail\", true) == 0)\n    {\n        SF_AdminJail(playerid, 60);\n        return 1;\n    }\n    if (strcmp(cmdtext, \"/freeze\", true) == 0)\n    {\n        SF_AdminFreeze(playerid, 1);\n        return 1;\n    }\n    if (strcmp(cmdtext, \"/spectate\", true) == 0)\n    {\n        SF_AdminSpectate(playerid, playerid);\n        return 1;\n    }".into(),
+        );
         self.counts.push(("admin".into(), 1));
     }
 

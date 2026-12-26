@@ -272,6 +272,54 @@ pub fn safe_row_offset(start: Vec3, count: usize, desired: Vec3) -> Vec3 {
     )
 }
 
+/// Builds commands to place a prefab at `origin` with deterministic new ids.
+pub fn prefab_commands(
+    ir: &Ir,
+    prefab_id: Uuid,
+    origin: Vec3,
+    new_ids: &[Uuid],
+) -> Result<Vec<Command>, Vec<Issue>> {
+    let Some(prefab) = ir.systems.prefabs.iter().find(|p| p.id == prefab_id) else {
+        return Err(vec![Issue::new("prefab_not_found", "این پریفب پیدا نشد.")]);
+    };
+    if prefab.items.is_empty() {
+        return Err(vec![Issue::new("prefab_empty", "این پریفب آیتمی نداره.")]);
+    }
+    if new_ids.len() != prefab.items.len() {
+        return Err(vec![Issue::new(
+            "prefab_ids_mismatch",
+            "تعداد شناسه‌های جدید با آیتم‌های پریفب یکی نیست.",
+        )]);
+    }
+    let mut commands = Vec::new();
+    for (item, id) in prefab.items.iter().zip(new_ids.iter()) {
+        let pos = Vec3::new(
+            origin.x + item.pos.x,
+            origin.y + item.pos.y,
+            origin.z + item.pos.z,
+        );
+        if !in_world_xy(pos) {
+            return Err(vec![Issue::new(
+                "prefab_out_of_world",
+                "پریفب بیرون نقشه می‌افته؛ نقطهٔ دیگه‌ای انتخاب کن.",
+            )]);
+        }
+        commands.push(Command::CreateNode {
+            entry: IrNode {
+                id: *id,
+                name: format!("{} — {}", prefab.name_fa, item.name_fa),
+                node: crate::ir::Node::Object {
+                    model: item.model,
+                    pos,
+                    rot: item.rot,
+                },
+                layer: None,
+            },
+        });
+    }
+    Ok(commands)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

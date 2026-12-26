@@ -447,6 +447,25 @@ fn factions_into(ir: &Ir, sys: &mut Systems, nodes: &mut Vec<crate::ir::IrNode>)
         );
         let _ = color;
     }
+    let gang_id = stable_id("faction", "gang");
+    if sys.factions.iter().any(|f| f.id == gang_id) {
+        let turf = stable_id("turf", "gang");
+        let war_id = stable_id("turf_war", "gang_vs_city");
+        let turf_exists = ir.nodes.contains_key(&turf) || nodes.iter().any(|n| n.id == turf);
+        if !sys.turf_wars.iter().any(|w| w.id == war_id) && turf_exists {
+            sys.turf_wars.push(TurfWar {
+                id: war_id,
+                name_fa: "جنگ قلمرو خیابان".into(),
+                attacker_faction: gang_id,
+                defender_faction: Some(stable_id("faction", "government")),
+                turf_node: turf,
+                start_clock: "22:00".into(),
+                duration_s: 900,
+                reward: 15_000,
+                enabled: true,
+            });
+        }
+    }
 }
 
 fn economy_into(ir: &Ir, sys: &mut Systems, nodes: &mut Vec<crate::ir::IrNode>) {
@@ -915,6 +934,18 @@ fn atmosphere_into(_ir: &Ir, sys: &mut Systems, _nodes: &mut Vec<crate::ir::IrNo
             enabled: true,
         });
     }
+    let audio_id = stable_id("audio_stream", "example");
+    if !sys.audio_streams.iter().any(|a| a.id == audio_id) {
+        sys.audio_streams.push(AudioStream {
+            id: audio_id,
+            name_fa: "استریم صدای نمونه".into(),
+            url: String::new(),
+            pos: Vec3::new(1500.0, -1700.0, 14.0),
+            radius: 80.0,
+            volume: 0.5,
+            enabled: false,
+        });
+    }
     let zone_id = stable_id("ambience", "ls_center");
     if !sys.ambience_zones.iter().any(|z| z.id == zone_id) {
         sys.ambience_zones.push(AmbienceZone {
@@ -961,6 +992,36 @@ fn minigames_into(ir: &Ir, sys: &mut Systems, nodes: &mut Vec<crate::ir::IrNode>
             layer: None,
         },
     );
+    for (key, name, kind, clock, reward) in [
+        (
+            "derby_evening",
+            "دریبی شبانه",
+            EventKind::Derby,
+            "20:30",
+            8_000,
+        ),
+        (
+            "treasure_hunt",
+            "شکار گنج",
+            EventKind::TreasureHunt,
+            "18:00",
+            6_000,
+        ),
+    ] {
+        let eid = stable_id("event", key);
+        if !sys.events.iter().any(|e| e.id == eid) {
+            sys.events.push(EventDef {
+                id: eid,
+                name_fa: name.into(),
+                kind,
+                start_clock: clock.into(),
+                interval_s: 10_800,
+                pos: Vec3::new(1500.0, -1680.0, 14.0),
+                reward,
+                enabled: true,
+            });
+        }
+    }
     if !sys.races.iter().any(|r| r.id == race_id) {
         sys.races.push(RaceDef {
             id: race_id,
@@ -978,6 +1039,138 @@ fn minigames_into(ir: &Ir, sys: &mut Systems, nodes: &mut Vec<crate::ir::IrNode>
 
 fn mednews_gov_into(ir: &Ir, sys: &mut Systems, nodes: &mut Vec<crate::ir::IrNode>) {
     factions_into(ir, sys, nodes);
+    for (key, name, kind, pos, label) in [
+        (
+            "hospital_poi",
+            "بیمارستان مرکزی",
+            PointKind::Hospital,
+            Vec3::new(1175.0, -1325.0, 14.0),
+            "بیمارستان",
+        ),
+        (
+            "news_poi",
+            "خبرگزاری شهر",
+            PointKind::News,
+            Vec3::new(1430.0, -1600.0, 15.0),
+            "خبرگزاری",
+        ),
+        (
+            "gov_poi",
+            "ساختمان دولت",
+            PointKind::Government,
+            Vec3::new(1470.0, -1750.0, 19.0),
+            "دولت",
+        ),
+    ] {
+        add_node(
+            ir,
+            nodes,
+            crate::ir::IrNode {
+                id: stable_id("poi", key),
+                name: name.into(),
+                node: crate::ir::Node::PointOfInterest {
+                    kind,
+                    pos,
+                    label: label.into(),
+                },
+                layer: None,
+            },
+        );
+    }
+    for (key, name, skin, pos, rot, dialogue, scenario) in [
+        (
+            "npc_doctor",
+            "دکتر کشیک",
+            274,
+            Vec3::new(1178.0, -1322.0, 14.0),
+            180.0,
+            "سلام! اگر زخمی شدی اینجا درمانت می‌کنیم.",
+            "medic",
+        ),
+        (
+            "npc_news",
+            "خبرنگار میدانی",
+            147,
+            Vec3::new(1432.0, -1598.0, 15.0),
+            90.0,
+            "خبر داغ داری؟ به خبرگزاری بگو.",
+            "reporter",
+        ),
+    ] {
+        add_node(
+            ir,
+            nodes,
+            crate::ir::IrNode {
+                id: stable_id("actor", key),
+                name: name.into(),
+                node: crate::ir::Node::Actor {
+                    skin,
+                    pos,
+                    rot,
+                    dialogue: dialogue.into(),
+                    scenario: scenario.into(),
+                },
+                layer: None,
+            },
+        );
+    }
+    for (key, name, category, items) in [
+        (
+            "bench_set",
+            "ست نیمکت پارک",
+            "شهری",
+            vec![
+                PrefabItem {
+                    model: 1256,
+                    pos: Vec3::new(0.0, 0.0, 0.0),
+                    rot: Vec3::new(0.0, 0.0, 0.0),
+                    name_fa: "نیمکت".into(),
+                },
+                PrefabItem {
+                    model: 1256,
+                    pos: Vec3::new(4.0, 0.0, 0.0),
+                    rot: Vec3::new(0.0, 0.0, 0.0),
+                    name_fa: "نیمکت".into(),
+                },
+                PrefabItem {
+                    model: 1238,
+                    pos: Vec3::new(2.0, 2.0, 0.0),
+                    rot: Vec3::new(0.0, 0.0, 0.0),
+                    name_fa: "سطل زباله".into(),
+                },
+            ],
+        ),
+        (
+            "shelter",
+            "پناهگاه چک‌پوینت",
+            "رویداد",
+            vec![
+                PrefabItem {
+                    model: 19473,
+                    pos: Vec3::new(0.0, 0.0, 0.0),
+                    rot: Vec3::new(0.0, 0.0, 0.0),
+                    name_fa: "ستون".into(),
+                },
+                PrefabItem {
+                    model: 19473,
+                    pos: Vec3::new(4.0, 0.0, 0.0),
+                    rot: Vec3::new(0.0, 0.0, 0.0),
+                    name_fa: "ستون".into(),
+                },
+            ],
+        ),
+    ] {
+        let pid = stable_id("prefab", key);
+        if !sys.prefabs.iter().any(|p| p.id == pid) {
+            sys.prefabs.push(Prefab {
+                id: pid,
+                name_fa: name.into(),
+                category_fa: category.into(),
+                items,
+                built_in: true,
+            });
+        }
+    }
     for (key, name, skin, pos, vehicle) in [
         (
             "doctor",

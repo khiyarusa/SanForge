@@ -38,9 +38,33 @@ body,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+button {
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.panel-card,
+.target-card,
+.guide-card,
+.category-card {
+  transition: transform 170ms cubic-bezier(0.22, 0.9, 0.3, 1), border-color 170ms ease, background 170ms ease, box-shadow 170ms ease;
+}
+.panel-card:hover,
+.target-card:hover,
+.guide-card:hover {
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+}
+::selection {
+  background: rgba(79, 209, 197, 0.35);
+  color: #ffffff;
 }
 
 button:focus-visible,

@@ -11,6 +11,7 @@ use sanforge_core::helpers::{self, AlignMode, Axis};
 use sanforge_core::mapdata::{self, Catalog};
 use sanforge_core::realgta::{self, TextureLoadError};
 use sanforge_core::realmap;
+use sanforge_core::server_mgr::ManagedServer;
 use sanforge_core::{sanforge_health, CommandBus, Ir, Target, Transaction};
 use sanforge_core::{Command, Transaction as BusTx};
 use std::path::{Path, PathBuf};
@@ -74,6 +75,25 @@ fn hex_val(b: u8) -> Option<u8> {
         b'A'..=b'F' => Some(b - b'A' + 10),
         _ => None,
     }
+}
+
+fn project_db_path() -> PathBuf {
+    if let Ok(v) = std::env::var("SANFORGE_PROJECT_DB") {
+        if !v.trim().is_empty() {
+            return PathBuf::from(v);
+        }
+    }
+    if let Ok(v) = std::env::var("XDG_DATA_HOME") {
+        if !v.trim().is_empty() {
+            return PathBuf::from(v).join("sanforge/project.sqlite");
+        }
+    }
+    if let Ok(h) = std::env::var("HOME") {
+        if !h.trim().is_empty() {
+            return PathBuf::from(h).join(".local/share/sanforge/project.sqlite");
+        }
+    }
+    std::env::temp_dir().join("sanforge-project.sqlite")
 }
 
 fn texture_cache_dir() -> PathBuf {
@@ -397,6 +417,7 @@ fn handle_request(
     catalog: &Arc<Mutex<Catalog>>,
     ai_session: &Arc<Mutex<AiSession>>,
     key_store: &dyn KeyStore,
+    managed: &Arc<Mutex<Option<ManagedServer>>>,
 ) {
     let raw_url = request.url().to_string();
     let url = raw_url.split('?').next().unwrap_or("/").to_string();
@@ -423,6 +444,397 @@ fn handle_request(
         };
         let status = if out["ok"] == true { 200 } else { 400 };
         respond_json(request, status, out.to_string());
+        return;
+    }
+    if method == Method::Get && url == "/api/export/zip" {
+        let target = match query_param(&raw_url, "target").as_deref() {
+            Some("classic") => Target::Classic,
+            _ => Target::OpenMp,
+        };
+        let bus = bus.lock().unwrap();
+        match codegen::generate(bus.ir(), &ExportOptions::with_target(target)) {
+            Ok(pkg) => {
+                let bytes = sanforge_core::zip::package_zip(&pkg);
+                let fname = format!(
+                    "sanforge-{}-{}.zip",
+                    pkg.gamemode_slug,
+                    if target == Target::OpenMp {
+                        "openmp"
+                    } else {
+                        "classic"
+                    }
+                );
+                let ctype = Header::from_bytes("Content-Type", "application/zip").unwrap();
+                let disp = Header::from_bytes(
+                    "Content-Disposition",
+                    format!("attachment; filename=\"{fname}\"").as_bytes(),
+                )
+                .unwrap();
+                let resp = Response::from_data(bytes)
+                    .with_header(ctype)
+                    .with_header(disp);
+                let _ = request.respond(resp);
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
+    if method == Method::Get && url == "/api/update/check" {
+        let out = serde_json::json!({
+            "ok": true,
+            "current_version": sanforge_core::SANFORGE_VERSION,
+            "channel": "stable",
+            "update_check_enabled": false,
+            "note_fa": "بررسی به‌روزرسانی اختیاریه و این بیلد خودکار چک نمی‌کنه؛ نسخه‌های عمومی:",
+            "releases_url": "https://github.com/khiyarusa/SanForge/releases",
+        });
+        respond_json(request, 200, out.to_string());
+        return;
+    }
+    if method == Method::Get && url == "/api/server/status" {
+        let mut guard = managed.lock().unwrap();
+        let status = if let Some(mgr) = guard.as_mut() {
+            let running = mgr.is_running();
+            if !running {
+                mgr.stop();
+                *guard = None;
+                serde_json::json!({"ok": true, "running": false, "log": "", "players": []})
+            } else {
+                serde_json::json!({
+                    "ok": true,
+                    "running": true,
+                    "target": if mgr.target == Target::OpenMp { "openmp" } else { "classic" },
+                    "port": mgr.port,
+                    "log": mgr.read_log(120),
+                    "players": mgr.players_from_log(),
+                })
+            }
+        } else {
+            serde_json::json!({"ok": true, "running": false, "log": "", "players": []})
+        };
+        drop(guard);
+        respond_json(request, 200, status.to_string());
+        return;
+    }
+    if method == Method::Post && url == "/api/server/start" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let target = match parsed.get("target").and_then(|v| v.as_str()) {
+            Some("classic") => Target::Classic,
+            _ => Target::OpenMp,
+        };
+        let mut guard = managed.lock().unwrap();
+        if let Some(mgr) = guard.as_mut() {
+            if mgr.is_running() {
+                let out = serde_json::json!({"ok": false, "error": "یک سرور تست همین الان در حال اجراست؛ اول متوقفش کن."});
+                respond_json(request, 409, out.to_string());
+                return;
+            }
+        }
+        let ir = bus.lock().unwrap().ir().clone();
+        match ManagedServer::start(&ir, target) {
+            Ok(mgr) => {
+                let out = serde_json::json!({
+                    "ok": true,
+                    "running": true,
+                    "target": if target == Target::OpenMp { "openmp" } else { "classic" },
+                    "port": mgr.port,
+                    "log": mgr.read_log(120),
+                    "players": mgr.players_from_log(),
+                });
+                *guard = Some(mgr);
+                respond_json(request, 200, out.to_string());
+            }
+            Err(e) => respond_json(
+                request,
+                422,
+                serde_json::json!({"ok": false, "error": e}).to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/server/stop" {
+        let mut guard = managed.lock().unwrap();
+        if let Some(mut mgr) = guard.take() {
+            mgr.stop();
+        }
+        let out = serde_json::json!({"ok": true, "running": false, "log": "", "players": []});
+        respond_json(request, 200, out.to_string());
+        return;
+    }
+    if method == Method::Post && url == "/api/server/command" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let command = parsed.get("command").and_then(|v| v.as_str()).unwrap_or("");
+        let mut guard = managed.lock().unwrap();
+        let Some(mgr) = guard.as_mut() else {
+            respond_json(
+                request,
+                409,
+                serde_json::json!({"ok": false, "error": "اول سرور تست رو روشن کن."}).to_string(),
+            );
+            return;
+        };
+        match mgr.send_command(command) {
+            Ok(()) => {
+                let out = serde_json::json!({
+                    "ok": true,
+                    "sent": command,
+                    "log": mgr.read_log(120),
+                    "players": mgr.players_from_log(),
+                });
+                respond_json(request, 200, out.to_string());
+            }
+            Err(e) => respond_json(
+                request,
+                422,
+                serde_json::json!({"ok": false, "error": e}).to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Get && url == "/api/server/log" {
+        let mut guard = managed.lock().unwrap();
+        let (running, log, players) = if let Some(mgr) = guard.as_mut() {
+            if mgr.is_running() {
+                (true, mgr.read_log(200), mgr.players_from_log())
+            } else {
+                (false, String::new(), Vec::new())
+            }
+        } else {
+            (false, String::new(), Vec::new())
+        };
+        respond_json(
+            request,
+            200,
+            serde_json::json!({"ok": true, "running": running, "log": log, "players": players})
+                .to_string(),
+        );
+        return;
+    }
+    if method == Method::Post && url == "/api/diagnostics" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let log = parsed.get("log").and_then(|v| v.as_str()).unwrap_or("");
+        let diags = sanforge_core::diagnostics::translate_log(log);
+        respond_json(
+            request,
+            200,
+            serde_json::json!({"ok": true, "diagnostics": diags}).to_string(),
+        );
+        return;
+    }
+    if method == Method::Get && url == "/api/project/snapshots" {
+        let path = project_db_path();
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        match sanforge_core::ProjectStore::open(&path) {
+            Ok(store) => match store.list_snapshots() {
+                Ok(list) => respond_json(
+                    request,
+                    200,
+                    serde_json::json!({"ok": true, "snapshots": list}).to_string(),
+                ),
+                Err(e) => respond_json(
+                    request,
+                    500,
+                    serde_json::json!({"ok": false, "error": e}).to_string(),
+                ),
+            },
+            Err(e) => respond_json(
+                request,
+                500,
+                serde_json::json!({"ok": false, "error": e}).to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/project/snapshot" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let label = parsed
+            .get("label")
+            .and_then(|v| v.as_str())
+            .unwrap_or("نسخهٔ دستی")
+            .to_string();
+        let path = project_db_path();
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let bus_guard = bus.lock().unwrap();
+        match sanforge_core::ProjectStore::open(&path) {
+            Ok(store) => match store.create_snapshot(&label, bus_guard.ir()) {
+                Ok(id) => {
+                    let list = store.list_snapshots().unwrap_or_default();
+                    respond_json(
+                        request,
+                        200,
+                        serde_json::json!({"ok": true, "id": id, "snapshots": list}).to_string(),
+                    );
+                }
+                Err(e) => respond_json(
+                    request,
+                    500,
+                    serde_json::json!({"ok": false, "error": e}).to_string(),
+                ),
+            },
+            Err(e) => respond_json(
+                request,
+                500,
+                serde_json::json!({"ok": false, "error": e}).to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/project/restore" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let id = parsed.get("id").and_then(|v| v.as_i64()).unwrap_or(-1);
+        let path = project_db_path();
+        let store = match sanforge_core::ProjectStore::open(&path) {
+            Ok(s) => s,
+            Err(e) => {
+                respond_json(
+                    request,
+                    500,
+                    serde_json::json!({"ok": false, "error": e}).to_string(),
+                );
+                return;
+            }
+        };
+        match store.restore_snapshot(id) {
+            Ok(ir) => {
+                let mut bus_guard = bus.lock().unwrap();
+                match bus_guard.execute(Transaction::human(
+                    format!("بازگردانی نسخهٔ {id}"),
+                    vec![Command::ReplaceProject { ir: Box::new(ir) }],
+                )) {
+                    Ok(changes) => {
+                        let out = serde_json::json!({"ok": true, "changes": changes, "state": bus_guard.snapshot()});
+                        respond_json(request, 200, out.to_string());
+                    }
+                    Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+                }
+            }
+            Err(e) => respond_json(
+                request,
+                404,
+                serde_json::json!({"ok": false, "error": e}).to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Get && url == "/api/project/backup" {
+        let bus_guard = bus.lock().unwrap();
+        match sanforge_core::store::export_backup_json(bus_guard.ir()) {
+            Ok(json) => {
+                let resp = Response::from_string(json)
+                    .with_header(
+                        Header::from_bytes("Content-Type", "application/json; charset=utf-8")
+                            .unwrap(),
+                    )
+                    .with_header(
+                        Header::from_bytes(
+                            "Content-Disposition",
+                            "attachment; filename=\"sanforge-project.json\"",
+                        )
+                        .unwrap(),
+                    );
+                let _ = request.respond(resp);
+            }
+            Err(e) => respond_json(
+                request,
+                500,
+                serde_json::json!({"ok": false, "error": e}).to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/project/import" {
+        let body = read_body(&mut request);
+        match sanforge_core::store::import_project_json(&body) {
+            Ok(ir) => {
+                let mut bus_guard = bus.lock().unwrap();
+                match bus_guard.execute(Transaction::human(
+                    "وارد کردن پروژه",
+                    vec![Command::ReplaceProject { ir: Box::new(ir) }],
+                )) {
+                    Ok(changes) => {
+                        let out = serde_json::json!({"ok": true, "changes": changes, "state": bus_guard.snapshot()});
+                        respond_json(request, 200, out.to_string());
+                    }
+                    Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+                }
+            }
+            Err(e) => respond_json(
+                request,
+                422,
+                serde_json::json!({"ok": false, "error": e}).to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/project/diff" {
+        let body = read_body(&mut request);
+        let other = match serde_json::from_str::<serde_json::Value>(&body)
+            .ok()
+            .and_then(|v| v.get("ir").cloned())
+            .ok_or_else(|| "بدنه باید ir داشته باشه.".to_string())
+            .and_then(|v| serde_json::from_value::<Ir>(v).map_err(|e| e.to_string()))
+        {
+            Ok(ir) => ir,
+            Err(e) => {
+                respond_json(
+                    request,
+                    400,
+                    serde_json::json!({"ok": false, "error": e}).to_string(),
+                );
+                return;
+            }
+        };
+        let bus_guard = bus.lock().unwrap();
+        let diff = sanforge_core::diff::diff_ir(bus_guard.ir(), &other);
+        respond_json(
+            request,
+            200,
+            serde_json::json!({"ok": true, "diff": diff}).to_string(),
+        );
+        return;
+    }
+    if method == Method::Get && url == "/api/db/schema" {
+        let bus = bus.lock().unwrap();
+        let ir = bus.ir();
+        match codegen::generate(ir, &ExportOptions::openmp()) {
+            Ok(p) => {
+                let sqlite = p
+                    .file("database/schema.sql")
+                    .map(|f| f.content.clone())
+                    .unwrap_or_default();
+                let mysql = p
+                    .file("database/mysql_schema.sql")
+                    .map(|f| f.content.clone())
+                    .unwrap_or_default();
+                let sql = if ir.project.database == sanforge_core::DatabaseKind::Mysql
+                    && !mysql.is_empty()
+                {
+                    mysql.as_str()
+                } else {
+                    sqlite.as_str()
+                };
+                let out = serde_json::json!({
+                    "ok": true,
+                    "database": match ir.project.database {
+                        sanforge_core::DatabaseKind::Sqlite => "sqlite",
+                        sanforge_core::DatabaseKind::Mysql => "mysql",
+                    },
+                    "tables": sanforge_core::db::columns_from_schema(sql),
+                    "diff": sanforge_core::db::schema_diff(&sqlite, &mysql),
+                });
+                respond_json(request, 200, out.to_string());
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
         return;
     }
     if method == Method::Get && url == "/api/templates" {
@@ -950,6 +1362,52 @@ fn handle_request(
         }
         return;
     }
+    if method == Method::Get && url == "/api/validation/suite" {
+        let bus = bus.lock().unwrap();
+        let out = sanforge_core::validation::issue_summary(bus.ir());
+        respond_json(request, 200, out.to_string());
+        return;
+    }
+    if method == Method::Post && url == "/api/validation/fix" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let code = parsed.get("code").and_then(|v| v.as_str()).unwrap_or("");
+        let node = parsed
+            .get("node")
+            .and_then(|v| v.as_str())
+            .and_then(|x| Uuid::parse_str(x).ok());
+        let bus_guard = bus.lock().unwrap();
+        let issue = bus_guard
+            .ir()
+            .validate()
+            .into_iter()
+            .find(|i| i.code == code && (node.is_none() || i.node == node));
+        let Some(issue) = issue else {
+            respond_json(
+                request,
+                404,
+                serde_json::json!({"ok": false, "error": "این مشکل پیدا نشد؛ شاید قبلاً درست شده."})
+                    .to_string(),
+            );
+            return;
+        };
+        let _ = issue;
+        let cmds = sanforge_core::validation::fix_all_commands(bus_guard.ir());
+        if cmds.is_empty() {
+            respond_json(request, 422, serde_json::json!({"ok": false, "error": "برای این مورد اصلاح خودکار امن وجود نداره؛ دستی درستش کن."}).to_string());
+            return;
+        }
+        drop(bus_guard);
+        let mut bus2 = bus.lock().unwrap();
+        match bus2.execute(Transaction::human("اصلاح خودکار خطاها", cmds)) {
+            Ok(changes) => {
+                let out = serde_json::json!({"ok": true, "changes": changes, "state": bus2.snapshot(), "suite": sanforge_core::validation::issue_summary(bus2.ir())});
+                respond_json(request, 200, out.to_string());
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
     if method == Method::Get && url == "/api/validation" {
         let bus = bus.lock().unwrap();
         let issues = bus.ir().validate();
@@ -1026,6 +1484,59 @@ fn handle_request(
         };
         let out = serde_json::json!({"ok": true, "warnings": warnings});
         respond_json(request, 200, out.to_string());
+        return;
+    }
+    if method == Method::Post && url == "/api/helpers/prefab" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let prefab_id = parsed
+            .get("prefab_id")
+            .and_then(|v| v.as_str())
+            .and_then(|s| Uuid::parse_str(s).ok());
+        let origin_v = parsed.get("origin");
+        let origin = sanforge_core::Vec3::new(
+            origin_v
+                .and_then(|o| o.get("x"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1500.0) as f32,
+            origin_v
+                .and_then(|o| o.get("y"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(-1680.0) as f32,
+            origin_v
+                .and_then(|o| o.get("z"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(15.0) as f32,
+        );
+        let mut bus_guard = bus.lock().unwrap();
+        let res = if let Some(pid) = prefab_id {
+            let count = bus_guard
+                .ir()
+                .systems
+                .prefabs
+                .iter()
+                .find(|p| p.id == pid)
+                .map(|p| p.items.len())
+                .unwrap_or(0);
+            let ids: Vec<Uuid> = (0..count).map(|_| Uuid::new_v4()).collect();
+            sanforge_core::helpers::prefab_commands(bus_guard.ir(), pid, origin, &ids)
+        } else {
+            Err(vec![sanforge_core::Issue::new(
+                "prefab_required",
+                "پریفب انتخاب‌شده پیدا نشد.",
+            )])
+        };
+        match res {
+            Ok(cmds) => match bus_guard.execute(Transaction::human("گذاشتن پریفب", cmds))
+            {
+                Ok(changes) => {
+                    let out = serde_json::json!({"ok": true, "changes": changes, "state": bus_guard.snapshot()});
+                    respond_json(request, 200, out.to_string());
+                }
+                Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+            },
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
         return;
     }
     if method == Method::Post
@@ -1532,6 +2043,7 @@ fn main() {
     let bus = Arc::new(Mutex::new(CommandBus::new(Ir::new("پروژهٔ بدون نام"))));
     let catalog = Arc::new(Mutex::new(Catalog::open().expect("open catalog")));
     let ai_session = Arc::new(Mutex::new(AiSession::default()));
+    let managed_server: Arc<Mutex<Option<ManagedServer>>> = Arc::new(Mutex::new(None));
     let key_store: Arc<dyn KeyStore> =
         if std::env::var("SANFORGE_KEYRING_BACKEND").as_deref() == Ok("memory") {
             // Test-only ephemeral keyring for automated local fixture runs; the
@@ -1552,6 +2064,7 @@ fn main() {
         let catalog_c = catalog.clone();
         let ai_c = ai_session.clone();
         let key_store_c = key_store.clone();
+        let managed_c = managed_server.clone();
         std::thread::spawn(move || {
             handle_request(
                 request,
@@ -1560,6 +2073,7 @@ fn main() {
                 &catalog_c,
                 &ai_c,
                 key_store_c.as_ref(),
+                &managed_c,
             );
         });
     }

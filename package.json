@@ -24,7 +24,13 @@
     "screenshots-stage14": "node scripts/screenshots-stage14.mjs",
     "screenshots-stage26": "node scripts/screenshots-stage26.mjs",
     "screenshots-systems": "node scripts/screenshots-systems.mjs",
-    "screenshots-ai": "node scripts/screenshots-ai.mjs"
+    "screenshots-ai": "node scripts/screenshots-ai.mjs",
+    "perf-gate": "node scripts/perf-gate.mjs",
+    "screenshots-stage39": "node scripts/screenshots-stage39.mjs",
+    "screenshots-stage40": "node scripts/screenshots-stage40.mjs",
+    "screenshots-tools": "node scripts/screenshots-tools.mjs",
+    "secret-scan": "node scripts/secret-scan.mjs",
+    "screenshots-late": "node scripts/screenshots-late.mjs"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",
