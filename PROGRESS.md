@@ -853,7 +853,7 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   the release to published (`gh release edit --draft=false`).
 - Idempotent re-run on same tag replaces assets cleanly; secrets never needed
   beyond `GITHUB_TOKEN`; secret-scan runs in every build job.
-- End-to-end run evidence: tag `v2.0.0-beta.1` (commit `0e2821e`) pushed; release workflow run **51939522484** — linux + windows jobs green, macOS in progress; details filled in stage 78/79 evidence after full run.
+- End-to-end run evidence: tag `v2.0.0-beta.1` (commit `0e2821e`) pushed; Release run **51939522484** failed on finalize, fixed in `7570d21` (verify SHA256SUMS from inside release dir); `workflow_dispatch` Release run **51941390184** success — release `v2.0.0-beta.1` published with linux tar.gz, windows setup.exe + portable.zip, macos dmg + zip, per-platform manifests, `release-manifest.json`, `SHA256SUMS`, `signed:false`. Main CI run **51939522420** success on `0e2821e`.
 
 ## Stage 63 — Real-map streaming polish (2026-12-26)
 
@@ -879,6 +879,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   far camera 3/25 chunks, 21 instances, **16 draw calls, ~21.3 fps**. Stage-59
   low-tier baseline: 17 draw calls, 24.9k tris, ~21 fps. No real GTA data on CI.
 - Local: npm check 0/0, tests, build/budget/perf-gate green.
+- Commit `b4abb81` (shared with stage 64); final green CI run **51943033557** on `53bba26` (after fmt fix `98f375d`, clippy fix `53bba26`).
+- Screenshots: `screenshots/stage-63/` (3 PNG + report.json).
 
 ## Stage 64 — DFF/TXD fidelity pass (2026-12-26)
 
@@ -912,6 +914,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Local: cargo fmt/clippy/tests (56 core unit tests incl. new), npm check 0/0,
   17 frontend tests, build/budget/perf-gate green; CI boot job unchanged (no
   export/codegen changes).
+- Commit `b4abb81` (shared with stage 63); final green CI run **51943033557** on `53bba26`.
+- Screenshots: `screenshots/stage-64/` (4 PNG + report.json).
 
 ## Stage 65 — Map editor navigation UX (2026-12-26)
 
@@ -931,4 +935,5 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   localStorage + restored pose, M measure + distance shown, provenance shown,
   canvas 91.84%, horizontal labels, creator, no errors).
 - Local: npm check 0/0, 20 frontend tests, build/budget/perf-gate green.
-- Commit/CI: pending push (normal CI run filled after green).
+- Commit `13fb28f`; green CI run **51943033557** on `53bba26`.
+- Screenshots: `screenshots/stage-65/` (3 PNG + report.json).
