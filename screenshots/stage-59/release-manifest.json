@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "platform": "linux-x64",
+  "signed": false,
+  "signing_note_fa": "بیلد امضا نشده؛ تا وقتی امین گواهی امضا نده صادقانه unsigned برچسب می‌خورد.",
+  "artifact": "sanforge-1.0.0-linux-x64.tar.gz",
+  "size_bytes": 5212959,
+  "sha256": "f465b76febba554f65126755aa9b6c83f6e5f790baddc0b3886978d69e0a0b4f",
+  "includes": ["dist web app", "sanforge-server", "sanforge-boot", "sanforge-export", "docs", "golden RP project", "provenance/license notes"],
+  "excludes_rockstar_assets": true
+}

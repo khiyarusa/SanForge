@@ -20,7 +20,7 @@ mkdir -p "$PKG"/{bin,dist,docs,examples/golden-rp,scripts}
 cp -r dist/. "$PKG/dist/"
 cp target/release/sanforge-server target/release/sanforge-boot target/release/sanforge-export "$PKG/bin/"
 cp README.md CHANGELOG.md "$PKG/"
-cp docs/07-tools-versions-licenses.md docs/11-release-packaging.md docs/release-checklist.md docs/security-audit.md "$PKG/docs/" 2>/dev/null || true
+cp docs/07-tools-versions-licenses.md docs/11-release-packaging.md docs/release-checklist.md docs/security-audit.md docs/release-notes-v1.0.0.md "$PKG/docs/" 2>/dev/null || true
 cp crates/core/tests/fixtures/full_rp.json "$PKG/examples/golden-rp/project.json"
 cp data/provenance.json "$PKG/docs/provenance.json"
 cat > "$PKG/README-FA.md" <<'MD'

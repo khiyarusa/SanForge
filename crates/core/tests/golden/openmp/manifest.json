@@ -87,7 +87,7 @@
     "manifest.json"
   ],
   "gamemode": "golden_slice",
-  "generator": "SanForge 0.1.0",
+  "generator": "SanForge 1.0.0",
   "project": "Golden Slice",
   "target": "openmp",
   "versions": {
