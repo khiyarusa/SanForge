@@ -1,6 +1,12 @@
 {
   "announce": false,
   "enable_query": true,
+  "game": {
+    "time": 12,
+    "use_zone_names": false,
+    "vehicle_respawn_time": 10000,
+    "weather": 10
+  },
   "language": "",
   "logging": {
     "enable": true,
@@ -14,8 +20,12 @@
   "max_players": 50,
   "name": "Golden Slice",
   "network": {
+    "allow_037_clients": true,
     "bind": "",
-    "port": 7777
+    "port": 7777,
+    "stream_radius": 300.0,
+    "stream_rate": 1000,
+    "use_lan_mode": false
   },
   "pawn": {
     "legacy_plugins": [],

@@ -170,6 +170,11 @@ pub enum Command {
     SetDatabase {
         database: DatabaseKind,
     },
+    /// Stage 70: open.mp-first server options (max players, language, draw
+    /// distance, per-player weather). Inverse restores the previous options.
+    SetServerOptions {
+        options: ServerOptions,
+    },
     SetProjectName {
         name: String,
     },
@@ -382,6 +387,7 @@ impl Command {
             }
             Command::SetAccounts { accounts } => s.accounts = accounts.clone(),
             Command::SetAdmin { admin } => s.admin = admin.clone(),
+            Command::SetServerOptions { options } => s.server = options.clone(),
             Command::LayerSet { layer } => {
                 if let Some(existing) = s.layers.iter_mut().find(|l| l.id == layer.id) {
                     *existing = layer.clone();
@@ -778,6 +784,14 @@ impl Command {
             }
             Command::SetTarget { .. } | Command::SetDatabase { .. } => Ok(()),
             Command::SetProjectName { name } => check_name(name),
+            Command::SetServerOptions { options } => {
+                let issues = options.validate();
+                if issues.is_empty() {
+                    Ok(())
+                } else {
+                    Err(issues)
+                }
+            }
             Command::ReplaceProject { ir: next } => {
                 if next.project.name.trim().is_empty() {
                     return Err(vec![Issue::new(
@@ -949,6 +963,10 @@ impl Command {
                 let old = std::mem::replace(&mut ir.project.name, name.clone());
                 Command::SetProjectName { name: old }
             }
+            Command::SetServerOptions { options } => {
+                let old = std::mem::replace(&mut ir.systems.server, options.clone());
+                Command::SetServerOptions { options: old }
+            }
             Command::ReplaceProject { ir: next } => {
                 let old = std::mem::replace(ir, (**next).clone());
                 Command::ReplaceProject { ir: Box::new(old) }
@@ -1005,6 +1023,7 @@ impl Command {
                 DatabaseKind::Sqlite => "دیتابیس: SQLite".to_string(),
                 DatabaseKind::Mysql => "دیتابیس: MySQL".to_string(),
             },
+            Command::SetServerOptions { .. } => "تنظیمات سرور open.mp".to_string(),
             Command::SetProjectName { .. } => "تغییر اسم پروژه".to_string(),
             Command::SetSystems { .. } => "تغییر تنظیمات سیستم‌ها".to_string(),
             Command::SetAccounts { .. } => "تنظیمات حساب کاربری".to_string(),

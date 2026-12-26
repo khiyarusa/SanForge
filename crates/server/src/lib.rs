@@ -505,6 +505,27 @@ fn handle_request(
         respond_json(request, status, out.to_string());
         return;
     }
+    if method == Method::Get && url == "/api/parity" {
+        let bus = bus.lock().unwrap();
+        let ir = bus.ir();
+        let rows = codegen::parity_matrix(ir);
+        let classic_warnings =
+            match codegen::generate(ir, &ExportOptions::with_target(Target::Classic)) {
+                Ok(pkg) => pkg.manifest["warnings"].clone(),
+                Err(_) => serde_json::json!([]),
+            };
+        let out = serde_json::json!({
+            "ok": true,
+            "openmp_primary": true,
+            "rows": rows,
+            "server_options": ir.systems.server,
+            "components": codegen::component_plan(ir),
+            "classic_warnings": classic_warnings,
+            "openmp_version": sanforge_core::pins::OPENMP_SERVER_VERSION,
+        });
+        respond_json(request, 200, out.to_string());
+        return;
+    }
     if method == Method::Get && url == "/api/export/zip" {
         let target = match query_param(&raw_url, "target").as_deref() {
             Some("classic") => Target::Classic,

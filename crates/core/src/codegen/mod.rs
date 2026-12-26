@@ -169,6 +169,37 @@ pub fn feature_table(ir: &Ir, target: Target) -> Vec<FeatureEntry> {
             classic: "plugin".into(),
             note_fa: "آبجکت‌های زیاد: کامپوننت Objects در open.mp — کلاسیک: پلاگین Streamer".into(),
         },
+        FeatureEntry {
+            id: "openmp.object_draw_distance".into(),
+            openmp: "native".into(),
+            classic: "fallback".into(),
+            note_fa: format!(
+                "فاصلهٔ نمایش آبجکت‌ها ({:.0} متر) در open.mp با آرگومان هشتم CreateObject؛ کلاسیک نادیده می‌گیره و هشدار می‌ده.",
+                ir.systems.server.object_draw_distance
+            ),
+        },
+        FeatureEntry {
+            id: "openmp.player_weather".into(),
+            openmp: if ir.systems.server.per_player_weather { "native".into() } else { "disabled".into() },
+            classic: if ir.systems.server.per_player_weather { "fallback".into() } else { "native".into() },
+            note_fa: if ir.systems.server.per_player_weather {
+                "آب‌وهوای هر بازیکن با SetPlayerWeather در open.mp؛ کلاسیک به SetWeather سراسری برمی‌گرده و هشدار می‌ده.".into()
+            } else {
+                "آب‌وهوای هر بازیکن خاموشه؛ هر دو سرور SetWeather سراسری استفاده می‌کنن.".into()
+            },
+        },
+        FeatureEntry {
+            id: "openmp.components_config".into(),
+            openmp: "native".into(),
+            classic: "fallback".into(),
+            note_fa: "config.json کامپوننت‌محور (network/game/pawn/logging) و فهرست کامپوننت‌ها در manifest؛ کلاسیک با server.cfg معادل".into(),
+        },
+        FeatureEntry {
+            id: "openmp.allow_037_clients".into(),
+            openmp: "native".into(),
+            classic: "native".into(),
+            note_fa: "network.allow_037_clients در config.json برای کلاینت‌های SA-MP 0.3.7".into(),
+        },
     ];
     if target == Target::Classic {
         for e in &mut entries {
@@ -331,17 +362,35 @@ fn generate_pawn(
     ));
     for node in &nodes.objects {
         if let Node::Object { model, pos, rot } = &node.node {
-            out.push_str(&format!(
-                "    CreateObject({}, {}, {}, {}, {}, {}, {}); // {}\n",
-                model,
-                fnum(pos.x),
-                fnum(pos.y),
-                fnum(pos.z),
-                fnum(rot.x),
-                fnum(rot.y),
-                fnum(rot.z),
-                ascii_comment(&node.name, 40)
-            ));
+            match target {
+                Target::OpenMp => {
+                    out.push_str(&format!(
+                        "    CreateObject({}, {}, {}, {}, {}, {}, {}, {}); // {} (open.mp draw distance)\n",
+                        model,
+                        fnum(pos.x),
+                        fnum(pos.y),
+                        fnum(pos.z),
+                        fnum(rot.x),
+                        fnum(rot.y),
+                        fnum(rot.z),
+                        fnum(ir.systems.server.object_draw_distance),
+                        ascii_comment(&node.name, 40)
+                    ));
+                }
+                Target::Classic => {
+                    out.push_str(&format!(
+                        "    CreateObject({}, {}, {}, {}, {}, {}, {}); // {}\n",
+                        model,
+                        fnum(pos.x),
+                        fnum(pos.y),
+                        fnum(pos.z),
+                        fnum(rot.x),
+                        fnum(rot.y),
+                        fnum(rot.z),
+                        ascii_comment(&node.name, 40)
+                    ));
+                }
+            }
         }
     }
     out.push('\n');
@@ -566,10 +615,38 @@ forward OnPlayerUpdate(playerid);
 ";
 
 fn generate_config_openmp(ir: &Ir, slug: &str) -> String {
+    let tuned = tuned_stream(ir);
+    let first_weather = ir
+        .systems
+        .weather_cycles
+        .iter()
+        .filter(|w| w.enabled)
+        .min_by_key(|w| w.id.to_string())
+        .and_then(|w| w.weathers.first().copied())
+        .unwrap_or(10);
+    let hour = ir
+        .systems
+        .rules
+        .iter()
+        .filter(|r| r.enabled)
+        .filter_map(|r| {
+            r.actions.iter().find_map(|a| match a {
+                crate::systems::RuleAction::SetTime { hour, .. } => Some((*hour).min(23)),
+                _ => None,
+            })
+        })
+        .next()
+        .unwrap_or(12);
+    let has_zones = ir
+        .nodes
+        .values()
+        .any(|n| matches!(n.node, Node::Zone { .. }));
+    // Component-aware open.mp config: only documented keys from the pinned
+    // v1.6.7 config.json schema, tuned from the active IR components.
     let cfg = json!({
         "announce": false,
         "enable_query": true,
-        "language": "",
+        "language": ir.systems.server.language.trim(),
         "logging": {
             "enable": true,
             "file": "log.txt",
@@ -579,11 +656,21 @@ fn generate_config_openmp(ir: &Ir, slug: &str) -> String {
             "use_prefix": true,
             "use_timestamp": true
         },
-        "max_players": 50,
+        "max_players": ir.systems.server.max_players,
         "name": ir.project.name,
+        "game": {
+            "time": hour,
+            "weather": first_weather,
+            "use_zone_names": has_zones,
+            "vehicle_respawn_time": 10000
+        },
         "network": {
+            "allow_037_clients": true,
             "bind": "",
-            "port": 7777
+            "port": 7777,
+            "stream_radius": tuned.0,
+            "stream_rate": tuned.1,
+            "use_lan_mode": false
         },
         "pawn": {
             "legacy_plugins": [],
@@ -631,7 +718,7 @@ fn generate_config_classic(ir: &Ir, slug: &str) -> String {
         "echo Executing Server Config...\n\
 lanmode 0\n\
 rcon_password CHANGE_ME_BEFORE_PUBLIC\n\
-maxplayers 50\n\
+maxplayers {}\n\
 port 7777\n\
 hostname {}\n\
 gamemode0 {} 1\n\
@@ -648,7 +735,7 @@ stream_rate {}\n\
 maxnpc 0\n\
 logtimeformat [%H:%M:%S]\n\
 language English\n",
-        hostname, slug, tuned.0, tuned.1
+        ir.systems.server.max_players, hostname, slug, tuned.0, tuned.1
     )
 }
 
@@ -980,6 +1067,119 @@ fn systems_features(
     out
 }
 
+/// Stage 70: which open.mp bundled components / classic plugins this IR needs.
+pub fn component_plan(ir: &Ir) -> serde_json::Value {
+    let mut required: Vec<&str> = vec!["Pawn", "Classes"];
+    if ir.object_count() > 0 {
+        required.push("Objects");
+    }
+    if ir.vehicle_count() > 0 {
+        required.push("Vehicles");
+    }
+    if !ir.systems.textdraws.is_empty() {
+        required.push("TextDraws");
+    }
+    if !ir.systems.dialogs.is_empty() || !ir.systems.menus.is_empty() || ir.systems.accounts.enabled
+    {
+        required.push("Dialogs");
+    }
+    if !ir.systems.menus.is_empty() {
+        required.push("Menus");
+    }
+    if ir
+        .nodes
+        .values()
+        .any(|n| matches!(n.node, Node::Actor { .. }))
+    {
+        required.push("Actors");
+    }
+    if ir.nodes.values().any(|n| {
+        matches!(
+            &n.node,
+            Node::Pickup { .. } | Node::EnterExit { .. } | Node::Teleport { .. }
+        )
+    }) {
+        required.push("Pickups");
+    }
+    if ir.nodes.values().any(|n| {
+        matches!(
+            n.node,
+            Node::Checkpoint { .. } | Node::RaceCheckpoint { .. }
+        )
+    }) {
+        required.push("Checkpoints");
+    }
+    if ir.nodes.values().any(|n| {
+        matches!(n.node, Node::Zone { .. }) | matches!(n.node, Node::RaceCheckpoint { .. })
+    }) {
+        required.push("GangZones");
+    }
+    if ir
+        .nodes
+        .values()
+        .any(|n| matches!(n.node, Node::TextLabel3D { .. } | Node::MapIcon { .. }))
+    {
+        required.push("TextLabels");
+    }
+    if ir.systems.accounts.enabled
+        || ir.project.database == crate::ir::DatabaseKind::Mysql
+        || !ir.systems.rules.is_empty()
+    {
+        required.push("Timers");
+    }
+    if ir.systems.accounts.enabled || ir.project.database == crate::ir::DatabaseKind::Mysql {
+        required.push("Databases");
+    }
+    if !ir.systems.audio_streams.is_empty() {
+        required.push("CustomModels");
+    }
+    required.sort();
+    required.dedup();
+    let sc = generate_world_and_systems(ir, Target::Classic);
+    let mut plugins: Vec<&str> = Vec::new();
+    if sc.use_streamer {
+        plugins.push("Streamer v2.9.6");
+    }
+    if ir.project.database == crate::ir::DatabaseKind::Sqlite && ir.systems.accounts.enabled {
+        plugins.push("SQLite plugin (classic only; open.mp Databases native)");
+    }
+    if ir.project.database == crate::ir::DatabaseKind::Mysql {
+        plugins.push("MySQL R41-4 (classic plugin; open.mp legacy compatibility)");
+    }
+    json!({
+        "openmp": {
+            "required": required,
+            "bundled_in": format!("open.mp {} components/", pins::OPENMP_SERVER_VERSION),
+            "note_fa": "کامپوننت‌های همراه open.mp به‌صورت بومی لود می‌شن؛ نیازی به پلاگین جدا نیست."
+        },
+        "classic": {
+            "include": "includes/a_samp.inc",
+            "plugins": plugins,
+            "note_fa": if sc.use_streamer || !ir.systems.accounts.enabled {
+                "لایهٔ سازگاری کلاسیک؛ پلاگین‌های لازم در manifest و هشدارها اومده."
+            } else {
+                "لایهٔ سازگاری کلاسیک؛ برای ذخیرهٔ واقعی دیتابیس پلاگین جدا لازمه."
+            }
+        },
+        "allow_037_clients": true
+    })
+}
+
+/// Stage 70: full parity matrix for the UI (open.mp primary vs classic compat).
+pub fn parity_matrix(ir: &Ir) -> Vec<FeatureEntry> {
+    let mut rows = feature_table(ir, Target::OpenMp);
+    let sc = generate_world_and_systems(ir, Target::OpenMp);
+    for (id, openmp, classic, note_fa) in systems_features(&sc, Target::OpenMp) {
+        rows.push(FeatureEntry {
+            id,
+            openmp,
+            classic,
+            note_fa,
+        });
+    }
+    rows
+}
+
 /// Validates the IR, then generates the complete export package for a target.
 pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<Issue>> {
     let issues = validate_for_export(ir);
@@ -1081,6 +1281,12 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
                     "کلاسیک: CreateVehicle به AddStaticVehicleEx برمی‌گرده (لایهٔ سازگاری).".into(),
                 );
             }
+            if !nodes.objects.is_empty() {
+                warnings.push(format!(
+                    "کلاسیک: فاصلهٔ نمایش آبجکت ({:.0} متر) که open.mp در CreateObject می‌پذیره در کلاسیک نادیده گرفته می‌شه؛ از فاصلهٔ پیش‌فرض سرور استفاده می‌شه.",
+                    ir.systems.server.object_draw_distance
+                ));
+            }
             if ir.project.database == crate::ir::DatabaseKind::Sqlite {
                 warnings.push(
                     "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه.".into(),
@@ -1097,6 +1303,7 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
     file_paths.push("manifest.json".into());
     file_paths.sort();
 
+    let components = component_plan(ir);
     let manifest = json!({
         "generator": format!("SanForge {SANFORGE_VERSION}"),
         "project": ir.project.name,
@@ -1120,6 +1327,7 @@ pub fn generate(ir: &Ir, options: &ExportOptions) -> Result<ExportPackage, Vec<I
         },
         "features": features,
         "warnings": warnings,
+        "components": components,
         "files": file_paths
     });
     let mut manifest = manifest;

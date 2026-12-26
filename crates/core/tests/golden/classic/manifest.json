@@ -1,4 +1,22 @@
 {
+  "components": {
+    "allow_037_clients": true,
+    "classic": {
+      "include": "includes/a_samp.inc",
+      "note_fa": "لایهٔ سازگاری کلاسیک؛ پلاگین‌های لازم در manifest و هشدارها اومده.",
+      "plugins": []
+    },
+    "openmp": {
+      "bundled_in": "open.mp v1.6.7.3218 components/",
+      "note_fa": "کامپوننت‌های همراه open.mp به‌صورت بومی لود می‌شن؛ نیازی به پلاگین جدا نیست.",
+      "required": [
+        "Classes",
+        "Objects",
+        "Pawn",
+        "Vehicles"
+      ]
+    }
+  },
   "counts": {
     "objects": 2,
     "spawns": 1,
@@ -40,6 +58,30 @@
       "id": "map.dynamic_objects",
       "note_fa": "آبجکت‌های زیاد: کامپوننت Objects در open.mp — کلاسیک: پلاگین Streamer",
       "openmp": "native"
+    },
+    {
+      "classic": "fallback",
+      "id": "openmp.object_draw_distance",
+      "note_fa": "فاصلهٔ نمایش آبجکت‌ها (300 متر) در open.mp با آرگومان هشتم CreateObject؛ کلاسیک نادیده می‌گیره و هشدار می‌ده.",
+      "openmp": "native"
+    },
+    {
+      "classic": "fallback",
+      "id": "openmp.player_weather",
+      "note_fa": "آب‌وهوای هر بازیکن با SetPlayerWeather در open.mp؛ کلاسیک به SetWeather سراسری برمی‌گرده و هشدار می‌ده.",
+      "openmp": "native"
+    },
+    {
+      "classic": "fallback",
+      "id": "openmp.components_config",
+      "note_fa": "config.json کامپوننت‌محور (network/game/pawn/logging) و فهرست کامپوننت‌ها در manifest؛ کلاسیک با server.cfg معادل",
+      "openmp": "native"
+    },
+    {
+      "classic": "native",
+      "id": "openmp.allow_037_clients",
+      "note_fa": "network.allow_037_clients در config.json برای کلاینت‌های SA-MP 0.3.7",
+      "openmp": "native"
     }
   ],
   "files": [
@@ -65,6 +107,7 @@
   },
   "warnings": [
     "کلاسیک: CreateVehicle به AddStaticVehicleEx برمی‌گرده (لایهٔ سازگاری).",
+    "کلاسیک: فاصلهٔ نمایش آبجکت (300 متر) که open.mp در CreateObject می‌پذیره در کلاسیک نادیده گرفته می‌شه؛ از فاصلهٔ پیش‌فرض سرور استفاده می‌شه.",
     "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه."
   ]
 }

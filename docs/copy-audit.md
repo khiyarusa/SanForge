@@ -40,3 +40,11 @@
 - [x] Audit export buttons are verbs: «دانلود لاگ کامل (JSON)»، «Markdown»; toast states honestly that no API key is inside.
 - [x] Vision QA button says exactly what happens: «بازبینی تصویری صحنه» + «یه اسکرین‌شات تازه از نقشه به مدل خودت می‌ده.» and a clear fallback when vision is off.
 - [x] English toggle covers the new cost/profile/audit/vision labels (Session cost, Tokens, Provider profiles, Apply profile, Download full audit, Visual QA of scene).
+
+## Stage 70 — open.mp parity panel copy
+
+- [x] Panel states the target order plainly: «پاریتی open.mp و SA-MP کلاسیک»، «هدف اصلی: open.mp»، «هر قابلیت open.mp-only برای کلاسیک جایگزین یا هشدار صریح داره.»
+- [x] Option labels are concrete: «حداکثر بازیکن»، «زبان سرور (خالی یا fa/en)»، «فاصلهٔ نمایش آبجکت (m)»، «آب‌وهوای هر بازیکن (SetPlayerWeather مخصوص open.mp)»، «ذخیرهٔ تنظیمات سرور» with undo hint.
+- [x] Component chips show real open.mp component names (Pawn, Objects, Dialogs, …) and classic include/plugins honestly (SQLite plugin only on classic).
+- [x] Classic warnings are listed verbatim from the real classic export, in human Persian; no fake «سازگار کامل» claim.
+- [x] English toggle covers panel title, option labels, buttons, component headings, feature matrix and warnings heading.

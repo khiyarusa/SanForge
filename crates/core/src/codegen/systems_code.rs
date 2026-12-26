@@ -1254,7 +1254,13 @@ impl<'a> Gen<'a> {
                     "return 1;".into()
                 }
             }
-            RuleAction::SetWeather { weather } => format!("SetWeather({weather});"),
+            RuleAction::SetWeather { weather } => {
+                if self.target == Target::OpenMp && self.ir.systems.server.per_player_weather {
+                    format!("SetPlayerWeather(playerid, {weather});")
+                } else {
+                    format!("SetWeather({weather});")
+                }
+            }
             RuleAction::SetTime { hour, minute } => {
                 format!("SetWorldTime({}); // {}:{}", (*hour).min(23), hour, minute)
             }
@@ -1272,6 +1278,18 @@ impl<'a> Gen<'a> {
         if let Some(c) = active.first() {
             let first = c.weathers.first().copied().unwrap_or(0);
             self.init_line(format!("SetWeather({first});"));
+            if self.ir.systems.server.per_player_weather {
+                if self.target == Target::OpenMp {
+                    self.spawn.push(format!(
+                        "    SetPlayerWeather(playerid, {first}); // open.mp per-player weather"
+                    ));
+                    self.counts.push(("player_weather".into(), active.len()));
+                } else {
+                    self.warnings.push(
+                        "کلاسیک: آب‌وهوای هر بازیکن (SetPlayerWeather) در open.mp هست؛ این خروجی از SetWeather سراسری استفاده می‌کنه.".into(),
+                    );
+                }
+            }
             self.counts.push(("weather_cycles".into(), active.len()));
         }
         let amb: Vec<_> = sort_by_id(&sys.ambience_zones, |z| z.id)
@@ -1290,6 +1308,19 @@ impl<'a> Gen<'a> {
                 }
             }
             self.counts.push(("ambience_zones".into(), amb.len()));
+        }
+        if self.target == Target::Classic
+            && self.ir.systems.server.per_player_weather
+            && sys.rules.iter().any(|r| {
+                r.enabled
+                    && r.actions
+                        .iter()
+                        .any(|a| matches!(a, RuleAction::SetWeather { .. }))
+            })
+        {
+            self.warnings.push(
+                "کلاسیک: قانون‌های تغییر آب‌وهوا به SetWeather سراسری برمی‌گردن (SetPlayerWeather مخصوص open.mp هست).".into(),
+            );
         }
         let streams = sort_by_id(&sys.audio_streams, |a| a.id);
         if !streams.is_empty() {

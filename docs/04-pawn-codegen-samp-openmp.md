@@ -100,3 +100,37 @@ Compiling is not done. Every export profile and every CI golden run:
 
 The in-app Export & Test area runs the same pipeline and shows the result in
 plain Persian: «سرور بالا اومد، گیم‌مود لود شد» or exactly what failed.
+
+## open.mp parity matrix (stage 70, updated 2026-12-26)
+
+Every capability declares its per-target support (`native` / `fallback` /
+`plugin` / `disabled` / `unsupported`); classic never silently degrades.
+Rows are exposed live in the app's Export & Test panel (`GET /api/parity`)
+and in `manifest.json` → `features`, `components`, `warnings`.
+
+| Capability | open.mp (primary, v1.6.7.3218) | SA-MP classic (0.3.7-R2-2-1) | Classic behavior / warning |
+|---|---|---|---|
+| Objects `CreateObject` + draw distance (8th arg) | native | fallback | 8th arg ignored; warning in manifest whenever objects exist |
+| Per-player weather `SetPlayerWeather` | native (default on) | fallback | global `SetWeather`; warning when weather cycles/rules exist; option can be turned off so both use global weather |
+| `SetWeather` / `SetWorldTime` | native | native | same natives |
+| Vehicles | `CreateVehicle` native | fallback | `AddStaticVehicleEx`; manifest warning |
+| Spawn classes | `AddPlayerClass` native | native | full weapon args on classic |
+| Dynamic objects > 800 | Objects component native | plugin | requires Streamer v2.9.6; plugin listed in manifest components + warning |
+| SQLite database | Databases component native | plugin | SQLite plugin needed for real persistence; in-memory boot still works; warning |
+| MySQL database | legacy compat / R41-4 note | plugin | R41-4 plugin line + README; warning |
+| Dialogs / menus | native (Dialogs/Menus components) | native | generated dispatch table |
+| Textdraws (640×448) | native (TextDraws component) | native | British colour aliases mapped in compat include |
+| Actors / pickups / checkpoints / gangzones / 3D labels | native components | native | declared in compat `a_samp.inc` |
+| Component-aware `config.json` | native | fallback | open.mp emits documented `network` (stream_radius/rate, `allow_037_clients`), `game` (time/weather/use_zone_names), `pawn`, `logging`, `max_players`, `language`; classic maps to `server.cfg` |
+| `network.allow_037_clients` | native | native | 0.3.7 clients accepted by open.mp; classic servers are 0.3.7 |
+
+### Stage 70 verification
+
+- `crates/core/tests/stage70_openmp_parity.rs`: validation + Command Bus
+  `SetServerOptions` inverse/undo, open.mp modern natives + component config,
+  classic fallback warnings + no open.mp-only natives, parity matrix rows,
+  weather-off mode.
+- Local real boot evidence (`screenshots/stage-70/boot-*.json`): golden slice
+  and full RP fixtures compile clean and boot with `[SanForge] gamemode
+  initialized` on open.mp v1.6.7.3218 (primary) and SA-MP classic
+  0.3.7-R2-2-1 (`ok: true`, 0 compile warnings).

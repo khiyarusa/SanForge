@@ -1,0 +1,194 @@
+{
+  "errors": [],
+  "checks": {
+    "fullRpApplied": true,
+    "parityPanelShowsRows": true,
+    "openmpOnlyFlaggedWithClassicFallback": true,
+    "componentsListed": true,
+    "serverOptionsSavedThroughBus": true,
+    "classicWarningsShown": true,
+    "classicNeverSilent": true,
+    "undoRestoresOptions": true,
+    "englishLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "initialRowCount": 26,
+    "initialWarnings": 3,
+    "options": {
+      "max_players": 90,
+      "language": "fa",
+      "per_player_weather": true,
+      "object_draw_distance": 420
+    },
+    "warningsCount": 3,
+    "warningExcerpts": [
+      "کلاسیک: آب‌وهوای هر بازیکن (SetPlayerWeather) در open.mp هست؛ این خروجی از SetWeather سراسری استفاده می‌کنه.",
+      "کلاسیک: فاصلهٔ نمایش آبجکت (420 متر) که open.mp در CreateObject می‌پذیره در کلاسیک نادیده گرفته می‌شه؛ از فاصلهٔ پیش‌فرض سرور استفاده می‌شه.",
+      "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه."
+    ],
+    "components": {
+      "allow_037_clients": true,
+      "classic": {
+        "include": "includes/a_samp.inc",
+        "note_fa": "لایهٔ سازگاری کلاسیک؛ برای ذخیرهٔ واقعی دیتابیس پلاگین جدا لازمه.",
+        "plugins": [
+          "SQLite plugin (classic only; open.mp Databases native)"
+        ]
+      },
+      "openmp": {
+        "bundled_in": "open.mp v1.6.7.3218 components/",
+        "note_fa": "کامپوننت‌های همراه open.mp به‌صورت بومی لود می‌شن؛ نیازی به پلاگین جدا نیست.",
+        "required": [
+          "Actors",
+          "Checkpoints",
+          "Classes",
+          "CustomModels",
+          "Databases",
+          "Dialogs",
+          "GangZones",
+          "Objects",
+          "Pawn",
+          "TextLabels",
+          "Timers"
+        ]
+      }
+    },
+    "rows": [
+      {
+        "id": "placement.object",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "placement.vehicle",
+        "openmp": "native",
+        "classic": "fallback"
+      },
+      {
+        "id": "placement.spawn",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "include.stdlib",
+        "openmp": "native",
+        "classic": "fallback"
+      },
+      {
+        "id": "database.sqlite",
+        "openmp": "native",
+        "classic": "plugin"
+      },
+      {
+        "id": "map.dynamic_objects",
+        "openmp": "native",
+        "classic": "plugin"
+      },
+      {
+        "id": "openmp.object_draw_distance",
+        "openmp": "native",
+        "classic": "fallback"
+      },
+      {
+        "id": "openmp.player_weather",
+        "openmp": "native",
+        "classic": "fallback"
+      },
+      {
+        "id": "openmp.components_config",
+        "openmp": "native",
+        "classic": "fallback"
+      },
+      {
+        "id": "openmp.allow_037_clients",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "world.depth",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.accounts",
+        "openmp": "native",
+        "classic": "plugin"
+      },
+      {
+        "id": "ui.dialogs",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.jobs",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.factions",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.economy",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.shops",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.houses",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.vehicles",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.inventory",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.police",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.missions",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "logic.rules",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "world.atmosphere",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.admin",
+        "openmp": "native",
+        "classic": "native"
+      },
+      {
+        "id": "system.races",
+        "openmp": "native",
+        "classic": "native"
+      }
+    ]
+  },
+  "fullRpApplied": true
+}

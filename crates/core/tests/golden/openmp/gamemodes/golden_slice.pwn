@@ -23,8 +23,8 @@ public OnGameModeInit()
     SetGameModeText(SF_GAMEMODE_NAME);
 
     // ----- Objects (2) -----
-    CreateObject(615, 1516.5000, -1168.2500, 23.0700, 0.0000, 0.0000, 15.0000); // Vinewood Tree
-    CreateObject(2395, 1666.8800, -1173.1500, 26.6400, 0.0000, 0.0000, 0.0000); // Sports Wall
+    CreateObject(615, 1516.5000, -1168.2500, 23.0700, 0.0000, 0.0000, 15.0000, 300.0000); // Vinewood Tree (open.mp draw distance)
+    CreateObject(2395, 1666.8800, -1173.1500, 26.6400, 0.0000, 0.0000, 0.0000, 300.0000); // Sports Wall (open.mp draw distance)
 
     // ----- Vehicles (2) -----
     CreateVehicle(411, 1620.0000, -1032.5000, 42.6200, 45.0000, 1, 1, 60000); // Infernus

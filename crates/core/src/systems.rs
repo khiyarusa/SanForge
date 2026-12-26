@@ -106,6 +106,64 @@ impl Default for AccountConfig {
     }
 }
 
+/// Stage 70: server/export options for open.mp-first, classic-compatible
+/// component-aware config generation.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct ServerOptions {
+    pub max_players: u16,
+    /// open.mp `language` config value (empty = server default).
+    pub language: String,
+    /// open.mp-only per-player weather (`SetPlayerWeather`); classic falls back
+    /// to global `SetWeather` with a clear warning.
+    pub per_player_weather: bool,
+    /// open.mp `CreateObject` draw distance; classic ignores it with a warning.
+    pub object_draw_distance: f32,
+}
+
+impl Default for ServerOptions {
+    fn default() -> Self {
+        Self {
+            max_players: 50,
+            language: String::new(),
+            per_player_weather: true,
+            object_draw_distance: 300.0,
+        }
+    }
+}
+
+impl ServerOptions {
+    pub fn validate(&self) -> Vec<Issue> {
+        let mut issues = Vec::new();
+        if self.max_players == 0 || self.max_players > 1000 {
+            issues.push(Issue::new(
+                "server_max_players_invalid",
+                "تعداد بازیکن‌های سرور باید بین ۱ تا ۱۰۰۰ باشه.",
+            ));
+        }
+        let lang = self.language.trim();
+        if lang.len() > 32
+            || !lang
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        {
+            issues.push(Issue::new(
+                "server_language_invalid",
+                "زبان سرور باید خالی یا کد کوتاه انگلیسی مثل fa یا en باشه.",
+            ));
+        }
+        if !self.object_draw_distance.is_finite()
+            || !(50.0..=2000.0).contains(&self.object_draw_distance)
+        {
+            issues.push(Issue::new(
+                "server_object_draw_distance_invalid",
+                "فاصلهٔ نمایش آبجکت‌ها باید بین ۵۰ تا ۲۰۰۰ متر باشه.",
+            ));
+        }
+        issues
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct AdminConfig {
@@ -1204,6 +1262,7 @@ impl Default for TurfWar {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct Systems {
+    pub server: ServerOptions,
     pub accounts: AccountConfig,
     pub admin: AdminConfig,
     pub jobs: Vec<Job>,
@@ -1276,6 +1335,7 @@ impl Systems {
     pub fn validate(&self, ir: &crate::ir::Ir) -> Vec<Issue> {
         let mut issues = Vec::new();
         let mut seen: HashSet<Uuid> = HashSet::new();
+        issues.extend(self.server.validate());
 
         // Layers
         for layer in &self.layers {
