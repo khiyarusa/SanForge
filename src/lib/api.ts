@@ -406,3 +406,25 @@ export async function fetchSpacingWarnings(min = 2.5, ids?: string[]): Promise<I
   const res = await getJson<{ ok: boolean; warnings: Issue[] }>(url);
   return res.warnings ?? [];
 }
+
+export interface TemplateInfo {
+  id: string;
+  name_fa: string;
+  category_fa: string;
+  description_fa: string;
+  steps_fa: string[];
+}
+
+export async function fetchTemplates(): Promise<TemplateInfo[]> {
+  const res = await getJson<{ ok: boolean; templates: TemplateInfo[] }>('/api/templates');
+  return res.templates;
+}
+
+export async function applyTemplate(id: string): Promise<TransactionResult & { applied?: boolean }> {
+  const res = await fetch('/api/templates/apply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id }),
+  });
+  return (await res.json()) as TransactionResult & { applied?: boolean };
+}

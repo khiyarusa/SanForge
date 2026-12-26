@@ -596,12 +596,9 @@ impl Command {
             }
             _ => {}
         }
-        let mut probe = ir.clone();
-        probe.systems = systems.clone();
-        let issues = probe.validate();
-        if !issues.is_empty() {
-            return Err(issues);
-        }
+        // Full IR validation runs once at the end of the transaction in
+        // CommandBus::execute, so multi-command templates can create nodes and
+        // cross-referencing systems together atomically.
         Ok(Some(systems))
     }
 
@@ -715,23 +712,11 @@ impl Command {
                 }
                 check_name(&entry.name)?;
                 check_transform(entry.node.position(), entry.node.rotation())?;
-                let mut probe = ir.clone();
-                probe.nodes.insert(entry.id, entry.clone());
-                let issues = probe.validate();
-                if !issues.is_empty() {
-                    return Err(issues);
-                }
                 Ok(())
             }
             Command::UpdateNode { entry } => {
                 check_node_exists(ir, entry.id)?;
                 check_name(&entry.name)?;
-                let mut probe = ir.clone();
-                probe.nodes.insert(entry.id, entry.clone());
-                let issues = probe.validate();
-                if !issues.is_empty() {
-                    return Err(issues);
-                }
                 Ok(())
             }
             Command::RestoreNode { node } => {
@@ -744,12 +729,6 @@ impl Command {
                 }
                 check_name(&node.name)?;
                 check_transform(node.node.position(), node.node.rotation())?;
-                let mut probe = ir.clone();
-                probe.nodes.insert(node.id, node.clone());
-                let issues = probe.validate();
-                if !issues.is_empty() {
-                    return Err(issues);
-                }
                 Ok(())
             }
             Command::RemoveNode { id } => {

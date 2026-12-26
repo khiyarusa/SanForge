@@ -16,6 +16,7 @@ pub mod realmap;
 pub mod renderware;
 pub mod store;
 pub mod systems;
+pub mod templates;
 pub mod txd;
 
 pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};

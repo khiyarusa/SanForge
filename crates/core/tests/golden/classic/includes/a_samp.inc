@@ -100,6 +100,7 @@ native PlayerTextDrawHide(playerid, td);
 native CreateActor(skin, Float:x, Float:y, Float:z, Float:angle);
 native SetActorVirtualWorld(actorid, vworld);
 native strcmp(const string1[], const string2[], bool:ignorecase = false, length = cellmax);
+native strlen(const string[]);
 forward OnDialogResponse(playerid, dialogid, response, listitem, inputtext[]);
 forward OnPlayerConnect(playerid);
 forward OnPlayerSpawn(playerid);

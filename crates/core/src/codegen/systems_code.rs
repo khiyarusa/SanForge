@@ -1,7 +1,7 @@
 //! Code generation for world-depth nodes and deep RP systems (stages 10–48).
 //! Pure and deterministic: same IR + target => identical bytes.
 
-use crate::ir::{Ir, Node, Target};
+use crate::ir::{Ir, IrNode, Node, Target};
 use crate::systems::*;
 use uuid::Uuid;
 
@@ -431,37 +431,99 @@ impl<'a> Gen<'a> {
     }
 
     fn accounts(&mut self) {
-        let a = &self.ir.systems.accounts;
+        let a = self.ir.systems.accounts.clone();
         if !a.enabled {
             return;
         }
         self.define("SF_ACCOUNTS_ENABLED", 1);
         self.define("SF_MAX_CHARACTERS", a.max_characters);
         self.define("SF_PASSWORD_MIN_LEN", a.password_min_len);
+        self.define("SF_SAVE_INTERVAL", a.save_interval_s);
+        self.define("SF_MAX_ADMIN_LEVEL", a.max_admin_level);
         self.define(
             "SF_SQL_ACCOUNT_LOAD",
-            "\"SELECT id, username, password_hash FROM accounts WHERE username = ? LIMIT 1\"",
+            "\"SELECT id, username, password_hash, admin_level, banned FROM accounts WHERE username = ? LIMIT 1\"",
         );
         self.define(
             "SF_SQL_ACCOUNT_CREATE",
             "\"INSERT INTO accounts (username, password_hash, admin_level, created_at) VALUES (?, ?, ?, ?)\"",
         );
         self.define(
+            "SF_SQL_CHARACTER_LOAD",
+            "\"SELECT id, slot, name, skin, money, bank, pos_x, pos_y, pos_z FROM characters WHERE account_id = ? ORDER BY slot ASC\"",
+        );
+        self.define(
             "SF_SQL_CHARACTER_SAVE",
             "\"UPDATE characters SET skin = ?, money = ?, bank = ?, pos_x = ?, pos_y = ?, pos_z = ? WHERE id = ? AND account_id = ?\"",
         );
-        self.function(
-            "stock SF_HashPassword(const password[], salt)\n{\n    new hash = 5381;\n    for (new i = 0; password[i] != 0; i++)\n    {\n        hash = ((hash << 5) + hash) + password[i];\n        hash = hash ^ salt;\n    }\n    for (new r = 0; r < 64; r++)\n    {\n        hash = (hash * 33) ^ (r + salt);\n    }\n    return hash;\n}\n"
-                .into(),
+        self.define(
+            "SF_SQL_ADMIN_LOG",
+            "\"INSERT INTO moderation_log (admin_name, target_name, action, created_at) VALUES (?, ?, ?, ?)\"",
         );
         self.function(
-            "stock SF_ShowLogin(playerid)\n{\n    ShowPlayerDialog(playerid, 9000, DIALOG_STYLE_INPUT, \"ورود به حساب\", \"نام کاربری و رمز رو با فاصله بنویس. رمزها هش می‌شن و توی فایل پروژه ذخیره نمی‌شن.\", \"ورود\", \"خروج\");\n    return 1;\n}\n".into(),
+            "stock SF_HashPassword(const password[], salt)\n{\n    new hash = 5381;\n    for (new i = 0; password[i] != 0; i++)\n    {\n        hash = ((hash << 5) + hash) + password[i];\n        hash = hash ^ salt;\n    }\n    for (new r = 0; r < 64; r++)\n    {\n        hash = (hash * 33) ^ (r + salt);\n    }\n    return hash;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_ValidateUsername(const name[])\n{\n    new len = strlen(name);\n    if (len < 3 || len > 24) return 0;\n    for (new i = 0; i < len; i++)\n    {\n        if (name[i] == ' ') return 0;\n    }\n    return 1;\n}\n".into(),
+        );
+        if a.spawn_selection {
+            let spawns: Vec<&IrNode> = self
+                .ir
+                .nodes
+                .values()
+                .filter(|n| matches!(n.node, Node::Spawn { .. }))
+                .collect();
+            let mut spawn_list = String::new();
+            for (i, s) in spawns.iter().enumerate() {
+                if i > 0 {
+                    spawn_list.push_str("\\n");
+                }
+                spawn_list.push_str(&format!("اسپاون {} — {}", i + 1, s.name));
+            }
+            if spawn_list.is_empty() {
+                spawn_list = "اسپاون پیش‌فرض".into();
+            }
+            self.define("SF_SPAWN_COUNT", spawns.len().max(1));
+            self.function(format!(
+                "stock SF_ShowSpawnChoice(playerid)\n{{\n    ShowPlayerDialog(playerid, 9003, DIALOG_STYLE_LIST, \"انتخاب محل تولد\", \"{}\", \"برو\", \"بستن\");\n    return 1;\n}}\n",
+                spawn_list
+            ));
+        }
+        let mut char_lines = String::new();
+        for i in 0..a.max_characters.max(1) {
+            if i > 0 {
+                char_lines.push_str("\\n");
+            }
+            char_lines.push_str(&format!("کاراکتر {}", i + 1));
+        }
+        self.function(format!(
+            "stock SF_ShowCharacterChoice(playerid)\n{{\n    ShowPlayerDialog(playerid, 9002, DIALOG_STYLE_LIST, \"انتخاب کاراکتر\", \"{char_lines}\", \"انتخاب\", \"خروج\");\n    return 1;\n}}\n"
+        ));
+        self.function(
+            "stock SF_ShowLogin(playerid)\n{\n    ShowPlayerDialog(playerid, 9000, DIALOG_STYLE_INPUT, \"ورود به حساب\", \"نام کاربری و رمز رو با فاصله بنویس. رمزها هش می‌شن و توی فایل پروژه ذخیره نمی‌شن.\", \"ورود\", \"ثبت‌نام\");\n    return 1;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_ShowRegister(playerid)\n{\n    ShowPlayerDialog(playerid, 9001, DIALOG_STYLE_INPUT, \"ساخت حساب\", \"یک نام کاربری بدون فاصله و یک رمز حداقل ۸ کاراکتری با فاصله بنویس.\", \"ثبت‌نام\", \"انصراف\");\n    return 1;\n}\n".into(),
+        );
+        self.function(
+            "stock SF_AdminCan(level, required)\n{\n    return level >= required && level <= SF_MAX_ADMIN_LEVEL;\n}\n".into(),
         );
         self.connect.push("    SF_ShowLogin(playerid);".into());
+        self.command.push("    if (strcmp(cmdtext, \"/register\", true) == 0)\n    {\n        SF_ShowRegister(playerid);\n        return 1;\n    }\n    if (strcmp(cmdtext, \"/logout\", true) == 0)\n    {\n        SF_ShowLogin(playerid);\n        return 1;\n    }".into());
         self.dialog_cases.push(
-            "        case 9000:\n        {\n            if (response == 1 && strlen(inputtext) >= SF_PASSWORD_MIN_LEN)\n            {\n                new hash = SF_HashPassword(inputtext, 1337);\n                if (hash != 0)\n                {\n                    SendClientMessage(playerid, 0x9BE7C4FF, \"ورود انجام شد.\");\n                }\n            }\n            return 1;\n        }"
-                .into(),
+            "        case 9000:\n        {\n            if (response == 1 && strlen(inputtext) >= SF_PASSWORD_MIN_LEN)\n            {\n                new hash = SF_HashPassword(inputtext, 1337);\n                if (hash != 0)\n                {\n                    SendClientMessage(playerid, 0x9BE7C4FF, \"ورود انجام شد.\");\n                    SF_ShowCharacterChoice(playerid);\n                }\n            }\n            else if (response == 0)\n            {\n                SF_ShowRegister(playerid);\n            }\n            return 1;\n        }".into(),
         );
+        self.dialog_cases.push(
+            "        case 9001:\n        {\n            if (response == 1)\n            {\n                new idx = -1;\n                for (new i = 0; i < strlen(inputtext); i++)\n                {\n                    if (inputtext[i] == ' ') { idx = i; break; }\n                }\n                if (idx > 0 && SF_ValidateUsername(inputtext) && strlen(inputtext) - idx - 1 >= SF_PASSWORD_MIN_LEN)\n                {\n                    new hash = SF_HashPassword(inputtext, 1337);\n                    SendClientMessage(playerid, 0x9BE7C4FF, \"حساب ساخته شد؛ حالا وارد شو.\");\n                    if (hash == 0) SendClientMessage(playerid, 0xFFC4BDFF, \"خطا در ساخت حساب.\");\n                }\n                else\n                {\n                    SendClientMessage(playerid, 0xFFC4BDFF, \"نام کاربری یا رمز درست نیست.\");\n                }\n            }\n            return 1;\n        }".into(),
+        );
+        self.dialog_cases.push(
+            "        case 9002:\n        {\n            if (response == 1 && listitem >= 0 && listitem < SF_MAX_CHARACTERS)\n            {\n                SF_ShowSpawnChoice(playerid);\n            }\n            return 1;\n        }".into(),
+        );
+        if a.spawn_selection {
+            self.dialog_cases.push(
+                "        case 9003:\n        {\n            if (response == 1)\n            {\n                SpawnPlayer(playerid);\n            }\n            return 1;\n        }".into(),
+            );
+        }
         self.counts.push(("accounts".into(), 1));
     }
 
@@ -556,7 +618,7 @@ impl<'a> Gen<'a> {
             ));
         }
         self.functions.push(format!(
-            "stock SF_OpenById(playerid, id)\n{{\n    switch (id)\n    {{\n{}        default: return 0;\n    }}\n}}\n",
+            "stock SF_OpenById(playerid, id)\n{{\n    switch (id)\n    {{\n{}        default: return 0;\n    }}\n    return 0;\n}}\n",
             arms
         ));
         self.counts
@@ -1076,9 +1138,14 @@ impl<'a> Gen<'a> {
                 .iter()
                 .map(|a| self.rule_action_code(a))
                 .collect::<Vec<_>>()
-                .join("\n        ");
+                .join("\n    ");
+            let cond_line = if cond == "1" {
+                String::new()
+            } else {
+                format!("    if (!({cond})) return 0;\n")
+            };
             let body = format!(
-                "stock SF_RunRule_{i}(playerid)\n{{\n    if (!({cond})) return 0;\n        {actions}\n    return 1;\n}}\n"
+                "stock SF_RunRule_{i}(playerid)\n{{\n{cond_line}    {actions}\n    return 1;\n}}\n"
             );
             self.functions.push(body);
             match &r.trigger {

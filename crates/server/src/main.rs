@@ -154,6 +154,85 @@ fn main() {
             respond_json(request, status, out.to_string());
             continue;
         }
+        if method == Method::Get && url == "/api/templates" {
+            let list: Vec<serde_json::Value> = sanforge_core::templates::catalog()
+                .into_iter()
+                .map(|t| {
+                    serde_json::json!({
+                        "id": t.id,
+                        "name_fa": t.name_fa,
+                        "category_fa": t.category_fa,
+                        "description_fa": t.description_fa,
+                        "steps_fa": t.steps_fa,
+                    })
+                })
+                .collect();
+            respond_json(
+                request,
+                200,
+                serde_json::json!({"ok": true, "templates": list}).to_string(),
+            );
+            continue;
+        }
+        if method == Method::Post && url == "/api/templates/apply" {
+            let body = read_body(&mut request);
+            let parsed = serde_json::from_str::<serde_json::Value>(&body).unwrap_or_default();
+            let id = parsed
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            if id.is_empty() {
+                respond_json(
+                    request,
+                    400,
+                    serde_json::json!({"ok": false, "error": "شناسهٔ قالب لازمه."}).to_string(),
+                );
+                continue;
+            }
+            let mut bus = bus.lock().unwrap();
+            match sanforge_core::templates::apply_template(bus.ir(), id) {
+                Ok(commands) => {
+                    if commands.is_empty() {
+                        let out = serde_json::json!({"ok": true, "state": bus.snapshot(), "applied": false});
+                        respond_json(request, 200, out.to_string());
+                        continue;
+                    }
+                    let name = sanforge_core::templates::catalog()
+                        .into_iter()
+                        .find(|t| t.id == id)
+                        .map(|t| t.name_fa)
+                        .unwrap_or(id);
+                    match bus.execute(Transaction::human(format!("اعمال قالب «{name}»"), commands))
+                    {
+                        Ok(changes) => {
+                            let out = serde_json::json!({
+                                "ok": true,
+                                "applied": true,
+                                "changes": changes,
+                                "state": bus.snapshot(),
+                            });
+                            respond_json(request, 200, out.to_string());
+                        }
+                        Err(issues) => {
+                            respond_json(
+                                request,
+                                422,
+                                serde_json::json!({"ok": false, "issues": issues}).to_string(),
+                            );
+                        }
+                    }
+                }
+                Err(issues) => {
+                    respond_json(
+                        request,
+                        422,
+                        serde_json::json!({"ok": false, "issues": issues}).to_string(),
+                    );
+                }
+            }
+            continue;
+        }
         if method == Method::Get && url == "/api/validation" {
             let bus = bus.lock().unwrap();
             let issues = bus.ir().validate();

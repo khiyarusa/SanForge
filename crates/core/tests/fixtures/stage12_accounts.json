@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "project": { "name": "Accounts Test", "target": "open_mp", "database": "sqlite" },
+  "nodes": {
+    "20000000-0000-0000-0000-000000000001": {
+      "id": "20000000-0000-0000-0000-000000000001",
+      "name": "CJ Spawn",
+      "node": { "type": "spawn", "skin": 0, "pos": { "x": 1751.1, "y": -2106.45, "z": 13.55 }, "rot": 180.0 }
+    }
+  },
+  "systems": {
+    "accounts": { "enabled": true, "require_login": true, "max_characters": 3, "password_min_len": 8, "spawn_selection": true, "save_interval_s": 300, "max_admin_level": 5, "sql_parameterized": true }
+  }
+}

@@ -3,7 +3,7 @@
   import MapView from './components/MapView.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
-  import { newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
+  import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
 
   type AreaId = 'scene' | 'systems' | 'build' | 'export';
 
@@ -43,6 +43,27 @@
   let bootError = $state('');
   let sceneToast = $state('');
   let sceneBusy = $state(false);
+  let templateToast = $state('');
+  let templateBusy = $state(false);
+
+  async function applyStarter(id: string, label: string) {
+    templateBusy = true;
+    templateToast = '';
+    try {
+      const res = await applyTemplate(id);
+      if (!res.ok) {
+        templateToast = res.issues?.[0]?.message_fa ?? res.error ?? 'اعمال قالب انجام نشد.';
+        return;
+      }
+      project.applyResult(res);
+      templateToast = `قالب «${label}» اعمال شد؛ با Ctrl+Z هم قابل برگشته.`;
+    } catch (e) {
+      console.error(e);
+      templateToast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    } finally {
+      templateBusy = false;
+    }
+  }
 
   type LayerView = {
     id: string;
@@ -63,6 +84,8 @@
       jobs?: unknown[];
       factions?: unknown[];
       dialogs?: unknown[];
+      accounts?: { enabled?: boolean; max_characters?: number; password_min_len?: number; spawn_selection?: boolean };
+      admin?: { enabled?: boolean; owner_level?: number };
     };
   });
   let layers = $derived.by(() => systems.layers ?? []);
@@ -419,6 +442,24 @@
             {#if sceneToast}<p class="scene-toast">{sceneToast}</p>{/if}
           </div>
         {:else if activeArea === 'systems'}
+          <div class="scene-section">
+            <div class="section-title">
+              <strong>حساب، کاراکتر و اسپاون</strong>
+              <span class={systems.accounts?.enabled ? 'ok-tag' : 'warn-tag'}>
+                {systems.accounts?.enabled ? 'فعال' : 'خاموش'}
+              </span>
+            </div>
+            <div class="drawer-preview">
+              <div class="preview-row"><span>ورود با رمز هش‌شده</span><b class="good">آماده</b></div>
+              <div class="preview-row"><span>اسلات کاراکتر</span><b>{formatCount(systems.accounts?.max_characters ?? 3)}</b></div>
+              <div class="preview-row"><span>حداقل طول رمز</span><b>{formatCount(systems.accounts?.password_min_len ?? 8)}</b></div>
+              <div class="preview-row"><span>سطح مدیر اصلی</span><b>{formatCount(systems.admin?.owner_level ?? 5)}</b></div>
+            </div>
+            <button class="action-btn wide" disabled={templateBusy} onclick={() => applyStarter('accounts_rp', 'حساب و کاراکتر')}>
+              {templateBusy ? 'داره اعمال می‌کنه…' : 'اعمال قالب حساب و کاراکتر'}
+            </button>
+            {#if templateToast}<p class="scene-toast">{templateToast}</p>{/if}
+          </div>
           <div class="card-grid">
             {#each systemCards as card (card.title)}
               <div class="panel-card soon">
@@ -429,7 +470,7 @@
               </div>
             {/each}
           </div>
-          <p class="drawer-note">الان توی برش اول هستیم: نقشهٔ زنده، چیدن آبجکت و ماشین، خروجی و تست بوت.</p>
+          <p class="drawer-note">پک‌های آماده از مرحلهٔ ۱۲ به بعد فعال می‌شن؛ همه‌چیز روی همون IR و Command Bus می‌مونه.</p>
         {:else if activeArea === 'build'}
           <div class="card-grid">
             {#each buildCards as card (card.title)}
