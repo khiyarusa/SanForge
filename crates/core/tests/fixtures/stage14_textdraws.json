@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "project": { "name": "Textdraw Test", "target": "open_mp", "database": "sqlite" },
+  "nodes": {},
+  "systems": {
+    "textdraws": [
+      { "id": "14000000-0000-0000-0000-000000000001", "name_fa": "HUD Title", "text_fa": "SanForge RP", "x": 20.0, "y": 18.0, "letter_size_x": 0.35, "letter_size_y": 1.2, "text_size_x": 240.0, "text_size_y": 48.0, "color": 4294967295, "alignment": 1, "use_box": true, "box_color": 2868903935, "box_size_x": 260.0, "box_size_y": 52.0, "font": 1, "outline": 1, "shadow": 0, "player_specific": false, "show_on_spawn": true, "enabled": true },
+      { "id": "14000000-0000-0000-0000-000000000002", "name_fa": "Player HUD", "text_fa": "Money: $5000", "x": 560.0, "y": 18.0, "letter_size_x": 0.3, "letter_size_y": 1.0, "text_size_x": 200.0, "text_size_y": 32.0, "color": 4294967295, "alignment": 3, "use_box": false, "box_color": 0, "box_size_x": 0.0, "box_size_y": 0.0, "font": 1, "outline": 1, "shadow": 0, "player_specific": true, "show_on_spawn": true, "enabled": true }
+    ]
+  }
+}

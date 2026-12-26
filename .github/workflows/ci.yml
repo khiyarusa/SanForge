@@ -75,6 +75,11 @@ jobs:
           source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
           ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage10_world.json --target openmp --out boot-stage10-openmp.json
           ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage10_world.json --target classic --out boot-stage10-classic.json
+      - name: Boot test textdraw fixture (open.mp + classic)
+        run: |
+          source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage14_textdraws.json --target openmp --out boot-stage14-openmp.json
+          ./target/release/sanforge-boot --fixture crates/core/tests/fixtures/stage14_textdraws.json --target classic --out boot-stage14-classic.json
       - name: Boot test full RP golden fixture (open.mp + classic)
         run: |
           source "$RUNNER_TEMP/sanforge-toolchain/env.sh"
@@ -91,3 +96,5 @@ jobs:
             boot-stage10-classic.json
             boot-fullrp-openmp.json
             boot-fullrp-classic.json
+            boot-stage14-openmp.json
+            boot-stage14-classic.json

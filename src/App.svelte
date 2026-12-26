@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import MapView from './components/MapView.svelte';
   import DialogBuilder from './components/DialogBuilder.svelte';
+  import TextdrawEditor from './components/TextdrawEditor.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
   import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
@@ -44,6 +45,7 @@
   let bootError = $state('');
   let sceneToast = $state('');
   let sceneBusy = $state(false);
+  let buildTab = $state<'dialog' | 'textdraw'>('dialog');
   let templateToast = $state('');
   let templateBusy = $state(false);
 
@@ -473,7 +475,15 @@
           </div>
           <p class="drawer-note">پک‌های آماده از مرحلهٔ ۱۲ به بعد فعال می‌شن؛ همه‌چیز روی همون IR و Command Bus می‌مونه.</p>
         {:else if activeArea === 'build'}
-          <DialogBuilder />
+          <div class="build-tabs">
+            <button class={buildTab === 'dialog' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'dialog')}>دیالوگ و منو</button>
+            <button class={buildTab === 'textdraw' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'textdraw')}>تکست‌دراو ۶۴۰×۴۴۸</button>
+          </div>
+          {#if buildTab === 'dialog'}
+            <DialogBuilder />
+          {:else}
+            <TextdrawEditor />
+          {/if}
           <div class="card-grid">
             {#each buildCards as card (card.title)}
               <div class="panel-card soon">
@@ -946,6 +956,28 @@
     font-size: 10.5px;
     color: #9be7c4;
     line-height: 1.7;
+  }
+
+  .build-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 12px;
+  }
+  .btab {
+    font-family: inherit;
+    font-size: 10.5px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.04);
+    color: #b8c8db;
+    padding: 6px 4px;
+    cursor: pointer;
+  }
+  .btab.active {
+    background: rgba(84, 220, 208, 0.14);
+    border-color: rgba(84, 220, 208, 0.4);
+    color: #e7fffc;
   }
   .card-grid {
     display: grid;

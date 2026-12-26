@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 14 — Textdraw editor (in progress through 59).
+- Current stage: 15 — Jobs system (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -28,7 +28,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 11 | Catalog depth and placement helpers | done | see below | green | Row/array placement, align, even distribute + spacing warnings via commands (`helpers.rs`, `/api/helpers/*`); favorites/recent commands; categories with counts+previews (`/api/catalog/categories`); UI mode tabs + category cards + star + inspector helper buttons; catalog search measured avg 2.74 ms / max 4.43 ms over 120 queries (budget 50 ms); `screenshots/stage-11/` 3 shots + report.json (all checks true) |
 | 12 | Accounts, characters, spawn flow | done | see below | green | `templates.rs` (16 ready templates, deterministic IDs, Command-Bus apply/undo) + accounts template; generated Pawn: `SF_HashPassword` salted hash, parameterized SQL defines with `?` placeholders, login/register/character-slot/spawn-choice dialogs (9000-9003), admin levels; schema.sql accounts/characters/moderation tables; full-RP golden fixture boots clean both targets (open.mp ok, classic ok, 0 warnings); 2 tests |
 | 13 | Dialogs and menus builder | done | see below | pending | Live DialogBuilder + MenuBuilder in Build drawer (fields, items/actions, live SA-MP-style preview, 4096-char meter, save via DialogSet/MenuSet, generated dispatch preview via `/api/codegen/preview`); proptest boundary 40 cases (4096 accept / 4097 reject) + dispatch codegen test; `screenshots/stage-13/` 2 shots + report.json all checks true |
-| 14–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 14 | Textdraw editor (640x448) | done | see below | pending | `TextdrawEditor.svelte` true 640×448 SVG canvas with drag, form, global/player budget meters (2048/256), save/delete via commands; codegen uses TextDraw/PlayerTextDraw (open.mp clean, classic compat) + looted `TextDrawColour` alias; golden fixture boots both targets clean; 3 tests incl. budget boundaries 2048/256 + 40-case canvas proptest; `screenshots/stage-14/` 2 shots + report.json all checks true |
+| 15–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -432,3 +433,26 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 - Screenshots: `screenshots/stage-13/01-dialog-builder-preview.png`,
   `02-dialog-saved-dispatch.png`, `report.json` (canvas 91.84%, dialog saved,
   live preview, 4096 meter visible, dispatch shown, creator, no errors).
+
+
+## Stage 14 — Textdraw editor (640×448) (2026-12-26)
+
+- UI `src/components/TextdrawEditor.svelte` (Build drawer tab «تکست‌دراو
+  ۶۴۰×۴۴۸»): real 640×448 SVG canvas preview with drag-to-move, live edits,
+  alignment/font/box/player-specific/show-on-spawn controls, global 2048 /
+  per-player 256 budget meters, save/delete through `TextdrawSet`/
+  `TextdrawDelete` commands, list of project textdraws.
+- Codegen fix from fixture boot: open.mp deprecation warning fixed via
+  `TextDrawColour`/`PlayerTextDrawColour`; classic compat maps British aliases
+  to the real SA-MP American natives (no Runtime Error 19). Classic emits
+  untagged textdraw ids, open.mp keeps native tags.
+- Boot evidence: `stage14_textdraws.json` (1 global + 1 per-player) compiles
+  with 0 warnings and boots clean on open.mp v1.6.7.3218 and SA-MP classic
+  0.3.7-R2-2-1 (`[SanForge] gamemode initialized`); added to CI boot job.
+- Tests: `stage14_textdraws.rs` 3 tests — budgets accept 2048 global + 256
+  player, reject 2049/257; codegen assertions both targets + manifest counts +
+  SetTextdrawElement undo; proptest 40 cases canvas bounds (-100..740,
+  -100..548).
+- Screenshots: `screenshots/stage-14/01-textdraw-editor-canvas.png`,
+  `02-textdraw-saved-budget.png`, `report.json` (canvas 91.84%, textdraw saved,
+  true canvas, budget meters, creator, no page errors).

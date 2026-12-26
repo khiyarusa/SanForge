@@ -680,11 +680,21 @@ impl<'a> Gen<'a> {
                 globals.push((*td, n));
             }
         }
+        let text_tag = if self.target == Target::OpenMp {
+            "Text:"
+        } else {
+            ""
+        };
+        let player_tag = if self.target == Target::OpenMp {
+            "PlayerText:"
+        } else {
+            ""
+        };
         for (_, n) in &globals {
-            self.global(&format!("new Text:gSF_td{n};"));
+            self.global(&format!("new {text_tag}gSF_td{n};"));
         }
         for (_, n) in &players {
-            self.global(&format!("new PlayerText:gSF_ptd{n}[MAX_PLAYERS];"));
+            self.global(&format!("new {player_tag}gSF_ptd{n}[MAX_PLAYERS];"));
         }
         for (td, n) in &globals {
             self.init_line(format!(
@@ -703,7 +713,7 @@ impl<'a> Gen<'a> {
                 fnum(td.text_size_x),
                 fnum(td.text_size_y)
             ));
-            self.init_line(format!("TextDrawColor(gSF_td{n}, 0x{:08X});", td.color));
+            self.init_line(format!("TextDrawColour(gSF_td{n}, 0x{:08X});", td.color));
             self.init_line(format!(
                 "TextDrawAlignment(gSF_td{n}, {});",
                 align_const(td.alignment)
@@ -715,7 +725,7 @@ impl<'a> Gen<'a> {
                 if td.use_box { "true" } else { "false" }
             ));
             self.init_line(format!(
-                "TextDrawBoxColor(gSF_td{n}, 0x{:08X});",
+                "TextDrawBoxColour(gSF_td{n}, 0x{:08X});",
                 td.box_color
             ));
             self.init_line(format!("TextDrawFont(gSF_td{n}, {});", font_const(td.font)));
@@ -744,7 +754,7 @@ impl<'a> Gen<'a> {
                 fnum(td.text_size_y)
             ));
             self.connect.push(format!(
-                "    PlayerTextDrawColor(playerid, gSF_ptd{n}[playerid], 0x{:08X});",
+                "    PlayerTextDrawColour(playerid, gSF_ptd{n}[playerid], 0x{:08X});",
                 td.color
             ));
             self.connect.push(format!(
@@ -760,7 +770,7 @@ impl<'a> Gen<'a> {
                 if td.use_box { "true" } else { "false" }
             ));
             self.connect.push(format!(
-                "    PlayerTextDrawBoxColor(playerid, gSF_ptd{n}[playerid], 0x{:08X});",
+                "    PlayerTextDrawBoxColour(playerid, gSF_ptd{n}[playerid], 0x{:08X});",
                 td.box_color
             ));
             self.connect.push(format!(

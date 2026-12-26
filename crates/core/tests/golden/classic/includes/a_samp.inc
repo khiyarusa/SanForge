@@ -28,6 +28,10 @@ native print(const string[]);
 #define DIALOG_STYLE_TABLIST 4
 #define DIALOG_STYLE_TABLIST_HEADERS 5
 #define PLAYER_STATE_DRIVER 2
+#define TextDrawColour TextDrawColor
+#define TextDrawBoxColour TextDrawBoxColor
+#define PlayerTextDrawColour PlayerTextDrawColor
+#define PlayerTextDrawBoxColour PlayerTextDrawBoxColor
 #define CP_TYPE_GROUND_NORMAL 0
 #define CP_TYPE_GROUND_FINISH 1
 #define MAPICON_LOCAL 0
@@ -41,8 +45,6 @@ native print(const string[]);
 #define TEXT_DRAW_ALIGN_LEFT 1
 #define TEXT_DRAW_ALIGN_CENTER 2
 #define TEXT_DRAW_ALIGN_RIGHT 3
-#define Text: _
-#define PlayerText: _
 
 native ShowPlayerDialog(playerid, dialogid, style, const title[], const body[], const button1[], const button2[]);
 native SendClientMessage(playerid, colour, const message[]);

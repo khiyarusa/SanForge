@@ -20,7 +20,8 @@
     "screenshots-mapfix3": "node scripts/screenshots-mapfix3.mjs",
     "screenshots-stage10": "node scripts/screenshots-stage10.mjs",
     "screenshots-stage11": "node scripts/screenshots-stage11.mjs",
-    "screenshots-stage13": "node scripts/screenshots-stage13.mjs"
+    "screenshots-stage13": "node scripts/screenshots-stage13.mjs",
+    "screenshots-stage14": "node scripts/screenshots-stage14.mjs"
   },
   "dependencies": {
     "svelte": "5.63.0",

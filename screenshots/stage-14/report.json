@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "canvasAtLeast90": true,
+    "textdrawSaved": true,
+    "trueCanvas640x448": true,
+    "budgetMetersVisible": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "errors": [],
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "textdraws": 1,
+    "svgCanvas": true,
+    "budgetText": "سراسری ۱ / ۲٬۰۴۸  هر بازیکن ۰ / ۲۵۶ ",
+    "savedRows": 1,
+    "creator": true
+  }
+}
