@@ -1,0 +1,520 @@
+{
+  "schema": "sanforge-compat-matrix/v1",
+  "generator": "SanForge 1.0.0",
+  "target_primary": "open.mp",
+  "target_compat": "SA-MP classic 0.3.7-R2-2-1",
+  "openmp_version": "v1.6.7.3218",
+  "classic_version": "0.3.7-R2-2-1",
+  "rows": [
+    {
+      "id": "code.fragments",
+      "label_fa": "قطعه‌کد مستقیم کاربر",
+      "present": false,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "قطعه‌های کد کاربر با ناحیهٔ محافظت‌شده",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "قطعه‌های کد کاربر با ناحیهٔ محافظت‌شده",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "database.mysql",
+      "label_fa": "دیتابیس MySQL",
+      "present": false,
+      "openmp": {
+        "status": "warned",
+        "codegen": "plugin",
+        "note_fa": "MySQL (اختیاری): پلاگین/کامپوننت سازگار R41-4 در هر دو هدف لازمه (راهنما: database/README-MYSQL-FA.md).",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "warned",
+        "codegen": "plugin",
+        "note_fa": "MySQL (اختیاری): پلاگین/کامپوننت سازگار R41-4 در هر دو هدف لازمه (راهنما: database/README-MYSQL-FA.md).",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "database.sqlite",
+      "label_fa": "دیتابیس SQLite",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "open.mp: Databases component — کلاسیک: پلاگین SQLite (وقتی سیستم‌های دیتابیس اضافه بشن)",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "warned",
+        "codegen": "plugin",
+        "note_fa": "open.mp: Databases component — کلاسیک: پلاگین SQLite (وقتی سیستم‌های دیتابیس اضافه بشن)",
+        "warning_fa": "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه."
+      }
+    },
+    {
+      "id": "include.stdlib",
+      "label_fa": "کتابخانهٔ استاندارد Pawn",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "open.mp: open.mp.inc — کلاسیک: a_samp.inc سازگاری",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "fallback",
+        "codegen": "fallback",
+        "note_fa": "open.mp: open.mp.inc — کلاسیک: a_samp.inc سازگاری",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "logic.rules",
+      "label_fa": "قانون‌های منطق (جمله/بلوک)",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "قانون‌های فارسی روی یک IR",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "fallback",
+        "codegen": "fallback",
+        "note_fa": "قانون‌های فارسی روی یک IR",
+        "warning_fa": "کلاسیک: آب‌وهوای هر بازیکن (SetPlayerWeather) در open.mp هست؛ این خروجی از SetWeather سراسری استفاده می‌کنه."
+      }
+    },
+    {
+      "id": "map.dynamic_objects",
+      "label_fa": "آبجکت‌های زیاد (Streamer)",
+      "present": false,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "آبجکت‌های زیاد: کامپوننت Objects در open.mp — کلاسیک: پلاگین Streamer",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "warned",
+        "codegen": "plugin",
+        "note_fa": "آبجکت‌های زیاد: کامپوننت Objects در open.mp — کلاسیک: پلاگین Streamer",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "openmp.allow_037_clients",
+      "label_fa": "پذیرش کلاینت‌های SA-MP 0.3.7",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "network.allow_037_clients در config.json برای کلاینت‌های SA-MP 0.3.7",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "network.allow_037_clients در config.json برای کلاینت‌های SA-MP 0.3.7",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "openmp.components_config",
+      "label_fa": "کانفیگ کامپوننت‌محور خروجی",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "config.json کامپوننت‌محور (network/game/pawn/logging) و فهرست کامپوننت‌ها در manifest؛ کلاسیک با server.cfg معادل",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "fallback",
+        "codegen": "fallback",
+        "note_fa": "config.json کامپوننت‌محور (network/game/pawn/logging) و فهرست کامپوننت‌ها در manifest؛ کلاسیک با server.cfg معادل",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "openmp.object_draw_distance",
+      "label_fa": "فاصلهٔ نمایش آبجکت (open.mp)",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "فاصلهٔ نمایش آبجکت‌ها (300 متر) در open.mp با آرگومان هشتم CreateObject؛ کلاسیک نادیده می‌گیره و هشدار می‌ده.",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "fallback",
+        "codegen": "fallback",
+        "note_fa": "فاصلهٔ نمایش آبجکت‌ها (300 متر) در open.mp با آرگومان هشتم CreateObject؛ کلاسیک نادیده می‌گیره و هشدار می‌ده.",
+        "warning_fa": "کلاسیک: فاصلهٔ نمایش آبجکت (300 متر) که open.mp در CreateObject می‌پذیره در کلاسیک نادیده گرفته می‌شه؛ از فاصلهٔ پیش‌فرض سرور استفاده می‌شه."
+      }
+    },
+    {
+      "id": "openmp.player_weather",
+      "label_fa": "آب‌وهوای هر بازیکن (open.mp)",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "آب‌وهوای هر بازیکن با SetPlayerWeather در open.mp؛ کلاسیک به SetWeather سراسری برمی‌گرده و هشدار می‌ده.",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "fallback",
+        "codegen": "fallback",
+        "note_fa": "آب‌وهوای هر بازیکن با SetPlayerWeather در open.mp؛ کلاسیک به SetWeather سراسری برمی‌گرده و هشدار می‌ده.",
+        "warning_fa": "کلاسیک: آب‌وهوای هر بازیکن (SetPlayerWeather) در open.mp هست؛ این خروجی از SetWeather سراسری استفاده می‌کنه."
+      }
+    },
+    {
+      "id": "placement.object",
+      "label_fa": "آبجکت‌های نقشه",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "ساختن آبجکت با CreateObject در هر دو سرور",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "ساختن آبجکت با CreateObject در هر دو سرور",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "placement.spawn",
+      "label_fa": "کلاس‌های اسپاون",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "کلاس اسپاون با AddPlayerClass",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "کلاس اسپاون با AddPlayerClass",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "placement.vehicle",
+      "label_fa": "ماشین‌ها",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "open.mp: CreateVehicle — کلاسیک: AddStaticVehicleEx",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "fallback",
+        "codegen": "fallback",
+        "note_fa": "open.mp: CreateVehicle — کلاسیک: AddStaticVehicleEx",
+        "warning_fa": "کلاسیک: CreateVehicle به AddStaticVehicleEx برمی‌گرده (لایهٔ سازگاری)."
+      }
+    },
+    {
+      "id": "system.accounts",
+      "label_fa": "حساب کاربری و کاراکتر",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "ورود/ثبت‌نام با رمز هش‌شده و کوئری پارامتری؛ کلاسیک برای ذخیرهٔ واقعی پلاگین SQLite/MySQL لازمه",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "warned",
+        "codegen": "plugin",
+        "note_fa": "ورود/ثبت‌نام با رمز هش‌شده و کوئری پارامتری؛ کلاسیک برای ذخیرهٔ واقعی پلاگین SQLite/MySQL لازمه",
+        "warning_fa": "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه."
+      }
+    },
+    {
+      "id": "system.admin",
+      "label_fa": "مدیریت و ضدتقلب",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "مدیریت و بررسی‌های ضدتقلب",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "مدیریت و بررسی‌های ضدتقلب",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.economy",
+      "label_fa": "اقتصاد و بانک",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "پول، بانک، مالیات و ضدتقلب",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "پول، بانک، مالیات و ضدتقلب",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.factions",
+      "label_fa": "دسته‌ها و قلمرو",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "دسته، رنک، مقر و قلمرو",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "دسته، رنک، مقر و قلمرو",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.houses",
+      "label_fa": "خانه و ملک",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "خانه، اجاره، کلید و مبلمان",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "خانه، اجاره، کلید و مبلمان",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.inventory",
+      "label_fa": "آیتم و کوله‌پشتی",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "آیتم، پشته، وزن و اثر",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "آیتم، پشته، وزن و اثر",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.jobs",
+      "label_fa": "شغل‌ها و رنک‌ها",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "شغل، رنک، حقوق و نقطهٔ کار",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "شغل، رنک، حقوق و نقطهٔ کار",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.missions",
+      "label_fa": "مأموریت و رویداد",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "مأموریت، رویداد و جایزه",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "مأموریت، رویداد و جایزه",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.police",
+      "label_fa": "پلیس و زندان",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "تعقیب، بازداشت، زندان و قرار وثیقه",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "تعقیب، بازداشت، زندان و قرار وثیقه",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.races",
+      "label_fa": "مسابقه و مینی‌گیم",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "مسابقه، دریبی و مینی‌گیم",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "مسابقه، دریبی و مینی‌گیم",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.shops",
+      "label_fa": "فروشگاه و کسب‌وکار",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "فروشگاه، موجودی و کسب‌وکار",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "فروشگاه، موجودی و کسب‌وکار",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "system.vehicles",
+      "label_fa": "سیستم ماشین‌ها",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "سوخت، تعمیر، بیمه و نمایشگاه",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "سوخت، تعمیر، بیمه و نمایشگاه",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "ui.dialogs",
+      "label_fa": "دیالوگ و منو",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "دیالوگ و منو با جدول توزیع (dispatch) تولیدی",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "دیالوگ و منو با جدول توزیع (dispatch) تولیدی",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "ui.textdraws",
+      "label_fa": "تکست‌دراو ۶۴۰×۴۴۸",
+      "present": false,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "تکست‌دراو سراسری/هر بازیکن روی بوم ۶۴۰×۴۴۸",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "تکست‌دراو سراسری/هر بازیکن روی بوم ۶۴۰×۴۴۸",
+        "warning_fa": null
+      }
+    },
+    {
+      "id": "world.atmosphere",
+      "label_fa": "آب‌وهوا، زمان و صدای کاربر",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "آب‌وهوا، زمان و صدای کاربر",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "fallback",
+        "codegen": "fallback",
+        "note_fa": "آب‌وهوا، زمان و صدای کاربر",
+        "warning_fa": "کلاسیک: آب‌وهوای هر بازیکن (SetPlayerWeather) در open.mp هست؛ این خروجی از SetWeather سراسری استفاده می‌کنه."
+      }
+    },
+    {
+      "id": "world.depth",
+      "label_fa": "ناحیه، اینتریور، پیکاپ، چک‌پوینت و لیبل",
+      "present": true,
+      "openmp": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "ناحیه، اینتریور، چک‌پوینت، پیکاپ و لیبل — open.mp: بومی",
+        "warning_fa": null
+      },
+      "classic": {
+        "status": "works",
+        "codegen": "native",
+        "note_fa": "ناحیه، اینتریور، چک‌پوینت، پیکاپ و لیبل — open.mp: بومی",
+        "warning_fa": null
+      }
+    }
+  ],
+  "summary": {
+    "total": 29,
+    "present": 25,
+    "openmp_works": 28,
+    "openmp_fallback": 1,
+    "classic_works": 18,
+    "classic_fallback": 7,
+    "classic_warned": 4,
+    "classic_plugin": 0,
+    "classic_disabled": 0
+  },
+  "classic_export_warnings": [
+    "کلاسیک: آب‌وهوای هر بازیکن (SetPlayerWeather) در open.mp هست؛ این خروجی از SetWeather سراسری استفاده می‌کنه.",
+    "کلاسیک: CreateVehicle به AddStaticVehicleEx برمی‌گرده (لایهٔ سازگاری).",
+    "کلاسیک: فاصلهٔ نمایش آبجکت (300 متر) که open.mp در CreateObject می‌پذیره در کلاسیک نادیده گرفته می‌شه؛ از فاصلهٔ پیش‌فرض سرور استفاده می‌شه.",
+    "کلاسیک: برای ذخیرهٔ واقعی SQLite پلاگین SQLite لازمه؛ کد تولیدی بدون پلاگین هم بوت می‌شه."
+  ]
+}

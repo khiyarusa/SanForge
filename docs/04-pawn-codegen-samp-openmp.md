@@ -134,3 +134,27 @@ and in `manifest.json` → `features`, `components`, `warnings`.
   and full RP fixtures compile clean and boot with `[SanForge] gamemode
   initialized` on open.mp v1.6.7.3218 (primary) and SA-MP classic
   0.3.7-R2-2-1 (`ok: true`, 0 compile warnings).
+
+## Automated classic SA-MP compatibility matrix (stage 71, 2026-12-26)
+
+The matrix is generated from codegen metadata, never hand-claimed:
+
+- `codegen::compat_matrix(ir)` builds `sanforge-compat-matrix/v1` with every
+  base capability, open.mp-specific row and every deep RP system (present or
+  not), plus normalized target statuses (`works` / `fallback` / `warned` /
+  `plugin` / `disabled`), raw codegen tag, Persian labels/notes, `present`
+  flag for the current project and the exact warning strings emitted by the
+  real classic export (`classic_export_warnings`). Summary counts are derived
+  from rows. Deterministic for the same IR.
+- Row data comes from the same `feature_table` + `systems_features` metadata
+  used by export and from the real classic package `manifest.warnings`;
+  tests assert these cross-links and the Streamer >800 threshold, weather
+  toggle, SQLite/MySQL warnings and open.mp-only fallbacks.
+- Served live at `GET /api/compat-matrix`; shown in-tool by
+  `CompatMatrix.svelte` in Export & Test (FA + EN) with summary chips,
+  All / Present / Fallback-warned filters, per-row open.mp + classic badges,
+  classic warning text, and a JSON download button generated from the same
+  payload.
+- End-to-end evidence: `screenshots/stage-71/` (`compat-matrix.json` download,
+  `report.json` 14 checks true) and `boot-fullrp-{openmp,classic}.json`
+  (`ok: true`, 0 compile warnings, `[SanForge] gamemode initialized`).

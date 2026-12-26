@@ -48,3 +48,10 @@
 - [x] Component chips show real open.mp component names (Pawn, Objects, Dialogs, …) and classic include/plugins honestly (SQLite plugin only on classic).
 - [x] Classic warnings are listed verbatim from the real classic export, in human Persian; no fake «سازگار کامل» claim.
 - [x] English toggle covers panel title, option labels, buttons, component headings, feature matrix and warnings heading.
+
+## Stage 71 — compatibility matrix copy
+
+- [x] Matrix heading/explanation says it is generated from real codegen metadata and what each badge means: «کار می‌کنه»، «جایگزین»، «با هشدار»، «پلاگین»، «خاموش».
+- [x] Filters are plain: «همه»، «فعال در پروژه»، «جایگزین/هشدار»; summary chips count «کل قابلیت‌ها»، «فعال در این پروژه»، classic places «جایگزین» and «با هشدار».
+- [x] Warning lines are the exact human-Persian strings emitted in the classic export (e.g. فاصلهٔ نمایش آبجکت، آب‌وهوای هر بازیکن، پلاگین SQLite/Streamer) — never a hand-written «compatible with everything» claim.
+- [x] English toggle covers title, description, Download JSON, summary, filters and status labels.

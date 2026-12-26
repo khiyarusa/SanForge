@@ -164,6 +164,18 @@ pub fn feature_table(ir: &Ir, target: Target) -> Vec<FeatureEntry> {
             note_fa: "open.mp: Databases component — کلاسیک: پلاگین SQLite (وقتی سیستم‌های دیتابیس اضافه بشن)".into(),
         },
         FeatureEntry {
+            id: "database.mysql".into(),
+            openmp: "plugin".into(),
+            classic: "plugin".into(),
+            note_fa: format!(
+                "MySQL ({}): پلاگین/کامپوننت سازگار R41-4 در هر دو هدف لازمه (راهنما: database/README-MYSQL-FA.md).",
+                match ir.project.database {
+                    crate::ir::DatabaseKind::Mysql => "انتخاب‌شده",
+                    crate::ir::DatabaseKind::Sqlite => "اختیاری",
+                }
+            ),
+        },
+        FeatureEntry {
             id: "map.dynamic_objects".into(),
             openmp: "native".into(),
             classic: "plugin".into(),
@@ -1065,6 +1077,328 @@ fn systems_features(
         ));
     }
     out
+}
+
+/// Stage 71: automated compatibility matrix — every codegen capability/system
+/// a target, generated from the same metadata used by codegen. Classic rows
+/// carry the real human-Persian warning text emitted by the classic export.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CompatTarget {
+    /// Normalized: works | fallback | warned | plugin | disabled
+    pub status: String,
+    /// Raw codegen support tag: native | fallback | plugin | disabled | unsupported
+    pub codegen: String,
+    pub note_fa: String,
+    #[serde(default)]
+    pub warning_fa: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CompatRow {
+    pub id: String,
+    pub label_fa: String,
+    pub present: bool,
+    pub openmp: CompatTarget,
+    pub classic: CompatTarget,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct CompatSummary {
+    pub total: usize,
+    pub present: usize,
+    pub openmp_works: usize,
+    pub openmp_fallback: usize,
+    pub classic_works: usize,
+    pub classic_fallback: usize,
+    pub classic_warned: usize,
+    pub classic_plugin: usize,
+    pub classic_disabled: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CompatMatrix {
+    pub schema: String,
+    pub generator: String,
+    pub target_primary: String,
+    pub target_compat: String,
+    pub openmp_version: String,
+    pub classic_version: String,
+    pub rows: Vec<CompatRow>,
+    pub summary: CompatSummary,
+    pub classic_export_warnings: Vec<String>,
+}
+
+fn compat_label_fa(id: &str) -> &'static str {
+    match id {
+        "placement.object" => "آبجکت‌های نقشه",
+        "placement.vehicle" => "ماشین‌ها",
+        "placement.spawn" => "کلاس‌های اسپاون",
+        "include.stdlib" => "کتابخانهٔ استاندارد Pawn",
+        "database.sqlite" => "دیتابیس SQLite",
+        "database.mysql" => "دیتابیس MySQL",
+        "map.dynamic_objects" => "آبجکت‌های زیاد (Streamer)",
+        "openmp.object_draw_distance" => "فاصلهٔ نمایش آبجکت (open.mp)",
+        "openmp.player_weather" => "آب‌وهوای هر بازیکن (open.mp)",
+        "openmp.components_config" => "کانفیگ کامپوننت‌محور خروجی",
+        "openmp.allow_037_clients" => "پذیرش کلاینت‌های SA-MP 0.3.7",
+        "world.depth" => "ناحیه، اینتریور، پیکاپ، چک‌پوینت و لیبل",
+        "system.accounts" => "حساب کاربری و کاراکتر",
+        "ui.dialogs" => "دیالوگ و منو",
+        "ui.textdraws" => "تکست‌دراو ۶۴۰×۴۴۸",
+        "system.jobs" => "شغل‌ها و رنک‌ها",
+        "system.factions" => "دسته‌ها و قلمرو",
+        "system.economy" => "اقتصاد و بانک",
+        "system.shops" => "فروشگاه و کسب‌وکار",
+        "system.houses" => "خانه و ملک",
+        "system.vehicles" => "سیستم ماشین‌ها",
+        "system.inventory" => "آیتم و کوله‌پشتی",
+        "system.police" => "پلیس و زندان",
+        "system.missions" => "مأموریت و رویداد",
+        "logic.rules" => "قانون‌های منطق (جمله/بلوک)",
+        "world.atmosphere" => "آب‌وهوا، زمان و صدای کاربر",
+        "system.admin" => "مدیریت و ضدتقلب",
+        "system.races" => "مسابقه و مینی‌گیم",
+        "code.fragments" => "قطعه‌کد مستقیم کاربر",
+        _ => "قابلیت",
+    }
+}
+
+fn compat_present(ir: &Ir, id: &str) -> bool {
+    let s = &ir.systems;
+    let any_node = |f: &dyn Fn(&Node) -> bool| ir.nodes.values().any(|n| f(&n.node));
+    match id {
+        "placement.object" => ir.object_count() > 0,
+        "placement.vehicle" => ir.vehicle_count() > 0,
+        "placement.spawn" => ir.spawn_count() > 0,
+        "include.stdlib" => true,
+        "database.sqlite" => ir.project.database == crate::ir::DatabaseKind::Sqlite,
+        "database.mysql" => ir.project.database == crate::ir::DatabaseKind::Mysql,
+        "map.dynamic_objects" => ir.object_count() > 800,
+        "openmp.object_draw_distance" => ir.object_count() > 0,
+        "openmp.player_weather" => s.server.per_player_weather,
+        "openmp.components_config" | "openmp.allow_037_clients" => true,
+        "world.depth" => any_node(&|n| {
+            matches!(
+                n,
+                Node::Zone { .. }
+                    | Node::Interior { .. }
+                    | Node::Pickup { .. }
+                    | Node::Checkpoint { .. }
+                    | Node::RaceCheckpoint { .. }
+                    | Node::EnterExit { .. }
+                    | Node::TextLabel3D { .. }
+                    | Node::MapIcon { .. }
+                    | Node::PointOfInterest { .. }
+                    | Node::Actor { .. }
+            )
+        }),
+        "system.accounts" => s.accounts.enabled,
+        "ui.dialogs" => !s.dialogs.is_empty() || !s.menus.is_empty(),
+        "ui.textdraws" => !s.textdraws.is_empty(),
+        "system.jobs" => !s.jobs.is_empty(),
+        "system.factions" => !s.factions.is_empty(),
+        "system.economy" => s.economy.enabled,
+        "system.shops" => !s.shops.is_empty() || !s.businesses.is_empty(),
+        "system.houses" => !s.houses.is_empty(),
+        "system.vehicles" => s.vehicles.enabled,
+        "system.inventory" => !s.items.is_empty() || s.inventory.enabled,
+        "system.police" => s.police.enabled,
+        "system.missions" => !s.missions.is_empty() || !s.events.is_empty(),
+        "logic.rules" => !s.rules.is_empty(),
+        "world.atmosphere" => {
+            !s.weather_cycles.is_empty()
+                || !s.ambience_zones.is_empty()
+                || !s.audio_streams.is_empty()
+        }
+        "system.admin" => s.admin.enabled,
+        "system.races" => !s.races.is_empty(),
+        "code.fragments" => !s.code_fragments.is_empty(),
+        _ => false,
+    }
+}
+
+fn compat_status_from_codegen(codegen: &str, classic: bool) -> String {
+    match codegen {
+        "native" => "works".into(),
+        "fallback" => "fallback".into(),
+        "plugin" => {
+            if classic {
+                "warned".into()
+            } else {
+                "plugin".into()
+            }
+        }
+        "disabled" => "disabled".into(),
+        _ => "warned".into(),
+    }
+}
+
+fn find_classic_warning(warnings: &[String], id: &str) -> Option<String> {
+    let needles: &[&str] = match id {
+        "placement.vehicle" => &["AddStaticVehicleEx"],
+        "openmp.object_draw_distance" => &["فاصلهٔ نمایش آبجکت"],
+        "openmp.player_weather" | "world.atmosphere" | "logic.rules" => &["آب‌وهوا"],
+        "database.sqlite" | "system.accounts" => &["SQLite"],
+        "database.mysql" => &["MySQL"],
+        "map.dynamic_objects" => &["Streamer"],
+        _ => &[],
+    };
+    if needles.is_empty() {
+        return None;
+    }
+    warnings
+        .iter()
+        .find(|w| needles.iter().any(|n| w.contains(n)))
+        .cloned()
+}
+
+/// Builds the exhaustive open.mp/classic compatibility matrix straight from
+/// codegen metadata + the real classic export warnings. Deterministic.
+pub fn compat_matrix(ir: &Ir) -> CompatMatrix {
+    let classic_warnings: Vec<String> = match generate(ir, &ExportOptions::classic()) {
+        Ok(pkg) => pkg
+            .manifest
+            .get("warnings")
+            .and_then(|w| w.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        Err(_) => Vec::new(),
+    };
+
+    // Base rows from feature_table (which includes all open.mp-specific rows).
+    let mut raw: Vec<(String, String, String, String)> = feature_table(ir, Target::OpenMp)
+        .into_iter()
+        .map(|f| (f.id, f.openmp, f.classic, f.note_fa))
+        .collect();
+
+    // Every deep system row (present or not) generated from codegen metadata.
+    let all_keys = [
+        "layers",
+        "zones",
+        "enter_exits",
+        "pickups",
+        "accounts",
+        "dialogs",
+        "textdraws",
+        "jobs",
+        "factions",
+        "economy",
+        "shops",
+        "houses",
+        "vehicle_system",
+        "items",
+        "inventory",
+        "police",
+        "missions",
+        "events",
+        "rules",
+        "weather_cycles",
+        "ambience_zones",
+        "audio_streams",
+        "admin",
+        "races",
+        "code_fragments",
+    ];
+    let all_sc = systems_code::SystemsCode {
+        defines: String::new(),
+        globals: String::new(),
+        init: String::new(),
+        functions: String::new(),
+        callbacks: String::new(),
+        counts: all_keys.iter().map(|k| ((*k).to_string(), 1)).collect(),
+        warnings: Vec::new(),
+        use_streamer: false,
+    };
+    for row in systems_features(&all_sc, Target::OpenMp) {
+        if !raw.iter().any(|r| r.0 == row.0) {
+            raw.push(row);
+        }
+    }
+
+    let mut rows = Vec::with_capacity(raw.len());
+    for (id, openmp_code, classic_code, note_fa) in raw {
+        let mut openmp = CompatTarget {
+            status: compat_status_from_codegen(&openmp_code, false),
+            codegen: openmp_code,
+            note_fa: note_fa.clone(),
+            warning_fa: None,
+        };
+        let mut classic = CompatTarget {
+            status: compat_status_from_codegen(&classic_code, true),
+            codegen: classic_code,
+            note_fa: note_fa.clone(),
+            warning_fa: None,
+        };
+        // Per-player weather/toggle-aware rows are derived from the real IR
+        // options and the real classic warning text.
+        if id == "world.atmosphere" || id == "logic.rules" {
+            let uses_weather = !ir.systems.weather_cycles.is_empty()
+                || ir.systems.rules.iter().any(|r| {
+                    r.actions
+                        .iter()
+                        .any(|a| matches!(a, crate::systems::RuleAction::SetWeather { .. }))
+                });
+            if uses_weather && ir.systems.server.per_player_weather {
+                openmp.status = "works".into();
+                openmp.codegen = "native".into();
+                classic.status = "fallback".into();
+                classic.codegen = "fallback".into();
+            }
+        }
+        if id == "database.mysql" {
+            openmp.status = "warned".into();
+        }
+        if classic.status != "works" {
+            classic.warning_fa = find_classic_warning(&classic_warnings, &id);
+        }
+        let label_fa = compat_label_fa(&id).to_string();
+        let present = compat_present(ir, &id);
+        rows.push(CompatRow {
+            id,
+            label_fa,
+            present,
+            openmp,
+            classic,
+        });
+    }
+    rows.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut summary = CompatSummary {
+        total: rows.len(),
+        ..CompatSummary::default()
+    };
+    for r in &rows {
+        if r.present {
+            summary.present += 1;
+        }
+        match r.openmp.status.as_str() {
+            "works" => summary.openmp_works += 1,
+            "fallback" | "plugin" | "warned" => summary.openmp_fallback += 1,
+            _ => {}
+        }
+        match r.classic.status.as_str() {
+            "works" => summary.classic_works += 1,
+            "fallback" => summary.classic_fallback += 1,
+            "warned" => summary.classic_warned += 1,
+            "plugin" => summary.classic_plugin += 1,
+            "disabled" => summary.classic_disabled += 1,
+            _ => {}
+        }
+    }
+    CompatMatrix {
+        schema: "sanforge-compat-matrix/v1".into(),
+        generator: format!("SanForge {SANFORGE_VERSION}"),
+        target_primary: "open.mp".into(),
+        target_compat: "SA-MP classic 0.3.7-R2-2-1".into(),
+        openmp_version: pins::OPENMP_SERVER_VERSION.into(),
+        classic_version: "0.3.7-R2-2-1".into(),
+        rows,
+        summary,
+        classic_export_warnings: classic_warnings,
+    }
 }
 
 /// Stage 70: which open.mp bundled components / classic plugins this IR needs.

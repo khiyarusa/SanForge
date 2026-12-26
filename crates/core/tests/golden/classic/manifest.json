@@ -55,6 +55,12 @@
     },
     {
       "classic": "plugin",
+      "id": "database.mysql",
+      "note_fa": "MySQL (اختیاری): پلاگین/کامپوننت سازگار R41-4 در هر دو هدف لازمه (راهنما: database/README-MYSQL-FA.md).",
+      "openmp": "plugin"
+    },
+    {
+      "classic": "plugin",
       "id": "map.dynamic_objects",
       "note_fa": "آبجکت‌های زیاد: کامپوننت Objects در open.mp — کلاسیک: پلاگین Streamer",
       "openmp": "native"

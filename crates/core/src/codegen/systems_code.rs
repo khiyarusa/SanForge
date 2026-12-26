@@ -401,22 +401,21 @@ impl<'a> Gen<'a> {
 
     fn layers(&mut self) {
         let layers = sort_by_id(&self.ir.systems.layers, |l| l.id);
-        if layers.is_empty() {
-            return;
+        if !layers.is_empty() {
+            self.define("SF_LAYER_COUNT", layers.len());
+            self.define("SF_STREAM_DISTANCE_DEFAULT", "250.0");
+            self.init_line(format!("// ----- Layers ({}) -----", layers.len()));
+            for layer in &layers {
+                self.init_line(format!(
+                    "// layer: {} visible={} distance={} rate={}",
+                    layer.name_fa,
+                    if layer.visible { 1 } else { 0 },
+                    fnum(layer.stream_distance),
+                    layer.stream_rate
+                ));
+            }
+            self.counts.push(("layers".into(), layers.len()));
         }
-        self.define("SF_LAYER_COUNT", layers.len());
-        self.define("SF_STREAM_DISTANCE_DEFAULT", "250.0");
-        self.init_line(format!("// ----- Layers ({}) -----", layers.len()));
-        for layer in &layers {
-            self.init_line(format!(
-                "// layer: {} visible={} distance={} rate={}",
-                layer.name_fa,
-                if layer.visible { 1 } else { 0 },
-                fnum(layer.stream_distance),
-                layer.stream_rate
-            ));
-        }
-        self.counts.push(("layers".into(), layers.len()));
         let obj_count = self.ir.object_count();
         if obj_count > 800 {
             self.use_streamer = true;

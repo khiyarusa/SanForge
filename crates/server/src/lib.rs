@@ -505,6 +505,14 @@ fn handle_request(
         respond_json(request, status, out.to_string());
         return;
     }
+    if method == Method::Get && url == "/api/compat-matrix" {
+        let bus = bus.lock().unwrap();
+        let matrix = codegen::compat_matrix(bus.ir());
+        let body = serde_json::to_string_pretty(&matrix)
+            .unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"));
+        respond_json(request, 200, body);
+        return;
+    }
     if method == Method::Get && url == "/api/parity" {
         let bus = bus.lock().unwrap();
         let ir = bus.ir();

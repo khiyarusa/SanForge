@@ -1,0 +1,41 @@
+{
+  "target": "openmp",
+  "ok": true,
+  "message_fa": "سرور open.mp بالا اومد و گیم‌مود لود شد.",
+  "compile_ok": true,
+  "compile_warnings": [],
+  "compile_excerpt": [
+    "Pawn compiler 3.10.10\t \t \tCopyright (c) 1997-2006, ITB CompuPhase"
+  ],
+  "boot_ok": true,
+  "log_excerpt": [
+    "Loading component LegacyConfig.so",
+    "\tSuccessfully loaded component LegacyConfig (1.6.7.3218) with UID 24ef6216838f9ffc",
+    "Loading component GangZones.so",
+    "\tSuccessfully loaded component GangZones (1.6.7.3218) with UID b3351d11ee8d8056",
+    "Loading component Dialogs.so",
+    "\tSuccessfully loaded component Dialogs (1.6.7.3218) with UID 44a111350d611dde",
+    "Loading component Databases.so",
+    "\tSuccessfully loaded component Databases (1.6.7.3218) with UID 80092e7eb5821a96",
+    "Loading component CustomModels.so",
+    "\tSuccessfully loaded component CustomModels (1.6.7.3218) with UID 15e3cb1e7c77ffff",
+    "Loading component Console.so",
+    "\tSuccessfully loaded component Console (1.6.7.3218) with UID bfa24e49d0c95ee4",
+    "Loading component Classes.so",
+    "\tSuccessfully loaded component Classes (1.6.7.3218) with UID 8cfb3183976da208",
+    "Loading component Checkpoints.so",
+    "\tSuccessfully loaded component Checkpoints (1.6.7.3218) with UID 44a937350d611dde",
+    "Loading component Actors.so",
+    "\tSuccessfully loaded component Actors (1.6.7.3218) with UID c81ca021eae2ad5c",
+    "Loaded 22 component(s) from /tmp/sf-run-omp-64878c23-6a58-4b64-be35-825df6e4bf5a/components",
+    "[2026-12-26T20:24:42+0000] [Info] [SanForge] gamemode initialized",
+    "[2026-12-26T20:24:42+0000] [Info] [SanForge] gamemode starting",
+    "[2026-12-26T20:24:42+0000] [Info] Legacy Network started on port 18254"
+  ],
+  "versions": {
+    "classicServer": "0.3.7-R2-2-1",
+    "openMp": "v1.6.7.3218",
+    "pawncc": "3.10.10"
+  },
+  "duration_ms": 2814
+}
