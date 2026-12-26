@@ -10,7 +10,29 @@
     { title: '۵. ایجنت چت‌وساخت', body: 'با API خودت وصل شو؛ کلید فقط توی کی‌چین سیستم ذخیره می‌شه. ایجنت از Command Bus استفاده می‌کنه، کارهای مخرب پیش‌نمایش و تأیید می‌خوان، سقف هزینه و توقف فوری همیشه هست.' },
     { title: '۶. میان‌برها', body: 'کلیدهای ۱ تا ۶ برای بخش‌ها، Ctrl+Z / Ctrl+Shift+Z برای واگرد و از نو، Ctrl+D برای کپی آیتم، R برای چرخش ۹۰ درجه و Delete برای حذف.' },
   ];
+  type PerfEntry = { id: string; label_fa: string; label_en: string; ms: number; budget_ms: number; ok: boolean; detail_fa: string };
+  type PerfReport = { ok: boolean; entries: PerfEntry[]; rss_mb: number | null; memory_budget_mb: number; memory_ok: boolean; budget_doc: string; version: string };
   let updateInfo = $state('');
+  let perf = $state<PerfReport | null>(null);
+  let perfBusy = $state(false);
+  let perfError = $state('');
+  function tr(fa: string, en: string) {
+    return lang === 'en' ? en : fa;
+  }
+  const fmtMs = (v: number) => (v >= 100 ? v.toFixed(0) : v.toFixed(2));
+  async function runPerf() {
+    perfBusy = true;
+    perfError = '';
+    try {
+      const res = await fetch('/api/perf/profile');
+      if (!res.ok) throw new Error(String(res.status));
+      perf = (await res.json()) as PerfReport;
+    } catch {
+      perfError = tr('اندازه‌گیری انجام نشد؛ اتصال هسته رو چک کن.', 'Profile failed — check the core connection.');
+    } finally {
+      perfBusy = false;
+    }
+  }
   async function checkUpdate() {
     try {
       const res = await fetch('/api/update/check');
@@ -60,6 +82,43 @@
     <p dir="ltr">On macOS this app is unsigned and not notarized: right-click SanForge.app → Open, or System Settings → Privacy &amp; Security → Open Anyway.</p>
     <p dir="rtl">در ویندوز هم SmartScreen ممکنه هشدار بده: More info → Run anyway.</p>
   </div>
+  <div class="guide-card perf-card" data-perf-card>
+    <strong>{tr('پروفایل عملکرد هسته', 'Rust core profile')}</strong>
+    <p>
+      {tr(
+        'مسیرهای سنگین (فرمان، اعتبارسنجی، خروجی Pawn، خواندن نقشه و جستجو) توی هستهٔ Rust اندازه‌گیری می‌شن.',
+        'Heavy paths (commands, validation, Pawn codegen, map parsing, search) are timed inside the Rust core.',
+      )}
+    </p>
+    <div class="row">
+      <button class="mini perf-run" disabled={perfBusy} onclick={runPerf}>
+        {perfBusy ? tr('داره اندازه می‌گیره…', 'Measuring…') : tr('اندازه‌گیری عملکرد', 'Run profile')}
+      </button>
+      {#if perf}
+        <span class={perf.ok ? 'perf-verdict ok' : 'perf-verdict fail'}>
+          {perf.ok ? tr('همه داخل بودجه', 'All within budget') : tr('از بودجه رد شد', 'Over budget')}
+        </span>
+      {/if}
+    </div>
+    {#if perfError}<p class="perf-error" role="alert">{perfError}</p>{/if}
+    {#if perf}
+      <div class="perf-list">
+        {#each perf.entries as e (e.id)}
+          <div class={e.ok ? 'perf-row ok' : 'perf-row fail'} data-perf-id={e.id}>
+            <span>{lang === 'en' ? e.label_en : e.label_fa}</span>
+            <b dir="ltr">{fmtMs(e.ms)} ms</b>
+            <small dir="ltr">{tr('سقف', 'budget')} {fmtMs(e.budget_ms)} ms</small>
+          </div>
+        {/each}
+      </div>
+      <p class="perf-mem" dir="ltr">
+        {#if perf.rss_mb !== null}
+          Core RSS {perf.rss_mb.toFixed(1)} MB / {perf.memory_budget_mb.toFixed(0)} MB budget •
+        {/if}
+        {perf.budget_doc} • v{perf.version}
+      </p>
+    {/if}
+  </div>
   <div class="row">
     <button class="mini" onclick={checkUpdate}>بررسی به‌روزرسانی (اختیاری)</button>
     <span class="version" dir="ltr">SanForge v1.0.0 • {formatCount(6)} بخش</span>
@@ -80,4 +139,16 @@
   .mini { font-family: inherit; font-size: 9.5px; border-radius: 8px; border: 1px solid rgba(84,220,208,0.35); background: rgba(84,220,208,0.12); color: #dcfffb; padding: 5px 8px; cursor: pointer; }
   .version { font-size: 9px; color: #7f93aa; }
   .update { margin: 0; font-size: 9.5px; color: #9be7c4; line-height: 1.7; }
+  .perf-card { border-color: rgba(84, 220, 208, 0.24); }
+  .perf-verdict { font-size: 9px; padding: 2px 7px; border-radius: 999px; }
+  .perf-verdict.ok { background: rgba(52, 211, 153, 0.14); color: #9be7c4; }
+  .perf-verdict.fail { background: rgba(255, 110, 100, 0.14); color: #ffc4bd; }
+  .perf-list { display: grid; gap: 3px; margin-top: 4px; }
+  .perf-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 8px; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.06); font-size: 9px; color: #c7d6e6; animation: riseIn 220ms var(--sf-ease-spring) backwards; }
+  .perf-row b { color: #eaf4ff; font-weight: 600; }
+  .perf-row small { color: #8fa3ba; font-size: 8px; }
+  .perf-row.fail { border-color: rgba(255, 120, 110, 0.3); color: #ffc4bd; }
+  .perf-row.ok b { color: #9be7c4; }
+  .perf-mem { margin: 0; font-size: 8.5px; color: #8296ad; line-height: 1.6; text-align: left; }
+  .perf-error { margin: 0; font-size: 9.5px; color: #ffc4bd; line-height: 1.7; }
 </style>

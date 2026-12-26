@@ -1,0 +1,151 @@
+{
+  "errors": [],
+  "checks": {
+    "landuseMaskFromRust": true,
+    "coreProfileEndpointOk": true,
+    "profileShowsAllRows": true,
+    "profileVerdictOk": true,
+    "memoryBudgetShown": true,
+    "enProfileCard": true,
+    "landuseBeforeAfterMeasured": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "readyMs": 14230,
+    "mask": {
+      "length": 65536,
+      "tinted": 9723,
+      "resourceLoaded": true
+    },
+    "rows": 11,
+    "verdict": "همه داخل بودجه",
+    "memText": "Core RSS 11.8 MB / 150 MB budget • docs/09-performance-weak-pc.md • v1.0.0",
+    "oldTsMs": {
+      "ms": 183.30000000074506,
+      "tinted": 11028
+    }
+  },
+  "profile": {
+    "ok": true,
+    "entries": [
+      {
+        "id": "command_apply",
+        "label_fa": "اعمال فرمان (میانگین)",
+        "label_en": "Command apply (avg)",
+        "ms": 1.2661417375,
+        "budget_ms": 5,
+        "ok": true,
+        "detail_fa": "۸۰ فرمان PlaceObject روی Command Bus واقعی"
+      },
+      {
+        "id": "ir_roundtrip",
+        "label_fa": "رفت‌وبرگشت JSON کانونیکال IR",
+        "label_en": "Canonical IR round-trip",
+        "ms": 7.0490035,
+        "budget_ms": 100,
+        "ok": true,
+        "detail_fa": "IR کامل RP: serialize + parse"
+      },
+      {
+        "id": "validation_full_rp",
+        "label_fa": "اعتبارسنجی IR کامل RP",
+        "label_en": "Full RP IR validation",
+        "ms": 0.007647000000000001,
+        "budget_ms": 50,
+        "ok": true,
+        "detail_fa": "قوانین مختصات، ارجاع‌ها و سقف‌ها"
+      },
+      {
+        "id": "codegen_openmp",
+        "label_fa": "خروجی Pawn برای open.mp",
+        "label_en": "Pawn codegen (open.mp)",
+        "ms": 1.290226,
+        "budget_ms": 2000,
+        "ok": true,
+        "detail_fa": "IR کامل RP → گیم‌مود + اینکلودهای تازه"
+      },
+      {
+        "id": "codegen_classic",
+        "label_fa": "خروجی Pawn برای SA-MP کلاسیک",
+        "label_en": "Pawn codegen (SA-MP classic)",
+        "ms": 0.352369,
+        "budget_ms": 2000,
+        "ok": true,
+        "detail_fa": "همان IR با لایهٔ سازگاری کلاسیک"
+      },
+      {
+        "id": "map_parse_placements",
+        "label_fa": "خواندن placements.json",
+        "label_en": "Parse placements.json",
+        "ms": 1.7508343333333336,
+        "budget_ms": 250,
+        "ok": true,
+        "detail_fa": "ساختمان‌ها، درخت‌ها و کاربری زمین از دادهٔ عمومی OSAM"
+      },
+      {
+        "id": "map_parse_vector",
+        "label_fa": "خواندن vector.json",
+        "label_en": "Parse vector.json",
+        "ms": 43.12473766666667,
+        "budget_ms": 500,
+        "ok": true,
+        "detail_fa": "جاده‌ها، زمین و خط ساحلی از دیتاست عمومی"
+      },
+      {
+        "id": "landuse_mask",
+        "label_fa": "رستر ماسک کاربری زمین",
+        "label_en": "Landuse mask raster",
+        "ms": 4.037659,
+        "budget_ms": 150,
+        "ok": true,
+        "detail_fa": "۲۵۶×۲۵۶ سلول از پالیگون‌های واقعی OSAM"
+      },
+      {
+        "id": "terrain_height_sampling",
+        "label_fa": "نمونه‌گیری ارتفاع زمین (۱۰هزار نقطه)",
+        "label_en": "Terrain height sampling (10k)",
+        "ms": 0.51283,
+        "budget_ms": 50,
+        "ok": true,
+        "detail_fa": "درون‌یابی دوخطی روی هیت‌فیلد ۵۱۲×۵۱۲"
+      },
+      {
+        "id": "catalog_open",
+        "label_fa": "باز کردن فهرست SQLite",
+        "label_en": "Catalog open",
+        "ms": 169.011036,
+        "budget_ms": 300,
+        "ok": true,
+        "detail_fa": "دیتابیس کاتالوگ امبدشده"
+      },
+      {
+        "id": "catalog_search",
+        "label_fa": "جستجوی کاتالوگ (میانگین)",
+        "label_en": "Catalog search (avg)",
+        "ms": 2.901508633333333,
+        "budget_ms": 50,
+        "ok": true,
+        "detail_fa": "۳۰ کوئری فارسی و انگلیسی با حد ۲۰ نتیجه"
+      }
+    ],
+    "rss_mb": 11.76953125,
+    "memory_budget_mb": 150,
+    "memory_ok": true,
+    "budget_doc": "docs/09-performance-weak-pc.md",
+    "version": "1.0.0"
+  },
+  "bench": {
+    "landuseMask": {
+      "before_ts_canvas_ms": 183.3,
+      "after_rust_ms": 4.04
+    },
+    "bundle": {
+      "before_total_kib": 1627.5,
+      "before_js_kib": 1363.8,
+      "before_entry_kib": 270.2
+    }
+  }
+}

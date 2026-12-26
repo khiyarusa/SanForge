@@ -20,6 +20,98 @@ pub const HF_SIZE: usize = 512;
 pub const HF_MIN: f32 = -3000.0;
 pub const HF_MAX: f32 = 3000.0;
 pub const LANDMASK_SIZE: usize = 256;
+/// Must match the palette order in `src/lib/map/geometry.ts`.
+pub const LANDUSE_MASK_SIZE: usize = 256;
+pub const LANDUSE_ORDER: [&str; 6] = [
+    "sand",
+    "forest",
+    "grass",
+    "residential",
+    "industrial",
+    "farm",
+];
+
+#[derive(serde::Deserialize)]
+struct LandusePlacement {
+    kind: String,
+    pts: Vec<[f64; 2]>,
+}
+
+#[derive(serde::Deserialize)]
+struct PlacementsLanduse {
+    #[serde(default)]
+    landuse: Vec<LandusePlacement>,
+}
+
+fn point_in_poly(x: f64, y: f64, pts: &[[f64; 2]]) -> bool {
+    if pts.len() < 3 {
+        return false;
+    }
+    let mut inside = false;
+    let mut j = pts.len() - 1;
+    for i in 0..pts.len() {
+        let (xi, yi) = (pts[i][0], pts[i][1]);
+        let (xj, yj) = (pts[j][0], pts[j][1]);
+        let crosses = (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi;
+        if crosses {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
+/// Rasterizes the real mapped OSAM landuse polygons (CC-BY-SA-3.0, from
+/// `data/map/placements.json`) into a 256x256 tint grid. This used to run in
+/// the webview with Canvas2D; stage 67 moved it into the Rust core.
+pub fn rasterize_landuse_mask() -> Vec<u8> {
+    let mut cells = vec![0u8; LANDUSE_MASK_SIZE * LANDUSE_MASK_SIZE];
+    let parsed: PlacementsLanduse = match serde_json::from_str(PLACEMENTS_JSON) {
+        Ok(p) => p,
+        Err(_) => return cells,
+    };
+    for area in &parsed.landuse {
+        let Some(idx) = LANDUSE_ORDER.iter().position(|k| *k == area.kind) else {
+            continue;
+        };
+        if area.pts.len() < 3 {
+            continue;
+        }
+        let mut min_x = f64::INFINITY;
+        let mut max_x = f64::NEG_INFINITY;
+        let mut min_y = f64::INFINITY;
+        let mut max_y = f64::NEG_INFINITY;
+        for p in &area.pts {
+            min_x = min_x.min(p[0]);
+            max_x = max_x.max(p[0]);
+            min_y = min_y.min(p[1]);
+            max_y = max_y.max(p[1]);
+        }
+        let to_cell = |v: f64| ((v + 3000.0) / 6000.0) * LANDUSE_MASK_SIZE as f64;
+        let ix0 = to_cell(min_x).floor().max(0.0) as usize;
+        let ix1 = (to_cell(max_x).ceil() as usize).min(LANDUSE_MASK_SIZE - 1);
+        // Canvas y axis goes top-down: py = ((3000 - y) / 6000) * size.
+        let iy_of = |y: f64| ((3000.0 - y) / 6000.0) * LANDUSE_MASK_SIZE as f64;
+        let iy0 = iy_of(max_y).floor().max(0.0) as usize;
+        let iy1 = (iy_of(min_y).ceil() as usize).min(LANDUSE_MASK_SIZE - 1);
+        for iy in iy0..=iy1.min(LANDUSE_MASK_SIZE - 1) {
+            let world_y = 3000.0 - ((iy as f64 + 0.5) / LANDUSE_MASK_SIZE as f64) * 6000.0;
+            for ix in ix0..=ix1.min(LANDUSE_MASK_SIZE - 1) {
+                let world_x = ((ix as f64 + 0.5) / LANDUSE_MASK_SIZE as f64) * 6000.0 - 3000.0;
+                if point_in_poly(world_x, world_y, &area.pts) {
+                    cells[iy * LANDUSE_MASK_SIZE + ix] = idx as u8 + 1;
+                }
+            }
+        }
+    }
+    cells
+}
+
+/// Cached landuse tint grid served at `/api/map/landuse-mask.bin`.
+pub fn landuse_mask_bytes() -> &'static [u8] {
+    static MASK: OnceLock<Vec<u8>> = OnceLock::new();
+    MASK.get_or_init(rasterize_landuse_mask)
+}
 
 pub fn vector_json() -> &'static str {
     VECTOR_JSON

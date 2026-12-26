@@ -56,63 +56,18 @@ export interface LanduseMask {
   cells: Uint8Array;
 }
 
-/** Real OSAM landuse categories (CC-BY-SA-3.0) -> subtle terrain tints. */
-const LANDUSE_COLORS: Record<string, { color: string; rgb: [number, number, number]; tint: THREE.Color; weight: number }> = {
-  sand: { color: '#d8c58d', rgb: [216, 197, 141], tint: new THREE.Color('#c9b47c'), weight: 0.8 },
-  forest: { color: '#355f3e', rgb: [53, 95, 62], tint: new THREE.Color('#3c6a45'), weight: 0.6 },
-  grass: { color: '#587a4a', rgb: [88, 122, 74], tint: new THREE.Color('#5a7d4c'), weight: 0.45 },
-  residential: { color: '#8f9188', rgb: [143, 145, 136], tint: new THREE.Color('#8a8d84'), weight: 0.32 },
-  industrial: { color: '#7e8389', rgb: [126, 131, 137], tint: new THREE.Color('#777c83'), weight: 0.4 },
-  farm: { color: '#93985f', rgb: [147, 152, 95], tint: new THREE.Color('#8d925c'), weight: 0.45 },
+/** Real OSAM landuse categories (CC-BY-SA-3.0) -> subtle terrain tints.
+ *  The 256x256 mask itself is rasterized in Rust (`mapdata::rasterize_landuse_mask`)
+ *  and fetched from `/api/map/landuse-mask.bin` (stage 67). */
+const LANDUSE_COLORS: Record<string, { tint: THREE.Color; weight: number }> = {
+  sand: { tint: new THREE.Color('#c9b47c'), weight: 0.8 },
+  forest: { tint: new THREE.Color('#3c6a45'), weight: 0.6 },
+  grass: { tint: new THREE.Color('#5a7d4c'), weight: 0.45 },
+  residential: { tint: new THREE.Color('#8a8d84'), weight: 0.32 },
+  industrial: { tint: new THREE.Color('#777c83'), weight: 0.4 },
+  farm: { tint: new THREE.Color('#8d925c'), weight: 0.45 },
 };
 const LANDUSE_ORDER = Object.keys(LANDUSE_COLORS);
-const LANDUSE_CODES = LANDUSE_ORDER.map((k) => LANDUSE_COLORS[k].rgb);
-
-/** Rasterize real mapped OSAM landuse polygons into a compact tint grid. */
-export function buildLanduseMask(placements: MapPlacements, size = 256): LanduseMask {
-  const cells = new Uint8Array(size * size);
-  if (!placements.landuse || placements.landuse.length === 0) return { size, cells };
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return { size, cells };
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, size, size);
-  for (const area of placements.landuse) {
-    const def = LANDUSE_COLORS[area.kind];
-    if (!def || area.pts.length < 3) continue;
-    ctx.fillStyle = def.color;
-    ctx.beginPath();
-    area.pts.forEach((p, i) => {
-      const px = ((p[0] + WORLD_HALF) / (WORLD_HALF * 2)) * size;
-      const py = ((WORLD_HALF - p[1]) / (WORLD_HALF * 2)) * size;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-    ctx.fill();
-  }
-  const data = ctx.getImageData(0, 0, size, size).data;
-  for (let i = 0; i < size * size; i += 1) {
-    const r = data[i * 4];
-    const g = data[i * 4 + 1];
-    const b = data[i * 4 + 2];
-    if (r + g + b < 30) continue;
-    let best = 0;
-    let bestD = Infinity;
-    for (let k = 0; k < LANDUSE_CODES.length; k += 1) {
-      const [cr, cg, cb] = LANDUSE_CODES[k];
-      const d = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
-      if (d < bestD) {
-        bestD = d;
-        best = k;
-      }
-    }
-    if (bestD < 6000) cells[i] = best + 1;
-  }
-  return { size, cells };
-}
 
 function landuseAt(mask: LanduseMask | undefined, x: number, y: number): string | null {
   if (!mask) return null;

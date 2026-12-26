@@ -6,8 +6,8 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dist = new URL('../dist', import.meta.url).pathname;
-const MAX_TOTAL = 4 * 1024 * 1024;
-const MAX_JS = 2 * 1024 * 1024;
+const MAX_TOTAL = 2 * 1024 * 1024;
+const MAX_JS = 1.5 * 1024 * 1024;
 
 function walk(dir) {
   let out = [];

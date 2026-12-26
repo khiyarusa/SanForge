@@ -10,9 +10,19 @@ fn main() {
     let mut out = "export-out".to_string();
     let mut target = Target::OpenMp;
     let mut zip_path: Option<String> = None;
+    let mut perf = false;
+    let mut perf_out: Option<String> = None;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
+            "--perf" => {
+                perf = true;
+            }
+            "--perf-out" => {
+                i += 1;
+                perf_out = args.get(i).cloned();
+                perf = true;
+            }
             "--fixture" => {
                 i += 1;
                 fixture = args.get(i).cloned().unwrap_or(fixture);
@@ -36,6 +46,15 @@ fn main() {
             _ => {}
         }
         i += 1;
+    }
+    if perf {
+        let json = sanforge_core::perf::profile_json();
+        if let Some(path) = perf_out {
+            fs::write(&path, &json).expect("perf output path writable");
+            println!("perf profile -> {path}");
+        } else {
+            println!("{json}");
+        }
     }
     let raw = fs::read_to_string(&fixture).expect("fixture readable");
     let ir = from_canonical(&raw).expect("fixture parses");

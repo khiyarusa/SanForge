@@ -19,3 +19,9 @@
 - [x] Buttons stay verbs: «بررسی دوباره»، «ذخیرهٔ نسخه»، «اعمال پک شغل‌ها».
 - [x] No AI-sounding filler; regression test in `src/lib/motion.test.ts` scans all `.svelte` files for banned phrases.
 - [x] Labels remain horizontal (`writing-mode: horizontal-tb`) and drawer copy is short so Persian never stacks letter-under-letter.
+
+## Stage 67 — core profile card copy
+
+- [x] Profile card explains in plain Persian what is timed (فرمان، اعتبارسنجی، خروجی Pawn، خواندن نقشه، جستجو) and that numbers come from this app's Rust core.
+- [x] Budget wording is honest: «سقف» per row, «همه داخل بودجه» / «از بودجه رد شد» only from real endpoint verdict, memory shown against docs/09.
+- [x] English toggle covers the profile card title/labels/verdict (Rust core profile, Command apply, Run profile, All within budget).

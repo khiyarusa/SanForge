@@ -5,9 +5,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const distDir = new URL('../dist', import.meta.url).pathname;
-const MAX_TOTAL = 4 * 1024 * 1024;
-const MAX_JS = 2 * 1024 * 1024;
-const MAX_ENTRY = 1.2 * 1024 * 1024;
+const MAX_TOTAL = 2 * 1024 * 1024;
+const MAX_JS = 1.5 * 1024 * 1024;
+const MAX_ENTRY = 350 * 1024;
 const failures = [];
 
 function walk(dir) {
@@ -44,10 +44,14 @@ for (const needle of ["maxPixelRatio: 1,", "maxPixelRatio: 1.25,", "maxPixelRati
 if (!/prefers-reduced-motion/.test(readFileSync('src/app.css', 'utf8'))) failures.push('reduced-motion CSS rule missing');
 if (!/InstancedMesh/.test(readFileSync('src/lib/map/scene.ts', 'utf8'))) failures.push('instancing not used in scene');
 if (!/lru|LRU|textureCacheLimit/i.test(readFileSync('src/lib/map/scene.ts', 'utf8'))) failures.push('texture cache limit missing in scene');
+// Stage 67: heavy landuse raster lives in Rust, profile card wired in Help.
+if (/buildLanduseMask/.test(readFileSync('src/lib/map/geometry.ts', 'utf8'))) failures.push('heavy TS landuse raster still present');
+if (!/landuse-mask\.bin/.test(readFileSync('src/components/MapView.svelte', 'utf8'))) failures.push('MapView does not fetch Rust landuse mask');
+if (!/perf-run/.test(readFileSync('src/components/HelpPanel.svelte', 'utf8'))) failures.push('core profile panel missing in Help');
 
 if (failures.length) {
   console.error('perf-gate FAIL:');
   for (const f of failures) console.error(' -', f);
   process.exit(1);
 }
-console.log('perf-gate OK (bundle, quality caps, lazy CodeMirror, reduced motion, instancing)');
+console.log('perf-gate OK (tightened bundle, quality caps, lazy CodeMirror, reduced motion, instancing, Rust landuse mask, core profile panel)');

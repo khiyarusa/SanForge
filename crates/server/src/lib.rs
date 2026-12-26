@@ -1692,6 +1692,17 @@ fn handle_request(
         let _ = request.respond(resp);
         return;
     }
+    if method == Method::Get && url == "/api/map/landuse-mask.bin" {
+        let header = Header::from_bytes("Content-Type", "application/octet-stream").unwrap();
+        let resp = Response::from_data(mapdata::landuse_mask_bytes()).with_header(header);
+        let _ = request.respond(resp);
+        return;
+    }
+    if method == Method::Get && url == "/api/perf/profile" {
+        let body = sanforge_core::perf::profile_json();
+        respond_json(request, 200, body);
+        return;
+    }
     if method == Method::Get && url == "/api/map/meta" {
         let meta: serde_json::Value =
             serde_json::from_str(mapdata::heightfield_meta_json()).unwrap_or(serde_json::json!({}));

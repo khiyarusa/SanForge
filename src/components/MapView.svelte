@@ -779,9 +779,10 @@
       if (destroyed) return;
       progress = 48;
       loadingText = 'خوندن ارتفاع زمین…';
-      const [hfBytes, maskBytes] = await Promise.all([
+      const [hfBytes, maskBytes, landuseMaskBytes] = await Promise.all([
         fetchBinary('/api/map/heightfield.bin'),
         fetchBinary('/api/map/landmask.bin'),
+        fetchBinary('/api/map/landuse-mask.bin'),
       ]);
       if (destroyed) return;
       progress = 68;
@@ -807,6 +808,7 @@
         vector,
         placements,
         landmaskBytes: maskBytes,
+        landuseMaskBytes,
         markers: marks,
         onStats: (s) => {
           stats = s;

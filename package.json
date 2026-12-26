@@ -31,7 +31,8 @@
     "screenshots-tools": "node scripts/screenshots-tools.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
     "screenshots-late": "node scripts/screenshots-late.mjs",
-    "screenshots-stage66": "node scripts/screenshots-stage66.mjs"
+    "screenshots-stage66": "node scripts/screenshots-stage66.mjs",
+    "screenshots-stage67": "node scripts/screenshots-stage67.mjs"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",

@@ -6,7 +6,6 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { fetchGtaTexture, type GtaTexture, type Place, type RealGtaMap, type VectorData } from '../api';
 import { TerrainField } from './elevation';
 import {
-  buildLanduseMask,
   buildPlacedBuildings,
   buildPlacedTrees,
   buildRoadOverlayGeometry,
@@ -37,6 +36,8 @@ export interface SceneOptions {
   vector: VectorData;
   placements: MapPlacements;
   landmaskBytes: Uint8Array;
+  /** Stage 67: 256x256 landuse tint grid rasterized in the Rust core. */
+  landuseMaskBytes: Uint8Array;
   markers: Place[];
   quality?: QualityTier;
   onStats?: (stats: { fps: number; p95Ms: number; quality: QualityTier; drawCalls: number }) => void;
@@ -281,7 +282,7 @@ export class SanAndreasScene {
       polygonOffsetUnits: -2,
       alphaTest: 0.02,
     });
-    this.landuseMask = buildLanduseMask(opts.placements);
+    this.landuseMask = { size: 256, cells: opts.landuseMaskBytes };
     this.terrainLod = this.buildTerrain();
     this.scene.add(this.terrainLod);
 

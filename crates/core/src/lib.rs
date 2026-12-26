@@ -17,6 +17,7 @@ pub mod helpers;
 pub mod ir;
 pub mod logic;
 pub mod mapdata;
+pub mod perf;
 pub mod realgta;
 pub mod realmap;
 pub mod renderware;

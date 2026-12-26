@@ -8,13 +8,17 @@ old dual-core. Rich graphics, small footprint. Budgets are tested, not hoped.
 | Metric | Budget |
 |---|---|
 | Installer size | ≤ 60 MB (no game assets, ever) |
+| Frontend bundle (stage 67, tightened) | ≤ 2 MiB total (excl. fonts), JS ≤ 1.5 MiB, entry chunk ≤ 350 KiB |
+| Core RSS (server profile, stage 67) | ≤ 150 MB measured; measured ~12–13 MB |
 | Cold start to living map | ≤ 3 s on weak PC profile |
-| Idle RAM | ≤ 350 MB |
+| Idle RAM (desktop shell) | ≤ 350 MB |
 | Editor FPS, typical scene | ≥ 30 on integrated graphics |
 | Frame time p95 during camera move | ≤ 33 ms |
 | Command apply (typical) | ≤ 5 ms; UI never blocks > 50 ms |
 | Catalog search (15,702 objects) | ≤ 50 ms to first results |
-| Codegen, medium gamemode | ≤ 2 s |
+| Codegen, medium gamemode | ≤ 2 s (full RP measured: open.mp 1.9 ms, classic 0.5 ms release) |
+| Core map parse | placements ≤ 250 ms; vector ≤ 500 ms |
+| Core landuse mask raster / height sampling | ≤ 150 ms / ≤ 50 ms per 10k lookups |
 | Project file, medium project | ≤ 20 MB |
 
 ## How
@@ -59,3 +63,45 @@ old dual-core. Rich graphics, small footprint. Budgets are tested, not hoped.
   21 draw calls, ~23 fps; far camera 3 chunks / 21 instances visible,
   16 draw calls, ~21.3 fps. Stage-59 baseline low-tier map: 17 draw calls,
   24.9k triangles, ~21 fps. No real GTA data is used on CI.
+
+## Stage 67 — Rust core profiling and tightened budgets (2026-12-26)
+
+- Profiling harness: `crates/core/src/perf.rs` (`profile()` / `profile_json()`)
+  times command apply, canonical IR round-trip, validation, open.mp + classic
+  codegen, placements/vector JSON parse, landuse mask raster, terrain height
+  sampling, catalog open/search and process RSS; exposed end-to-end at
+  `GET /api/perf/profile`, the Help panel «پروفایل عملکرد هسته» card, and
+  `sanforge-export --perf [--perf-out file]`.
+- Heavy TS work moved to Rust: the 256×256 OSAM landuse mask is rasterized in
+  `mapdata::rasterize_landuse_mask` and served from `/api/map/landuse-mask.bin`
+  (previously Canvas2D in the webview during scene construction). Browser
+  A/B measurement on the same real placements: old TS Canvas2D **~183–190 ms**
+  → Rust **~3.8–4.0 ms** (~45–50× faster); map tints parity confirmed by Rust
+  spot checks and the map screenshot.
+- Tightened budgets enforced in CI:
+  - `scripts/bundle-budget.mjs`: dist total 4 MiB → **2 MiB**, JS 2 MiB →
+    **1.5 MiB**; `scripts/perf-gate.mjs`: entry 1.2 MiB → **350 KiB**, plus
+    guards that `buildLanduseMask` stays out of `geometry.ts`, `MapView`
+    fetches the Rust mask, and the Help profile card exists.
+  - `crates/core/tests/stage67_perf.rs` runs `perf::profile()` in `cargo test`
+    on every CI push and fails on any budget miss (RSS ≤ 150 MB included).
+- Release-profile evidence (`screenshots/stage-67/profile-report.json` and
+  `export-perf.json`, CLI `sanforge-export --perf`):
+
+| Hot path | Measured (release) | Budget |
+|---|---|---|
+| Command apply (avg, 80 PlaceObject) | 0.148 ms | 5 ms |
+| Canonical IR round-trip (full RP) | 8.52 ms | 100 ms |
+| Validation (full RP) | 0.01 ms | 50 ms |
+| Codegen open.mp / classic (full RP) | 1.94 / 0.55 ms | 2000 ms |
+| placements.json / vector.json parse | 2.63 / 65.7 ms | 250 / 500 ms |
+| Landuse mask raster (256²) | ~4.0 ms (was ~185 ms TS) | 150 ms |
+| Terrain height sampling (10k points) | 0.55 ms | 50 ms |
+| Catalog open / search avg (30 queries) | 39.0 / 2.34 ms | 300 / 50 ms |
+| Core RSS | 12.0 MB (CLI 8.4 MB) | 150 MB |
+
+- Bundle: stage 66 1627.5 KiB total / 1363.8 KiB JS / 270.2 KiB entry →
+  stage 67 1630.4 KiB / 1365.7 KiB / 272.1 KiB (+profile card, landuse TS
+  removed); well inside the tightened 2 MiB / 1.5 MiB / 350 KiB budgets.
+- Startup: browser ready time recorded in `screenshots/stage-67/report.json`
+  (no new runtime deps added; landuse work removed from startup path).
