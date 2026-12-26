@@ -156,6 +156,11 @@ fn ai_state_json(session: &AiSession, key_store: &dyn KeyStore) -> serde_json::V
         "last_boot_fa": session.last_boot_fa,
         "plan": session.plan,
         "resumable": session.resume.is_some(),
+        "prompt_tokens": session.prompt_tokens,
+        "completion_tokens": session.completion_tokens,
+        "provider_calls": session.provider_calls,
+        "cap_percent": (session.cap_percent() * 100.0).round() / 100.0,
+        "cap_warning": session.cap_warning_fa(),
     })
 }
 
@@ -1098,6 +1103,10 @@ fn handle_request(
             Ok(settings) => {
                 let valid_url = settings.base_url.starts_with("http://")
                     || settings.base_url.starts_with("https://");
+                let profiles_valid = settings
+                    .profiles
+                    .iter()
+                    .all(|p| ai::validate_profile(p).is_empty());
                 if !valid_url
                     || settings.model.trim().is_empty()
                     || !settings.cost_cap_usd.is_finite()
@@ -1105,11 +1114,16 @@ fn handle_request(
                     || settings.cost_cap_usd > 1000.0
                     || settings.max_tool_rounds == 0
                     || settings.max_tool_rounds > 12
+                    || !settings.input_price_per_million.is_finite()
+                    || !settings.output_price_per_million.is_finite()
+                    || settings.input_price_per_million < 0.0
+                    || settings.output_price_per_million < 0.0
+                    || !profiles_valid
                 {
                     respond_json(
                         request,
                         422,
-                        serde_json::json!({"ok": false, "error": "تنظیمات سرویس AI معتبر نیست (آدرس http/https، مدل و سقف هزینهٔ ۰ تا ۱۰۰۰ دلار)."}).to_string(),
+                        serde_json::json!({"ok": false, "error": "تنظیمات سرویس AI معتبر نیست (آدرس http/https، مدل، قیمت نامنفی و سقف هزینهٔ ۰ تا ۱۰۰۰ دلار)."}).to_string(),
                     );
                     return;
                 }
@@ -1157,6 +1171,218 @@ fn handle_request(
                     serde_json::json!({"ok": false, "error": e}).to_string(),
                 );
             }
+        }
+        return;
+    }
+    if method == Method::Get && url == "/api/ai/audit/export" {
+        let format = query_param(&raw_url, "format").unwrap_or_else(|| "json".into());
+        let (body, ctype, ext) = {
+            let session = ai_session.lock().unwrap();
+            let secret = key_store.get(&session.settings.provider).ok().flatten();
+            if format == "md" || format == "markdown" {
+                (
+                    session.export_audit_markdown(secret.as_deref()),
+                    "text/markdown; charset=utf-8",
+                    "md",
+                )
+            } else {
+                (
+                    session.export_audit_json(secret.as_deref()),
+                    "application/json; charset=utf-8",
+                    "json",
+                )
+            }
+        };
+        let resp = Response::from_string(body)
+            .with_header(Header::from_bytes("Content-Type", ctype.as_bytes()).unwrap())
+            .with_header(
+                Header::from_bytes(
+                    "Content-Disposition",
+                    format!("attachment; filename=\"sanforge-ai-audit.{ext}\"").as_bytes(),
+                )
+                .unwrap(),
+            );
+        let _ = request.respond(resp);
+        return;
+    }
+    if method == Method::Post && url == "/api/ai/profiles/select" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let mut session = ai_session.lock().unwrap();
+        let res = {
+            let mut settings = session.settings.clone();
+            match ai::select_profile(&mut settings, id) {
+                Ok(()) => {
+                    session.settings = settings;
+                    session.audit("profile.select", &format!("انتخاب پروفایل {id}"), None, 0.0);
+                    Ok(())
+                }
+                Err(issues) => Err(issues),
+            }
+        };
+        match res {
+            Ok(()) => respond_json(request, 200, ai_state_json(&session, key_store).to_string()),
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/ai/profiles/save" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let id = parsed
+            .get("id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let profile = sanforge_core::ai::ProviderProfile {
+            id,
+            name_fa: parsed
+                .get("name_fa")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            provider: parsed
+                .get("provider")
+                .and_then(|v| v.as_str())
+                .unwrap_or("openai-compatible")
+                .to_string(),
+            base_url: parsed
+                .get("base_url")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            model: parsed
+                .get("model")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            vision_enabled: parsed
+                .get("vision_enabled")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true),
+            input_price_per_million: parsed
+                .get("input_price_per_million")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
+            output_price_per_million: parsed
+                .get("output_price_per_million")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0),
+            builtin: false,
+            note_fa: "پروفایل ذخیره‌شده توسط کاربر".into(),
+        };
+        let mut session = ai_session.lock().unwrap();
+        let mut settings = session.settings.clone();
+        match ai::upsert_profile(&mut settings, profile) {
+            Ok(profile_id) => {
+                settings.active_profile_id = Some(profile_id.clone());
+                session.settings = settings;
+                session.audit(
+                    "profile.save",
+                    &format!("ذخیرهٔ پروفایل {profile_id}"),
+                    None,
+                    0.0,
+                );
+                respond_json(request, 200, ai_state_json(&session, key_store).to_string());
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/ai/profiles/delete" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let mut session = ai_session.lock().unwrap();
+        let mut settings = session.settings.clone();
+        match ai::remove_profile(&mut settings, id) {
+            Ok(()) => {
+                session.settings = settings;
+                session.audit("profile.delete", &format!("حذف پروفایل {id}"), None, 0.0);
+                respond_json(request, 200, ai_state_json(&session, key_store).to_string());
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/ai/vision-qa" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let screenshot = parsed
+            .get("screenshot")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let question = parsed
+            .get("question")
+            .and_then(|v| v.as_str())
+            .unwrap_or("بازبینی تصویری صحنه: آیا چیدمان و تغییرات روی نقشه درست دیده می‌شه؟");
+        let settings = { ai_session.lock().unwrap().settings.clone() };
+        if ai_session.lock().unwrap().usage_usd >= settings.cost_cap_usd {
+            ai_session.lock().unwrap().stopped = true;
+            respond_json(
+                request,
+                409,
+                serde_json::json!({"ok": false, "error": "سقف هزینهٔ این سشن پر شده؛ برای بازبینی تصویری سقف رو بیشتر کن."}).to_string(),
+            );
+            return;
+        }
+        let key = match key_store.get(&settings.provider) {
+            Ok(Some(k)) => k,
+            Ok(None) => {
+                respond_json(request, 422, serde_json::json!({"ok": false, "error": "کلید API تنظیم نشده؛ برای بازبینی تصویری اول کلیدت رو ذخیره کن."}).to_string());
+                return;
+            }
+            Err(e) => {
+                respond_json(
+                    request,
+                    422,
+                    serde_json::json!({"ok": false, "error": e}).to_string(),
+                );
+                return;
+            }
+        };
+        let vision_used = settings.vision_enabled && !screenshot.trim().is_empty();
+        let msg = if vision_used {
+            ai::vision_qa_message(screenshot, question)
+        } else {
+            let summary = ai::scoped_context_summary(bus.lock().unwrap().ir(), None);
+            AiMessage::user(format!(
+                "{question}\n(بینایی خاموشه یا اسکرین‌شات نیست؛ خلاصهٔ صحنه:\n{summary})"
+            ))
+        };
+        let messages = vec![msg];
+        match ai::call_provider(&settings, &key, &messages, &[]) {
+            Ok(reply) => {
+                let mut session = ai_session.lock().unwrap();
+                let usage_err = session.record_provider_usage(&reply.usage).err();
+                session.audit(
+                    "vision.qa",
+                    "بازبینی تصویری صحنه",
+                    None,
+                    reply.usage.cost_usd,
+                );
+                let state = ai_state_json(&session, key_store);
+                drop(session);
+                if let Some(e) = usage_err {
+                    respond_json(
+                        request,
+                        200,
+                        serde_json::json!({"ok": false, "error": e, "vision": vision_used, "ai": state}).to_string(),
+                    );
+                } else {
+                    respond_json(
+                        request,
+                        200,
+                        serde_json::json!({"ok": true, "reply": reply.text, "vision": vision_used, "ai": state}).to_string(),
+                    );
+                }
+            }
+            Err(e) => respond_json(
+                request,
+                200,
+                serde_json::json!({"ok": false, "error": ai::redact_secret(&e, &key)}).to_string(),
+            ),
         }
         return;
     }
@@ -1429,7 +1655,7 @@ fn handle_request(
             };
             {
                 let mut session = ai_session.lock().unwrap();
-                if let Err(e) = session.add_usage(reply.usage.cost_usd) {
+                if let Err(e) = session.record_provider_usage(&reply.usage) {
                     error_message = Some(e);
                     break;
                 }

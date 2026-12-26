@@ -33,7 +33,8 @@
     "screenshots-late": "node scripts/screenshots-late.mjs",
     "screenshots-stage66": "node scripts/screenshots-stage66.mjs",
     "screenshots-stage67": "node scripts/screenshots-stage67.mjs",
-    "screenshots-stage68": "node scripts/screenshots-stage68.mjs"
+    "screenshots-stage68": "node scripts/screenshots-stage68.mjs",
+    "screenshots-stage69": "node scripts/screenshots-stage69.mjs"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",

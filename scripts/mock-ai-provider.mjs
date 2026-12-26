@@ -57,7 +57,8 @@ const server = createServer((req, res) => {
     const flat = JSON.stringify(messages);
     const hasToolResult = messages.some((m) => typeof m.content === 'string' && m.content.includes('نتیجهٔ ابزار'));
     const sawImage = flat.includes('image_url');
-    appendFileSync(logPath, `req messages=${messages.length} toolResult=${hasToolResult} vision=${sawImage}\n`);
+    const qaFlag = JSON.stringify(messages).includes('بازبینی تصویری');
+    appendFileSync(logPath, `req messages=${messages.length} toolResult=${hasToolResult} vision=${sawImage} qa=${qaFlag}\n`);
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
     const lastUserText =
       typeof lastUser?.content === 'string'
@@ -78,7 +79,13 @@ const server = createServer((req, res) => {
 
     let delay = 0;
     let out;
-    if (userText.includes('برنامه') || flat.includes('ادامه بعد از توقف')) {
+    if (userText.includes('فقط جواب')) {
+      out = reply('باشه، آماده‌ام.');
+    } else if (userText.includes('بازبینی تصویری')) {
+      out = sawImage
+        ? reply('تصویر صحنه رو دیدم: چیدمان روی نقشه درست دیده می‌شه و چیزی روی هم نیفتاده. اگه بخوای می‌تونم فاصلهٔ دقیق‌تر رو هم چک کنم.')
+        : reply('اسکرین‌شات به من نرسید؛ بینایی رو روشن کن تا تصویر صحنه رو ببینم.');
+    } else if (userText.includes('برنامه') || flat.includes('ادامه بعد از توقف')) {
       // Stage 68 multi-step plan flow (mock, clearly labelled in screenshots).
       const hasPlan = flat.includes('نتیجهٔ ابزار plan.create');
       const hasColumn = flat.includes('«ستون نگهبان»') && flat.includes('نتیجهٔ ابزار command.propose');

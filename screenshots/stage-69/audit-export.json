@@ -1,0 +1,96 @@
+{
+  "audit": [
+    {
+      "actor": "ai",
+      "cost_usd": 0.0,
+      "summary_fa": "ذخیرهٔ پروفایل user-1e1126fa8387bf054a5b4f9c94089720",
+      "tool": "profile.save",
+      "ts_ms": 1798310619756,
+      "tx_id": null
+    },
+    {
+      "actor": "ai",
+      "cost_usd": 0.0,
+      "summary_fa": "انتخاب پروفایل user-1e1126fa8387bf054a5b4f9c94089720",
+      "tool": "profile.select",
+      "ts_ms": 1798310622645,
+      "tx_id": null
+    },
+    {
+      "actor": "ai",
+      "cost_usd": 0.000042000000000000004,
+      "summary_fa": "پاسخ مدل",
+      "tool": "provider.chat",
+      "ts_ms": 1798310633964,
+      "tx_id": null
+    },
+    {
+      "actor": "ai",
+      "cost_usd": 0.000042000000000000004,
+      "summary_fa": "بازبینی تصویری صحنه",
+      "tool": "vision.qa",
+      "ts_ms": 1798310651050,
+      "tx_id": null
+    }
+  ],
+  "exported_at_ms": 1798310662527,
+  "note_fa": "این گزارش کامل کارهای ایجنت روی همین سشن است؛ کلید API هیچ‌وقت داخلش نیست و متن‌ها از کلید پاک‌سازی می‌شن.",
+  "pending_proposals": [],
+  "plan": null,
+  "schema": "sanforge-ai-audit/v1",
+  "settings": {
+    "active_profile_id": "user-1e1126fa8387bf054a5b4f9c94089720",
+    "base_url": "http://127.0.0.1:4838/v1",
+    "cost_cap_usd": 5.0,
+    "input_price_per_million": 0.15,
+    "max_tool_rounds": 6,
+    "model": "gpt-4o-mini",
+    "output_price_per_million": 0.6,
+    "profiles": [
+      {
+        "base_url": "https://api.openai.com/v1",
+        "builtin": true,
+        "id": "builtin-openai",
+        "model": "gpt-4o-mini",
+        "name_fa": "OpenAI سازگار",
+        "provider": "openai-compatible"
+      },
+      {
+        "base_url": "https://openrouter.ai/api/v1",
+        "builtin": true,
+        "id": "builtin-openrouter",
+        "model": "openai/gpt-4o-mini",
+        "name_fa": "OpenRouter",
+        "provider": "openrouter"
+      },
+      {
+        "base_url": "http://127.0.0.1:11434/v1",
+        "builtin": true,
+        "id": "builtin-local",
+        "model": "llama3.1",
+        "name_fa": "مدل محلی (Ollama/سازگار)",
+        "provider": "local"
+      },
+      {
+        "base_url": "http://127.0.0.1:4838/v1",
+        "builtin": false,
+        "id": "user-1e1126fa8387bf054a5b4f9c94089720",
+        "model": "gpt-4o-mini",
+        "name_fa": "پروفایل آزمایشی من",
+        "provider": "openai-compatible"
+      }
+    ],
+    "provider": "openai-compatible",
+    "vision_enabled": true
+  },
+  "usage": {
+    "cap_percent": 0.0,
+    "completion_tokens": 80,
+    "cost_cap_usd": 5.0,
+    "prompt_tokens": 240,
+    "provider_calls": 2,
+    "stopped": false,
+    "usage_usd": 0.00008400000000000001
+  },
+  "version": "1.0.0"
+}

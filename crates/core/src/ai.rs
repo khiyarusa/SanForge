@@ -217,9 +217,143 @@ pub fn redact_secret(text: &str, secret: &str) -> String {
     text.replace(secret, "***")
 }
 
+/// Extra scrub for audit export: the known secret plus common key-looking
+/// tokens (`sk-…`, `ghp_…`, `AKIA…`, `Bearer …`) become `***`.
+pub fn scrub_audit_text(text: &str, secret: Option<&str>) -> String {
+    let mut out = secret
+        .filter(|s| !s.is_empty())
+        .map(|s| text.replace(s, "***"))
+        .unwrap_or_else(|| text.to_string());
+    if out.contains("Bearer ") {
+        let mut rebuilt = String::new();
+        for (idx, part) in out.split("Bearer ").enumerate() {
+            if idx > 0 {
+                rebuilt.push_str("Bearer ");
+                let mut chars = part.char_indices();
+                let mut end = part.len();
+                for (i, c) in chars.by_ref() {
+                    if c.is_whitespace() || c == '"' || c == '\\' || c == ',' {
+                        end = i;
+                        break;
+                    }
+                }
+                rebuilt.push_str("***");
+                rebuilt.push_str(&part[end..]);
+            } else {
+                rebuilt.push_str(part);
+            }
+        }
+        out = rebuilt;
+    }
+    let mut rebuilt = String::new();
+    for token in out.split_inclusive(|c: char| {
+        c.is_whitespace() || c == '"' || c == ',' || c == '<' || c == '>'
+    }) {
+        let core = token.trim_end_matches(|c: char| {
+            c.is_whitespace() || c == '"' || c == ',' || c == '<' || c == '>'
+        });
+        let prefix = core.get(..3).unwrap_or(core);
+        let looks_key = prefix == "sk-" || prefix == "ghp" || prefix == "AKI";
+        if looks_key && core.len() >= 8 {
+            rebuilt.push_str("***");
+            rebuilt.push_str(&token[core.len()..]);
+        } else {
+            rebuilt.push_str(token);
+        }
+    }
+    rebuilt
+}
+
+/// Vision QA feedback loop message: fresh canvas screenshot + question.
+pub fn vision_qa_message(screenshot: &str, question: &str) -> AiMessage {
+    let mut msg = AiMessage::user(question);
+    if !screenshot.trim().is_empty() {
+        msg.images.push(screenshot.to_string());
+    }
+    msg
+}
+
 // ---------------------------------------------------------------------------
-// Provider abstraction (OpenAI-compatible shape)
+// Provider abstraction (OpenAI-compatible shape) + user provider profiles
 // ---------------------------------------------------------------------------
+
+/// User API provider profile (facts only, no secrets — keys stay in OS keyring
+/// under the `provider` account name). Built-ins are editable starter points;
+/// users can save their own endpoints/models/prices.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct ProviderProfile {
+    pub id: String,
+    pub name_fa: String,
+    pub provider: String,
+    pub base_url: String,
+    pub model: String,
+    pub vision_enabled: bool,
+    pub input_price_per_million: f64,
+    pub output_price_per_million: f64,
+    #[serde(default)]
+    pub builtin: bool,
+    #[serde(default)]
+    pub note_fa: String,
+}
+
+impl Default for ProviderProfile {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name_fa: String::new(),
+            provider: "openai-compatible".into(),
+            base_url: "https://api.openai.com/v1".into(),
+            model: "gpt-4o-mini".into(),
+            vision_enabled: true,
+            input_price_per_million: 0.15,
+            output_price_per_million: 0.60,
+            builtin: false,
+            note_fa: String::new(),
+        }
+    }
+}
+
+pub fn default_provider_profiles() -> Vec<ProviderProfile> {
+    vec![
+        ProviderProfile {
+            id: "builtin-openai".into(),
+            name_fa: "OpenAI سازگار".into(),
+            provider: "openai-compatible".into(),
+            base_url: "https://api.openai.com/v1".into(),
+            model: "gpt-4o-mini".into(),
+            vision_enabled: true,
+            input_price_per_million: 0.15,
+            output_price_per_million: 0.60,
+            builtin: true,
+            note_fa: "پایهٔ OpenAI؛ مدل و قیمت‌ها رو می‌تونی عوض کنی.".into(),
+        },
+        ProviderProfile {
+            id: "builtin-openrouter".into(),
+            name_fa: "OpenRouter".into(),
+            provider: "openrouter".into(),
+            base_url: "https://openrouter.ai/api/v1".into(),
+            model: "openai/gpt-4o-mini".into(),
+            vision_enabled: true,
+            input_price_per_million: 0.15,
+            output_price_per_million: 0.60,
+            builtin: true,
+            note_fa: "آدرس سازگار OpenAI؛ کلید جدا توی کی‌چین برای openrouter.".into(),
+        },
+        ProviderProfile {
+            id: "builtin-local".into(),
+            name_fa: "مدل محلی (Ollama/سازگار)".into(),
+            provider: "local".into(),
+            base_url: "http://127.0.0.1:11434/v1".into(),
+            model: "llama3.1".into(),
+            vision_enabled: false,
+            input_price_per_million: 0.0,
+            output_price_per_million: 0.0,
+            builtin: true,
+            note_fa: "روی سیستم خودت؛ معمولاً کلید لازم نداره (یک مقدار موقت بذار).".into(),
+        },
+    ]
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
@@ -232,6 +366,10 @@ pub struct AiSettings {
     pub vision_enabled: bool,
     pub input_price_per_million: f64,
     pub output_price_per_million: f64,
+    #[serde(default = "default_provider_profiles")]
+    pub profiles: Vec<ProviderProfile>,
+    #[serde(default)]
+    pub active_profile_id: Option<String>,
 }
 
 impl Default for AiSettings {
@@ -245,8 +383,134 @@ impl Default for AiSettings {
             vision_enabled: true,
             input_price_per_million: 0.15,
             output_price_per_million: 0.60,
+            profiles: default_provider_profiles(),
+            active_profile_id: None,
         }
     }
+}
+
+pub fn validate_profile(profile: &ProviderProfile) -> Vec<Issue> {
+    let mut issues = Vec::new();
+    if profile.id.trim().is_empty() {
+        issues.push(Issue::new("profile_id_empty", "شناسهٔ پروفایل خالیه."));
+    }
+    if profile.name_fa.trim().is_empty() {
+        issues.push(Issue::new(
+            "profile_name_empty",
+            "اسم پروفایل نمی‌تونه خالی باشه.",
+        ));
+    }
+    if !(profile.base_url.starts_with("http://") || profile.base_url.starts_with("https://")) {
+        issues.push(Issue::new(
+            "profile_url_invalid",
+            "آدرس سرویس باید با http:// یا https:// شروع بشه.",
+        ));
+    }
+    if profile.model.trim().is_empty() {
+        issues.push(Issue::new("profile_model_empty", "اسم مدل پروفایل خالیه."));
+    }
+    if profile.provider.trim().is_empty() {
+        issues.push(Issue::new(
+            "profile_provider_empty",
+            "نام سرویس برای کلید کی‌چین خالیه.",
+        ));
+    }
+    if !profile.input_price_per_million.is_finite()
+        || !profile.output_price_per_million.is_finite()
+        || profile.input_price_per_million < 0.0
+        || profile.output_price_per_million < 0.0
+    {
+        issues.push(Issue::new(
+            "profile_price_invalid",
+            "قیمت توکن‌ها باید عدد نامنفی باشه.",
+        ));
+    }
+    issues
+}
+
+/// Saves a user profile (same id updates; otherwise new deterministic id from
+/// name). Never allows overwriting built-ins (built-ins stay read-only).
+pub fn upsert_profile(
+    settings: &mut AiSettings,
+    mut profile: ProviderProfile,
+) -> Result<String, Vec<Issue>> {
+    if profile.builtin {
+        profile.builtin = false;
+    }
+    if profile.id.trim().is_empty() {
+        let mut h: u128 = 0x6900;
+        for b in profile.name_fa.trim().bytes() {
+            h = h.wrapping_mul(131).wrapping_add(b as u128);
+        }
+        profile.id = format!("user-{:x}", h.max(1));
+    }
+    let issues = validate_profile(&profile);
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    if settings
+        .profiles
+        .iter()
+        .any(|p| p.id == profile.id && p.builtin)
+    {
+        return Err(vec![Issue::new(
+            "profile_builtin_readonly",
+            "پروفایل‌های پیش‌فرض قابل تغییر نیستن؛ با اسم تازه ذخیره کن.",
+        )]);
+    }
+    if let Some(existing) = settings.profiles.iter_mut().find(|p| p.id == profile.id) {
+        *existing = profile;
+    } else {
+        settings.profiles.push(profile);
+    }
+    let id = settings
+        .profiles
+        .last()
+        .map(|p| p.id.clone())
+        .unwrap_or_default();
+    Ok(id)
+}
+
+pub fn remove_profile(settings: &mut AiSettings, id: &str) -> Result<(), Vec<Issue>> {
+    let Some(pos) = settings.profiles.iter().position(|p| p.id == id) else {
+        return Err(vec![Issue::new(
+            "profile_not_found",
+            "این پروفایل پیدا نشد.",
+        )]);
+    };
+    if settings.profiles[pos].builtin {
+        return Err(vec![Issue::new(
+            "profile_builtin_readonly",
+            "پروفایل پیش‌فرض قابل حذف نیست.",
+        )]);
+    }
+    settings.profiles.remove(pos);
+    if settings.active_profile_id.as_deref() == Some(id) {
+        settings.active_profile_id = None;
+    }
+    Ok(())
+}
+
+/// Applies a profile's provider/base URL/model/prices/vision to settings.
+pub fn select_profile(settings: &mut AiSettings, id: &str) -> Result<(), Vec<Issue>> {
+    let Some(profile) = settings.profiles.iter().find(|p| p.id == id).cloned() else {
+        return Err(vec![Issue::new(
+            "profile_not_found",
+            "این پروفایل پیدا نشد.",
+        )]);
+    };
+    let issues = validate_profile(&profile);
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    settings.provider = profile.provider;
+    settings.base_url = profile.base_url;
+    settings.model = profile.model;
+    settings.vision_enabled = profile.vision_enabled;
+    settings.input_price_per_million = profile.input_price_per_million;
+    settings.output_price_per_million = profile.output_price_per_million;
+    settings.active_profile_id = Some(profile.id);
+    Ok(())
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -585,6 +849,12 @@ pub struct AiSession {
     pub last_boot_log: Vec<String>,
     #[serde(default)]
     pub plan: Option<AiPlan>,
+    #[serde(default)]
+    pub prompt_tokens: u64,
+    #[serde(default)]
+    pub completion_tokens: u64,
+    #[serde(default)]
+    pub provider_calls: u32,
     #[serde(skip)]
     pub resume: Option<ResumeState>,
 }
@@ -600,6 +870,9 @@ impl Default for AiSession {
             last_boot_fa: None,
             last_boot_log: Vec::new(),
             plan: None,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            provider_calls: 0,
             resume: None,
         }
     }
@@ -616,6 +889,119 @@ impl AiSession {
             ));
         }
         Ok(())
+    }
+
+    /// Stage 69: records real token usage + cost for a provider call.
+    pub fn record_provider_usage(&mut self, usage: &AiUsage) -> Result<(), String> {
+        self.prompt_tokens = self.prompt_tokens.saturating_add(usage.prompt_tokens);
+        self.completion_tokens = self
+            .completion_tokens
+            .saturating_add(usage.completion_tokens);
+        self.provider_calls = self.provider_calls.saturating_add(1);
+        self.add_usage(usage.cost_usd)
+    }
+
+    /// Percentage of the per-session cost cap used (0..=100+).
+    pub fn cap_percent(&self) -> f64 {
+        if self.settings.cost_cap_usd <= 0.0 {
+            return 0.0;
+        }
+        (self.usage_usd / self.settings.cost_cap_usd) * 100.0
+    }
+
+    /// Human Persian cap warning when ≥80% used, or hard message when over.
+    pub fn cap_warning_fa(&self) -> Option<String> {
+        let pct = self.cap_percent();
+        if self.usage_usd > self.settings.cost_cap_usd {
+            Some(format!(
+                "سقف هزینهٔ این سشن ({:.2} دلار) پر شد و ایجنت متوقف شد.",
+                self.settings.cost_cap_usd
+            ))
+        } else if pct >= 80.0 {
+            Some(format!(
+                "هشدار: {:.0}٪ سقف هزینهٔ این سشن استفاده شده؛ حواست به مصرف باشه.",
+                pct.min(100.0)
+            ))
+        } else {
+            None
+        }
+    }
+
+    /// Full audit log export (JSON) with secret/key-like tokens redacted.
+    pub fn export_audit_json(&self, secret: Option<&str>) -> String {
+        let value = json!({
+            "schema": "sanforge-ai-audit/v1",
+            "exported_at_ms": now_ms(),
+            "version": crate::SANFORGE_VERSION,
+            "note_fa": "این گزارش کامل کارهای ایجنت روی همین سشن است؛ کلید API هیچ‌وقت داخلش نیست و متن‌ها از کلید پاک‌سازی می‌شن.",
+            "usage": {
+                "usage_usd": self.usage_usd,
+                "cost_cap_usd": self.settings.cost_cap_usd,
+                "cap_percent": (self.cap_percent() * 100.0).round() / 100.0,
+                "prompt_tokens": self.prompt_tokens,
+                "completion_tokens": self.completion_tokens,
+                "provider_calls": self.provider_calls,
+                "stopped": self.stopped,
+            },
+            "settings": {
+                "provider": self.settings.provider,
+                "base_url": self.settings.base_url,
+                "model": self.settings.model,
+                "cost_cap_usd": self.settings.cost_cap_usd,
+                "max_tool_rounds": self.settings.max_tool_rounds,
+                "vision_enabled": self.settings.vision_enabled,
+                "input_price_per_million": self.settings.input_price_per_million,
+                "output_price_per_million": self.settings.output_price_per_million,
+                "active_profile_id": self.settings.active_profile_id,
+                "profiles": self.settings.profiles.iter().map(|p| json!({
+                    "id": p.id, "name_fa": p.name_fa, "provider": p.provider,
+                    "base_url": p.base_url, "model": p.model, "builtin": p.builtin,
+                })).collect::<Vec<_>>(),
+            },
+            "plan": self.plan,
+            "pending_proposals": self.pending().iter().map(|p| json!({
+                "id": p.id, "label_fa": p.label_fa, "destructive": p.destructive,
+                "preview_fa": p.preview_fa, "diff_fa": p.diff_fa,
+            })).collect::<Vec<_>>(),
+            "audit": self.audit,
+        });
+        let raw = serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into());
+        scrub_audit_text(&raw, secret)
+    }
+
+    /// Full audit log export (Markdown) with redaction applied.
+    pub fn export_audit_markdown(&self, secret: Option<&str>) -> String {
+        let mut out = String::new();
+        out.push_str("# لاگ کامل کارهای ایجنت SanForge\n\n");
+        out.push_str(&format!(
+            "- مصرف: ${:.4} از سقف ${:.2} ({}٪)\n- توکن ورودی: {}\n- توکن خروجی: {}\n- درخواست‌های سرویس: {}\n- وضعیت: {}\n\n",
+            self.usage_usd,
+            self.settings.cost_cap_usd,
+            self.cap_percent().round(),
+            self.prompt_tokens,
+            self.completion_tokens,
+            self.provider_calls,
+            if self.stopped { "متوقف" } else { "آماده" },
+        ));
+        if let Some(plan) = &self.plan {
+            out.push_str(&format!(
+                "## برنامهٔ «{}» — {:?}\n",
+                plan.title_fa, plan.status
+            ));
+            for s in &plan.steps {
+                out.push_str(&format!("- [{:?}] {} ({})\n", s.status, s.label_fa, s.tool));
+            }
+            out.push('\n');
+        }
+        out.push_str("## رویدادها\n\n");
+        for a in &self.audit {
+            out.push_str(&format!(
+                "- `{}` — {} `{}` — {} (${:.4})\n",
+                a.ts_ms, a.tool, a.actor, a.summary_fa, a.cost_usd
+            ));
+        }
+        out.push_str("\n> کلید API هیچ‌وقت در این گزارش ذخیره نمی‌شه؛ متن‌ها از کلید پاک‌سازی شدن.\n");
+        scrub_audit_text(&out, secret)
     }
 
     pub fn audit(&mut self, tool: &str, summary_fa: &str, tx_id: Option<Uuid>, cost_usd: f64) {

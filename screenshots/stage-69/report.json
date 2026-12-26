@@ -1,0 +1,50 @@
+{
+  "errors": [],
+  "checks": {
+    "providerProfileSavedAndApplied": true,
+    "costMeterLiveWarning": true,
+    "capPercentRecorded": true,
+    "visionQaFeedbackLoop": true,
+    "auditExportDownloaded": true,
+    "auditHasFullEvents": true,
+    "auditKeyRedacted": true,
+    "englishLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "meter": {
+      "usage": "هزینهٔ این سشن\n$0.00004 / $0.00\nتوکن‌ها\n۱۲۰ ورودی • ۴۰ خروجی\nدرخواست‌های سرویس\n۱ • 84%\n\nهشدار: 84٪ سقف هزینهٔ این سشن استفاده شده؛ حواست به مصرف باشه.",
+      "warn": "هشدار: 84٪ سقف هزینهٔ این سشن استفاده شده؛ حواست به مصرف باشه.",
+      "usage_usd": 0.000042000000000000004,
+      "cap": 0.00005,
+      "prompt_tokens": 120,
+      "completion_tokens": 40,
+      "provider_calls": 1,
+      "cap_percent": 84
+    },
+    "profiles": {
+      "count": 4,
+      "selected": "user-1e1126fa8387bf054a5b4f9c94089720",
+      "names": [
+        "OpenAI سازگار",
+        "OpenRouter",
+        "مدل محلی (Ollama/سازگار)",
+        "پروفایل آزمایشی من"
+      ]
+    },
+    "visionQaRequests": 1,
+    "auditTools": [
+      "vision.qa",
+      "provider.chat",
+      "profile.select",
+      "profile.save"
+    ],
+    "auditSchema": "sanforge-ai-audit/v1",
+    "auditEntries": 4,
+    "mdHasTitle": true
+  },
+  "fixture": "mock provider + memory keyring (test only, no real key)"
+}

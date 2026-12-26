@@ -13,6 +13,18 @@
   type PlanStepStatus = 'pending' | 'active' | 'waiting_approval' | 'done' | 'skipped' | 'failed';
   type PlanStep = { id: string; label_fa: string; tool: string; status: PlanStepStatus; tx_ids: string[]; proposal_id?: string | null };
   type Plan = { id: string; title_fa: string; steps: PlanStep[]; status: 'active' | 'waiting_approval' | 'completed' | 'stopped'; created_ts_ms: number; undone: boolean };
+  type ProviderProfile = {
+    id: string;
+    name_fa: string;
+    provider: string;
+    base_url: string;
+    model: string;
+    vision_enabled: boolean;
+    input_price_per_million: number;
+    output_price_per_million: number;
+    builtin: boolean;
+    note_fa: string;
+  };
   type Settings = {
     provider: string;
     base_url: string;
@@ -22,6 +34,8 @@
     vision_enabled: boolean;
     input_price_per_million: number;
     output_price_per_million: number;
+    profiles: ProviderProfile[];
+    active_profile_id?: string | null;
   };
   type AiState = {
     ok: boolean;
@@ -37,6 +51,11 @@
     extension_capabilities: string[];
     plan?: Plan | null;
     resumable?: boolean;
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    provider_calls?: number;
+    cap_percent?: number;
+    cap_warning?: string | null;
   };
   type Step = {
     tool: string;
@@ -48,7 +67,7 @@
     preview_fa?: string[];
     diff_fa?: string[];
   };
-  type ChatMsg = { role: 'user' | 'assistant' | 'system'; content: string; steps?: Step[] };
+  type ChatMsg = { role: 'user' | 'assistant' | 'system'; content: string; steps?: Step[]; vision?: boolean };
 
   let aiState = $state<AiState | null>(null);
   let settings = $state<Settings>({
@@ -60,8 +79,12 @@
     vision_enabled: true,
     input_price_per_million: 0.15,
     output_price_per_million: 0.6,
+    profiles: [],
+    active_profile_id: null,
   });
   let apiKey = $state('');
+  let selectedProfileId = $state('');
+  let profileName = $state('پروفایل سرویس من');
   let messages = $state<ChatMsg[]>([]);
   let input = $state('');
   let busy = $state(false);
@@ -156,7 +179,11 @@
 
   function applyState(s: AiState) {
     aiState = s;
-    settings = { ...s.settings };
+    settings = { ...s.settings, profiles: s.settings.profiles ?? [] };
+    const profiles = settings.profiles;
+    if (!selectedProfileId || !profiles.some((p) => p.id === selectedProfileId)) {
+      selectedProfileId = settings.active_profile_id ?? profiles[0]?.id ?? '';
+    }
   }
 
   async function loadState() {
@@ -471,6 +498,167 @@
   }
 
   let usagePct = $derived(aiState ? Math.min(100, (aiState.usage_usd / Math.max(0.0001, aiState.cost_cap_usd)) * 100) : 0);
+  let selectedProfileIsUser = $derived(
+    settings.profiles.find((p) => p.id === selectedProfileId)?.builtin === false,
+  );
+  function fmtUsd(v: number): string {
+    if (!Number.isFinite(v) || v === 0) return '0.000';
+    if (v < 0.001) return v.toFixed(5);
+    if (v < 1) return v.toFixed(4);
+    return v.toFixed(3);
+  }
+  function capWarningText(): string {
+    if (!aiState?.cap_warning) return '';
+    if (lang !== 'en') return aiState.cap_warning;
+    if (aiState.stopped || (aiState.cap_percent ?? 0) > 100) return 'Cost cap reached — the agent is stopped.';
+    return `Warning: ${Math.min(100, Math.round(aiState.cap_percent ?? 0))}% of this session's cost cap is used.`;
+  }
+
+  async function applyProfile() {
+    if (!selectedProfileId) {
+      toast = tr('اول یک پروفایل انتخاب کن.', 'Select a profile first.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/ai/profiles/select', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: selectedProfileId }),
+      });
+      const data = (await res.json()) as (AiState & { issues?: { message_fa: string }[]; error?: string }) | { ok: false; issues?: { message_fa: string }[] };
+      if (!('settings' in data)) {
+        toast = (data as { issues?: { message_fa: string }[] }).issues?.[0]?.message_fa ?? 'پروفایل اعمال نشد.';
+        return;
+      }
+      applyState(data);
+      toast = tr('پروفایل اعمال شد؛ کلید همین سرویس رو توی کی‌چین ذخیره کن.', 'Profile applied — save this provider key in the OS keyring.');
+    } catch {
+      toast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    }
+  }
+
+  async function saveProfile() {
+    if (!profileName.trim()) {
+      toast = tr('اسم پروفایل رو بنویس.', 'Type a profile name.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/ai/profiles/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name_fa: profileName,
+          provider: settings.provider,
+          base_url: settings.base_url,
+          model: settings.model,
+          vision_enabled: settings.vision_enabled,
+          input_price_per_million: Number(settings.input_price_per_million),
+          output_price_per_million: Number(settings.output_price_per_million),
+        }),
+      });
+      const data = (await res.json()) as (AiState & { issues?: { message_fa: string }[] }) | { ok: false; issues?: { message_fa: string }[] };
+      if (!('settings' in data)) {
+        toast = (data as { issues?: { message_fa: string }[] }).issues?.[0]?.message_fa ?? 'پروفایل ذخیره نشد.';
+        return;
+      }
+      applyState(data);
+      selectedProfileId = data.settings.active_profile_id ?? selectedProfileId;
+      toast = tr('پروفایل ذخیره شد؛ از لیست قابل انتخابه.', 'Profile saved and selectable from the list.');
+    } catch {
+      toast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    }
+  }
+
+  async function deleteProfile() {
+    if (!selectedProfileId || !selectedProfileIsUser) return;
+    try {
+      const res = await fetch('/api/ai/profiles/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: selectedProfileId }),
+      });
+      const data = (await res.json()) as (AiState & { issues?: { message_fa: string }[] }) | { ok: false; issues?: { message_fa: string }[] };
+      if (!('settings' in data)) {
+        toast = (data as { issues?: { message_fa: string }[] }).issues?.[0]?.message_fa ?? 'حذف پروفایل انجام نشد.';
+        return;
+      }
+      selectedProfileId = '';
+      applyState(data);
+      toast = tr('پروفایل حذف شد.', 'Profile deleted.');
+    } catch {
+      toast = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    }
+  }
+
+  async function downloadAudit(format: 'json' | 'md') {
+    try {
+      const res = await fetch(`/api/ai/audit/export?format=${format}`);
+      if (!res.ok) {
+        toast = tr('گرفتن لاگ کامل انجام نشد.', 'Audit export failed.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sanforge-ai-audit.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast = tr(`لاگ کامل (${format.toUpperCase()}) دانلود شد؛ کلید API توش نیست.`, `Full audit (${format.toUpperCase()}) downloaded — no API key inside.`);
+    } catch {
+      toast = tr('گرفتن لاگ کامل انجام نشد.', 'Audit export failed.');
+    }
+  }
+
+  async function runVisionQa() {
+    if (busy) return;
+    if (!aiState?.key_configured) {
+      toast = tr('برای بازبینی تصویری اول کلید API رو توی کی‌چین ذخیره کن.', 'Save an API key in the keyring first.');
+      return;
+    }
+    busy = true;
+    toast = '';
+    startStatePolling();
+    try {
+      let screenshot: string | undefined;
+      try {
+        const canvas = document.querySelector('canvas#viewport') as HTMLCanvasElement | null;
+        if (canvas) screenshot = canvas.toDataURL('image/jpeg', 0.55);
+      } catch {
+        screenshot = undefined;
+      }
+      const res = await fetch('/api/ai/vision-qa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          screenshot: screenshot ?? '',
+          question: 'بازبینی تصویری صحنه: آیا چیدمان و تغییرات روی نقشه درست دیده می‌شه؟',
+        }),
+      });
+      const data = (await res.json()) as { ok: boolean; reply?: string; vision?: boolean; ai?: AiState; error?: string };
+      if (data.ai) aiState = data.ai;
+      messages = [
+        ...messages,
+        {
+          role: 'assistant',
+          content: data.ok ? data.reply ?? '' : data.error ?? 'بازبینی تصویری انجام نشد.',
+          vision: true,
+        },
+      ];
+      if (data.ok) {
+        toast = data.vision
+          ? tr('بازبینی تصویری انجام شد؛ جواب مدل توی چت اومد.', 'Visual QA finished — the model reply is in the chat.')
+          : tr('بینایی خاموش بود؛ بازبینی متنی انجام شد.', 'Vision was off — text-only QA ran instead.');
+      } else {
+        toast = data.error ?? 'بازبینی تصویری انجام نشد.';
+      }
+    } catch {
+      toast = tr('ارتباط با هستهٔ برنامه برقرار نشد.', 'Core connection failed.');
+    } finally {
+      stopStatePolling();
+      busy = false;
+    }
+  }
 
   onMount(() => {
     void loadState();
@@ -497,10 +685,23 @@
 
   <div class="usage">
     <div class="usage-row">
-      <span>هزینهٔ این سشن</span>
-      <b dir="ltr">${(aiState?.usage_usd ?? 0).toFixed(3)} / ${(aiState?.cost_cap_usd ?? settings.cost_cap_usd).toFixed(2)}</b>
+      <span>{tr('هزینهٔ این سشن', "Session cost")}</span>
+      <b dir="ltr">${fmtUsd(aiState?.usage_usd ?? 0)} / ${(aiState?.cost_cap_usd ?? settings.cost_cap_usd).toFixed(2)}</b>
     </div>
-    <div class="track"><div class="fill" style={`width:${usagePct}%`}></div></div>
+    <div class="track"><div class={usagePct >= 100 ? 'fill danger' : usagePct >= 80 ? 'fill warn' : 'fill'} style={`width:${usagePct}%`}></div></div>
+    <div class="usage-row tokens">
+      <span>{tr('توکن‌ها', 'Tokens')}</span>
+      <b dir="ltr">{formatCount(aiState?.prompt_tokens ?? 0)} {tr('ورودی', 'in')} • {formatCount(aiState?.completion_tokens ?? 0)} {tr('خروجی', 'out')}</b>
+    </div>
+    <div class="usage-row tokens">
+      <span>{tr('درخواست‌های سرویس', 'Provider calls')}</span>
+      <b dir="ltr">{formatCount(aiState?.provider_calls ?? 0)} • {Math.round(aiState?.cap_percent ?? 0)}%</b>
+    </div>
+    {#if aiState?.cap_warning}
+      <p class={aiState.stopped || (aiState.cap_percent ?? 0) > 100 ? 'cap-warning danger' : 'cap-warning warn'} role="status">
+        {capWarningText()}
+      </p>
+    {/if}
   </div>
   {#if plan}
     <div class="plan-box" data-plan-status={plan.status}>
@@ -544,8 +745,33 @@
       <label class="fld"><span>سقف هزینه (دلار)</span><input type="number" step="0.05" bind:value={settings.cost_cap_usd} /></label>
       <label class="fld"><span>حداکثر دور ابزار</span><input type="number" min="1" max="12" bind:value={settings.max_tool_rounds} /></label>
       <label class="check"><input type="checkbox" bind:checked={settings.vision_enabled} /><span>ارسال اسکرین‌شات صحنه (بینایی)</span></label>
+      <label class="fld"><span>قیمت ورودی (دلار/میلیون)</span><input type="number" step="0.01" bind:value={settings.input_price_per_million} /></label>
+      <label class="fld"><span>قیمت خروجی (دلار/میلیون)</span><input type="number" step="0.01" bind:value={settings.output_price_per_million} /></label>
     </div>
-    <button class="save" onclick={saveSettings}>ذخیرهٔ تنظیمات</button>
+    <button class="save" onclick={saveSettings}>{tr('ذخیرهٔ تنظیمات', 'Save settings')}</button>
+    <div class="profile-box">
+      <label class="fld wide">
+        <span>{tr('پروفایل‌های سرویس (API خودت)', 'Provider profiles (your API)')}</span>
+        <select class="profile-select" bind:value={selectedProfileId} aria-label={tr('پروفایل سرویس', 'Provider profile')}>
+          {#each settings.profiles as p (p.id)}
+            <option value={p.id}>{p.name_fa}{p.builtin ? ` • ${tr('پیش‌فرض', 'built-in')}` : ''}</option>
+          {/each}
+        </select>
+      </label>
+      <div class="profile-actions">
+        <button class="mini profile-apply" onclick={applyProfile}>{tr('اعمال پروفایل', 'Apply profile')}</button>
+        {#if selectedProfileIsUser}
+          <button class="mini danger profile-delete" onclick={deleteProfile}>{tr('حذف پروفایل', 'Delete profile')}</button>
+        {/if}
+      </div>
+      <div class="profile-save-row">
+        <input class="profile-name" placeholder={tr('اسم پروفایل تازه', 'New profile name')} bind:value={profileName} aria-label={tr('اسم پروفایل', 'Profile name')} />
+        <button class="mini profile-save" onclick={saveProfile}>{tr('ذخیرهٔ پروفایل', 'Save profile')}</button>
+      </div>
+      <small class="profile-note">
+        {tr('هر پروفایل آدرس، مدل و قیمت خودش رو داره؛ کلید هر سرویس فقط توی کی‌چین سیستم می‌مونه.', 'Each profile keeps its own base URL, model and pricing; keys stay only in the OS keyring per provider.')}
+      </small>
+    </div>
     <div class="key-row">
       <input type="password" placeholder="کلید API (فقط توی کی‌چین سیستم ذخیره می‌شه)" bind:value={apiKey} aria-label="کلید API" />
       <button class="mini" onclick={saveKey}>ذخیرهٔ کلید</button>
@@ -557,7 +783,7 @@
   <div class="chat-log">
     {#each messages as m, mi (mi)}
       <div class={m.role === 'user' ? 'msg user rise-item' : 'msg assistant rise-item'} style={`--i:${Math.min(mi, 8)}`}>
-        <span class="who">{m.role === 'user' ? 'تو' : 'ایجنت'}</span>
+        <span class="who">{m.role === 'user' ? 'تو' : 'ایجنت'}{#if m.vision} • {tr('بازبینی تصویری', 'Visual QA')}{/if}</span>
         <p>{m.content || (busy && mi === messages.length - 1 ? 'داره فکر می‌کنه…' : '')}</p>
         {#if m.steps && m.steps.length > 0}
           <ul class="steps">
@@ -603,6 +829,13 @@
       {/each}
     </div>
   {/if}
+
+  <div class="vision-row">
+    <button class="mini vision-qa" disabled={busy || !aiState?.key_configured} onclick={runVisionQa}>
+      {tr('بازبینی تصویری صحنه', 'Visual QA of scene')}
+    </button>
+    <small>{tr('یه اسکرین‌شات تازه از نقشه به مدل خودت می‌ده.', 'Sends a fresh canvas screenshot to your model.')}</small>
+  </div>
 
   <div class="composer">
     <textarea rows="2" placeholder="پیامت به ایجنت…" bind:value={input} aria-label="پیام به ایجنت"></textarea>
@@ -651,6 +884,10 @@
 
   <details class="audit-box">
     <summary>لاگ کارهای ایجنت ({aiState?.audit?.length ?? 0})</summary>
+    <div class="audit-actions">
+      <button class="mini audit-export-json" onclick={() => downloadAudit('json')}>{tr('دانلود لاگ کامل (JSON)', 'Download full audit (JSON)')}</button>
+      <button class="mini audit-export-md" onclick={() => downloadAudit('md')}>{tr('Markdown', 'Markdown')}</button>
+    </div>
     {#each aiState?.audit ?? [] as a, ai (ai)}
       <div class="audit-row">
         <span dir="ltr">{a.tool}</span>

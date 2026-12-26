@@ -142,3 +142,35 @@ and AI transactions are visually marked in undo history.
   precision, delete confirmation, rejected step, batch undo/redo safety),
   `screenshots/stage-68/` (6 shots FA/EN + `report.json` all 15 checks true,
   test-only mock provider + memory keyring).
+
+## Stage 69 — cost meter, audit export, provider profiles, visual QA (2026-12-26)
+
+- **Live cost meter + cap warnings:** `AiSession` tracks `prompt_tokens`,
+  `completion_tokens`, `provider_calls` via `record_provider_usage`; state
+  exposes `cap_percent` and Persian `cap_warning` (≥80% amber warning, over cap
+  red + stopped). UI shows live usage in USD (5-decimal for tiny costs), token
+  in/out, provider calls, amber/red meter and warning banner; UI polls state
+  during chat/resume/vision runs. Proptest covers cap-stop property (64 cases).
+- **Full audit log export:** `GET /api/ai/audit/export?format=json|md` returns
+  complete audit entries (not the UI 40-row slice), usage/tokens, settings
+  without secrets, plan, pending proposals. Core `export_audit_json/markdown`
+  redacts the live key plus `sk-…`/`ghp_…`/`AKIA…`/`Bearer …` tokens via
+  `scrub_audit_text`; UI buttons download JSON/Markdown. Tests assert the key
+  never appears in either format.
+- **Provider profiles (user API):** `ProviderProfile` list with three built-in
+  starter points (OpenAI-compatible, OpenRouter, local Ollama-compatible) plus
+  user-saved profiles (own base URL/model/prices/vision, built-ins read-only).
+  Endpoints `POST /api/ai/profiles/save|select|delete`; UI profile select,
+  apply, save, delete, price fields; keys remain per-provider in OS keyring
+  only (never in profile JSON/state/export).
+- **Vision QA feedback loop:** UI «بازبینی تصویری صحنه» captures a fresh
+  canvas screenshot and posts it to `POST /api/ai/vision-qa`; server builds an
+  image message via `vision_qa_message`, calls the user's provider with the
+  same usage/cap/keyring rules, records audit `vision.qa`, returns reply shown
+  in chat. Graceful text-only fallback with scoped scene summary when vision is
+  off or screenshot missing. Mock provider log proves the vision image reached
+  the model (`qa=true vision=true`).
+- Evidence: `crates/core/tests/stage69_ai_cost.rs` (4 tests incl. proptest cap
+  property + audit redaction), `screenshots/stage-69/` (3 shots FA/EN +
+  `report.json` 12 checks all true + downloaded `audit-export.json` /
+  `audit-export.md`), test-only mock provider + memory keyring.

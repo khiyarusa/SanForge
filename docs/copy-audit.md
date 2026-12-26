@@ -32,3 +32,11 @@
 - [x] Diff preview uses clear markers and real values: «افزوده شد»، «حذف شد»، «موقعیت … → …»، «بخش‌های سیستم‌ها تغییر کرد»; no fake success claims.
 - [x] Delete still says needs explicit approval (نیاز به تأیید) and pending proposals say «تفاوت پیش و بعد».
 - [x] English toggle covers the plan card (Work plan، Work plan steps statuses، Undo whole plan، Redo whole plan، Diff preview).
+
+## Stage 69 — cost/audit/profiles/vision copy
+
+- [x] Cost meter copy is plain: «هزینهٔ این سشن»، «توکن‌ها»، «درخواست‌های سرویس»، «هشدار: ۸۴٪ سقف هزینهٔ این سشن استفاده شده…»، «سقف هزینه پر شد و ایجنت متوقف شد».
+- [x] Profiles explain themselves: «پروفایل‌های سرویس (API خودت)»، «اعمال پروفایل»، «ذخیرهٔ پروفایل»، note that keys stay in OS keyring per provider.
+- [x] Audit export buttons are verbs: «دانلود لاگ کامل (JSON)»، «Markdown»; toast states honestly that no API key is inside.
+- [x] Vision QA button says exactly what happens: «بازبینی تصویری صحنه» + «یه اسکرین‌شات تازه از نقشه به مدل خودت می‌ده.» and a clear fallback when vision is off.
+- [x] English toggle covers the new cost/profile/audit/vision labels (Session cost, Tokens, Provider profiles, Apply profile, Download full audit, Visual QA of scene).
