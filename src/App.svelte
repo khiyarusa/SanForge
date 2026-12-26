@@ -535,7 +535,7 @@
         {:else if activeArea === 'help'}
           <HelpPanel {lang} />
         {:else if activeArea === 'export'}
-          <ExportTools />
+          <ExportTools {lang} />
           <OpenMpParity {lang} />
           <CompatMatrix {lang} />
           <CodegenQuality {lang} />

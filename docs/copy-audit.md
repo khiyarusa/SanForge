@@ -69,3 +69,11 @@
 - [x] Warnings say «فقط هشدار — هیچ اصلاح خودکاری انجام نمی‌شه.»; each warning explains the value + a concrete next step (مالیات، تورم، بازگشت سرمایه، اجاره، قیمت بنزین).
 - [x] Chart/legend/summary labels are human: «نمودار یک روز سرور (۲۴ ساعت)»، «درآمد تجمعی»، «خالص»، «مالیات»، «سقف فروش فروشگاه/روز»، «پول شروع با تورم»، «عددها از کجا اومدن؟».
 - [x] English toggle covers dashboard title, subtitle, controls, chart title, day summary, price sanity, warnings heading and source summary label.
+
+## Stage 74 — project packs copy
+
+- [x] Pack card states the boundary plainly: «پک یک فایل JSON با هش SHA-256، لایسنس و منبع است؛ قطعه‌کد و افزونهٔ شخصی توش قرار نمی‌گیره.»
+- [x] Import explains safety before the button: «محتوای پک فقط دادهٔ IR است؛ هیچ کد یا اسکریپتی اجرا نمی‌شه. هش ناجور یا فایل/قطعه‌کد رد می‌شه و ورود فقط با تأیید تو انجام می‌شه.»
+- [x] Hash mismatch message is specific: «هش پک با محتواش نمی‌خونه؛ ممکنه فایل دست‌کاری شده باشه…» with «هش ناجور» pill and real issue code.
+- [x] Confirmation label names the consequence + undo: «می‌دونم پروژهٔ فعلی جایگزین می‌شه (با Ctrl+Z برمی‌گرده) — تأیید می‌کنم.»
+- [x] English toggle covers build/import headings, field labels, buttons, hash label and security/preview summary.

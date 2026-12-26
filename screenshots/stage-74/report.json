@@ -1,0 +1,77 @@
+{
+  "errors": [],
+  "checks": {
+    "templateApplied": true,
+    "packExportSignedByHash": true,
+    "packDownloadedFromUi": true,
+    "noCodeOrAssetsInPack": true,
+    "hashMismatchRejected": true,
+    "previewValidWithDiff": true,
+    "confirmationRequiredBeforeImport": true,
+    "importAppliedThroughBus": true,
+    "importUndoRestoresProject": true,
+    "englishLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "format": "sanforge-pack/v1",
+    "hash": "acc49abeda39cea081d4847a8ee28ac246168825045d85929c47911045553dca",
+    "uiHash": "acc49abeda39cea081d4847a8ee28ac246168825045d85929c47911045553dca",
+    "license": "CC-BY-SA-4.0",
+    "source": "تست واحد SanForge — منبع عمومی",
+    "payloadKeys": [
+      "author_fa",
+      "description_fa",
+      "ir",
+      "ir_version",
+      "kind",
+      "license",
+      "source",
+      "title_fa"
+    ],
+    "codeFragmentsInPack": 0,
+    "tamperedIssues": [
+      "pack_hash_mismatch"
+    ],
+    "preview": {
+      "valid": true,
+      "hash_ok": true,
+      "diff": {
+        "added": 0,
+        "added_names": [],
+        "changed": 0,
+        "meta_changed": false,
+        "removed": 1,
+        "removed_names": [
+          "حذف شد: «آبجکت اضافه»"
+        ],
+        "systems_changed": false
+      },
+      "counts": {
+        "nodes": 27,
+        "objects": 1,
+        "vehicles": 0,
+        "spawns": 1,
+        "jobs": 11,
+        "factions": 5,
+        "shops": 1,
+        "businesses": 1,
+        "houses": 1,
+        "items": 7,
+        "missions": 1,
+        "dialogs": 3,
+        "textdraws": 0,
+        "rules": 4,
+        "layers": 0
+      },
+      "previewLines": 5
+    },
+    "packNodeCount": 27,
+    "importedNodes": 27,
+    "nodesAfterUndo": 28
+  },
+  "templateApplied": true
+}

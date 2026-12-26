@@ -505,6 +505,82 @@ fn handle_request(
         respond_json(request, status, out.to_string());
         return;
     }
+    if method == Method::Post && url == "/api/pack/export" {
+        let body = read_body(&mut request);
+        let meta: sanforge_core::pack::PackMeta = match serde_json::from_str(&body) {
+            Ok(m) => m,
+            Err(e) => {
+                respond_json(request, 400, serde_json::json!({"ok": false, "error": format!("درخواست ساخت پک معتبر نیست: {e}")}).to_string());
+                return;
+            }
+        };
+        let bus = bus.lock().unwrap();
+        match sanforge_core::pack::export_pack(bus.ir(), meta) {
+            Ok(pack) => respond_json(request, 200, sanforge_core::pack::pack_pretty_json(&pack)),
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/pack/preview" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let pack_val = parsed.get("pack").cloned().unwrap_or(parsed);
+        let pack: sanforge_core::pack::PackFile = match serde_json::from_value(pack_val) {
+            Ok(p) => p,
+            Err(e) => {
+                respond_json(
+                    request,
+                    422,
+                    serde_json::json!({"ok": false, "issues": [{"code": "pack_format_invalid", "message_fa": format!("فایل پک خوانده نشد؛ باید JSON با فرمت sanforge-pack/v1 باشه ({e}).")}]}).to_string(),
+                );
+                return;
+            }
+        };
+        let bus = bus.lock().unwrap();
+        let preview = sanforge_core::pack::preview_pack(bus.ir(), &pack);
+        respond_json(
+            request,
+            200,
+            serde_json::to_string_pretty(&preview).unwrap_or_else(|_| "{}".into()),
+        );
+        return;
+    }
+    if method == Method::Post && url == "/api/pack/import" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let confirm = parsed
+            .get("confirm")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        let pack_val = parsed
+            .get("pack")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null);
+        let pack: sanforge_core::pack::PackFile = match serde_json::from_value(pack_val) {
+            Ok(p) => p,
+            Err(e) => {
+                respond_json(
+                    request,
+                    422,
+                    serde_json::json!({"ok": false, "issues": [{"code": "pack_format_invalid", "message_fa": format!("فایل پک خوانده نشد: {e}")}]}).to_string(),
+                );
+                return;
+            }
+        };
+        let mut bus = bus.lock().unwrap();
+        match sanforge_core::pack::import_pack(&mut bus, &pack, confirm) {
+            Ok(changes) => {
+                let out = serde_json::json!({
+                    "ok": true,
+                    "changes": changes,
+                    "state": bus.snapshot(),
+                });
+                respond_json(request, 200, out.to_string());
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
     if method == Method::Get && url == "/api/codegen/quality" {
         let target = match query_param(&raw_url, "target").as_deref() {
             Some("classic") => Target::Classic,

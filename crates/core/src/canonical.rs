@@ -31,6 +31,38 @@ fn normalize(value: &mut Value) {
     }
 }
 
+fn integerize(value: &mut Value) {
+    match value {
+        Value::Number(n) => {
+            if n.is_f64() {
+                if let Some(f) = n.as_f64() {
+                    if f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_992.0 {
+                        *n = Number::from(f as i64);
+                    }
+                }
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                integerize(item);
+            }
+        }
+        Value::Object(map) => {
+            for (_, v) in map.iter_mut() {
+                integerize(v);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Stage 74: canonicalizes arbitrary JSON payloads (normalized floats + whole
+/// numbers as integers so JS JSON round-trips hash identically) for pack hashing.
+pub fn normalize_value(value: &mut Value) {
+    normalize(value);
+    integerize(value);
+}
+
 pub fn canonical_value(ir: &Ir) -> Result<Value, serde_json::Error> {
     let mut v = serde_json::to_value(ir)?;
     normalize(&mut v);
