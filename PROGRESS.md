@@ -233,3 +233,94 @@ in code, never GTA data.
   rust, frontend, boot open.mp + classic).
 - **STOP at Amin visual gate — real-map mode awaits Amin's own GTA-folder
   check/approval; stage 10+ not started.**
+
+## Map-fix 3 — complete TXD textures on the real map (2026-12-26)
+
+Amin: «فعلاً تکسچر TXD رو کامل کن تا مپ واقعی آماده باشه». Verified with a
+**synthetic fixture GTA folder only** (no GTA install here, no Rockstar assets
+committed or distributed). Stage 10+ still blocked until Amin's visual approval.
+
+### Chunk A — TXD raster decoder (`2753c8d`, CI run 51898498739 green)
+
+- `crates/core/src/txd.rs`: decodes raster slices to RGBA8:
+  - DXT1 (4-color + transparent mode), DXT3 (explicit 4-bit alpha), DXT5
+    (both 8-value and 6-value+0/255 alpha palettes), non-multiple-of-4 clipped.
+  - Uncompressed BGRA8 (`0x0500`, SA PC), BGR8 (`0x0600`), RGBA8 (`0x0900`),
+    RGB8 (`0x0800`).
+  - Paletted PAL8 (`0x2400`) and PAL4 (`0x4400`) using fixture convention:
+    RGBA palette first then indices (PAL8 1 byte/px, PAL4 low-nibble-first).
+  - Mip levels: `decode_texture` decodes every raster slice sorted by level and
+    preserves alpha; `TxdDecodeError` typed errors (`UnsupportedFormat`,
+    `TruncatedData`, `DataSizeMismatch`, `ZeroDimensions`, `Invalid`).
+- Strict bounds checks: zero dims, every truncated prefix, oversized data and
+  unknown formats rejected with no panics (unit + proptest hostile bytes).
+- Tests: 10 txd unit tests (parser 2 + decoder 8 incl. property test).
+
+### Chunk B — read-only texture API + cache (`3ca0a78`, CI run 51899051020 green)
+
+- `crates/core/src/realgta.rs`: `load_gta_texture` reads `{txd}.txd` from
+  `models/gta3.img` (bounded sectors, declared-size trim) or loose
+  `models/txd/{txd}.txd` read-only; sanitized names; missing name -> `NotFound`,
+  bad chars/traversal -> `InvalidName`, unknown format -> typed `Decode`.
+  `load_gta_texture_cached` stores `SFX1` blobs in an OS cache dir outside the
+  repo/GTA folder (env `SANFORGE_TEXTURE_CACHE` / `XDG_CACHE_HOME` / `~/.cache`),
+  cache failures non-fatal, never writes into the GTA folder. `RealGtaModel`
+  now carries `txd_name` from IDE.
+- `crates/server/src/main.rs`: `GET /api/gta/texture?path=&txd=&texture=`
+  returns raw RGBA8 with `Cache-Control: private, max-age=3600` and
+  `X-Texture-Width/Height/Format/Has-Alpha/Levels/Cached/Name` headers.
+  Missing texture = clean `404 {"code":"not_found"}`, invalid name `400`,
+  unsupported format `415`, other invalid TXD `422`.
+- Core test `loads_and_caches_txd_texture_read_only`: synthetic IMG DFF+TXD,
+  decode, cache hit, missing/invalid/unsupported errors, no writes into fixture.
+
+### Chunk C — Three.js real TXD textures (`7e89560`, CI run 51899655067 green)
+
+- `src/lib/api.ts`: `fetchGtaTexture` reads RGBA8 + headers; alpha classifier
+  (`opaque` / `cutout` / `blend`) based on pixel alpha distribution.
+- `src/lib/map/scene.ts`: DFF UVs + material texture-name refs now upload as
+  sRGB `DataTexture` (top-left `flipY=false`), mipmaps, `RepeatWrapping`,
+  anisotropy 4/2/1 by quality tier; LRU texture cache capped 48/32/16 entries
+  with eviction falling back to DFF material colour; concurrent load queue
+  (2/4); alphaTest 0.5 cutout for trees/fences, transparent depthWrite=false
+  for blended textures; stale-camera/disconnect token cancellation; DFF
+  material colour fallback when a texture is missing/unsupported; `realMapStats`
+  reports texturedModels/pending/missing/cache size/limit.
+- `src/components/MapView.svelte`: honest Persian TXD status line
+  («تکسچر TXD: ۳ از ۳ مدل» / missing fallback message) live-updated; fixture
+  banner «حالت آزمایشی — دادهٔ ساختگی (مش و تکسچر ساختگی)؛ این نصب GTA نیست».
+- `src/lib/api.test.ts` 3 alpha-classifier tests (frontend 9 -> 12 tests).
+
+### Chunk D — synthetic fixture proof + screenshots (`2b0bf73`, CI run 51904197796 green)
+
+- `scripts/screenshots-mapfix3.mjs` builds a synthetic GTA folder under
+  `~/workspace/sanforge-tmp/` (never committed): DFF box `fixture_building`
+  (BGRA8 procedural bricks 64²), crossed-quad `fixture_foliage` (DXT5
+  procedural leaves with binary alpha holes, 64²), ground `fixture_plaza`
+  (DXT1 procedural paving 64²), IDE/IPL, VER2 IMG; original procedural
+  textures, clearly labelled fixture, no Rockstar data.
+- Fresh screenshots in `screenshots/map-fix3/` + `report.json` (all 10 checks
+  true): `01-fixture-textured-wide.png` (brick building + paving + 4 cutout
+  foliage cards, banner + Persian TXD status visible), `02-fixture-textured-close.png`
+  (brick detail + cutout), `03-fixture-alpha-cutout-close.png` (transparent
+  canopy holes showing brick/sky). Stats: 3 models, 6 instances, 28 triangles,
+  3/3 textured, 0 missing/pending, cache 3/48, canvas 91.84%, no page errors.
+- Local endpoint check: texture 200 with headers + cache miss -> hit
+  (`X-Texture-Cached: 1`), cache written to `~/.cache/sanforge/textures/`,
+  missing texture clean 404 JSON.
+- `screenshots/final/` unchanged: default mode and unconnected connect panel
+  render identically (banner/status changes only appear in fixture/connected
+  states), so no refresh was needed.
+- Local checks: `cargo fmt --check`, `cargo clippy --workspace --all-targets
+  -- -D warnings`, `cargo test --workspace --all-targets` = 34 unit + 13
+  integration tests (47) passed; `npm run check` 0/0, `npm test` 12/12,
+  `npm run build`, `npm run budget` OK (922.6 KiB total, JS 699.4 KiB).
+  CI runs **51898498739** (`2753c8d`), **51899051020** (`3ca0a78`),
+  **51899655067** (`7e89560`), **51904197796** (`2b0bf73`) all jobs green.
+- Honest limitations: no real GTA install here, so real-game TXD files are not
+  yet proven end-to-end; 16-bit uncompressed formats are not supported and
+  return typed `UnsupportedFormat` (HTTP 415) for UI material-colour fallback;
+  PAL layouts follow the documented fixture convention; real DFF multi-material
+  meshes still map to the first material/first texture as in map-fix2.
+- **STOP at Amin visual gate — awaiting approval of `screenshots/map-fix3/`
+  (and later his own GTA folder check); stage 10+ blocked.**
