@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { Place, RealGtaMap, VectorData } from '../api';
+import { fetchGtaTexture, type GtaTexture, type Place, type RealGtaMap, type VectorData } from '../api';
 import { TerrainField } from './elevation';
 import {
   buildLanduseMask,
@@ -54,6 +54,32 @@ interface DragState {
   startClientX: number;
   startClientY: number;
   moved: boolean;
+}
+
+export interface RealMapStats {
+  models: number;
+  instances: number;
+  triangles: number;
+  texturedModels: number;
+  pendingTextures: number;
+  missingTextures: number;
+  textureCacheSize: number;
+  textureCacheLimit: number;
+}
+
+interface TextureCacheEntry {
+  texture: THREE.Texture;
+  users: Set<THREE.MeshLambertMaterial>;
+  alphaMode: GtaTexture['alphaMode'];
+}
+
+interface TextureJob {
+  key: string;
+  path: string;
+  txd: string;
+  texture: string;
+  material: THREE.MeshLambertMaterial;
+  token: number;
 }
 
 export interface PerfSnapshot {
@@ -148,6 +174,15 @@ export class SanAndreasScene {
   private realMapInstances = 0;
   private realMapModels = 0;
   private realMapTriangles = 0;
+  private realMapPath = '';
+  private realMapToken = 0;
+  private realMapPendingTextures = 0;
+  private realMapMissingTextures = 0;
+  private realMapModelMaterials = new Set<THREE.MeshLambertMaterial>();
+  private textureCache = new Map<string, TextureCacheEntry>();
+  private textureQueue: TextureJob[] = [];
+  private textureActive = 0;
+  onRealMapStats: ((stats: RealMapStats) => void) | null = null;
   private nodeGroups = new Map<string, THREE.Group>();
   private nodeData = new Map<string, SceneNode>();
   private selectedId: string | null = null;
@@ -467,8 +502,13 @@ export class SanAndreasScene {
   }
 
   /** Replaces the real-map overlay with geometry extracted read-only from the
-   * user's own GTA folder (DFF meshes + IPL placements). Pass null to clear. */
+   * user's own GTA folder (DFF meshes + IPL placements + TXD textures).
+   * Pass null to clear. Textures stream in asynchronously; missing textures
+   * fall back to the DFF material colour. */
   setRealMap(map: RealGtaMap | null): void {
+    this.realMapToken += 1;
+    this.clearRealMapTextureCache();
+    this.realMapModelMaterials.clear();
     for (const child of [...this.realMapGroup.children]) {
       child.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
@@ -482,7 +522,11 @@ export class SanAndreasScene {
     this.realMapInstances = 0;
     this.realMapModels = 0;
     this.realMapTriangles = 0;
-    if (!map) return;
+    this.realMapPath = map?.root ?? '';
+    if (!map) {
+      this.emitRealMapStats();
+      return;
+    }
 
     const mapBasis = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
     const invBasis = mapBasis.clone().invert();
@@ -519,6 +563,7 @@ export class SanAndreasScene {
       } else {
         geometry.computeVertexNormals();
       }
+      let hasUvs = false;
       if (model.uvs.length === model.vertices.length) {
         const uvs = new Float32Array(model.uvs.length * 2);
         model.uvs.forEach((uv, i) => {
@@ -526,6 +571,7 @@ export class SanAndreasScene {
           uvs[i * 2 + 1] = uv[1];
         });
         geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        hasUvs = true;
       }
       const indices = new Uint32Array(model.triangles.length * 3);
       model.triangles.forEach((tri, i) => {
@@ -540,7 +586,9 @@ export class SanAndreasScene {
         color: new THREE.Color(model.color[0] / 255, model.color[1] / 255, model.color[2] / 255),
         side: THREE.DoubleSide,
       });
+      this.realMapModelMaterials.add(material);
       const mesh = new THREE.InstancedMesh(geometry, material, instances.length);
+      mesh.name = model.name;
       instances.forEach((inst, i) => {
         pos.set(inst.pos[0], inst.pos[2], -inst.pos[1]);
         quat.set(inst.quat[0], inst.quat[1], inst.quat[2], inst.quat[3]).normalize();
@@ -554,14 +602,193 @@ export class SanAndreasScene {
       this.realMapInstances += instances.length;
       this.realMapModels += 1;
       this.realMapTriangles += model.triangles.length * instances.length;
+      if (hasUvs && model.texture_name && model.txd_name) {
+        this.requestRealMapTexture(material, model.txd_name, model.texture_name);
+      }
+    }
+    this.pumpTextureQueue();
+    this.emitRealMapStats();
+  }
+
+  private textureCacheLimit(): number {
+    if (this.quality === 'high') return 48;
+    if (this.quality === 'medium') return 32;
+    return 16;
+  }
+
+  private realMapAnisotropy(): number {
+    const max = this.renderer.capabilities.getMaxAnisotropy();
+    const wanted = this.quality === 'high' ? 4 : this.quality === 'medium' ? 2 : 1;
+    return Math.min(wanted, max);
+  }
+
+  private clearRealMapTextureCache(): void {
+    for (const entry of this.textureCache.values()) {
+      entry.users.clear();
+      entry.texture.dispose();
+    }
+    this.textureCache.clear();
+    this.textureQueue = [];
+    this.realMapPendingTextures = 0;
+    this.realMapMissingTextures = 0;
+  }
+
+  private requestRealMapTexture(
+    material: THREE.MeshLambertMaterial,
+    txd: string,
+    textureName: string,
+  ): void {
+    const key = `${txd.toLowerCase()}/${textureName.toLowerCase()}`;
+    const existing = this.textureCache.get(key);
+    if (existing) {
+      this.textureCache.delete(key);
+      this.textureCache.set(key, existing);
+      this.applyRealMapTexture(material, existing);
+      return;
+    }
+    this.realMapPendingTextures += 1;
+    this.textureQueue.push({
+      key,
+      path: this.realMapPath,
+      txd,
+      texture: textureName,
+      material,
+      token: this.realMapToken,
+    });
+  }
+
+  private applyRealMapTexture(material: THREE.MeshLambertMaterial, entry: TextureCacheEntry): void {
+    material.map = entry.texture;
+    if (entry.alphaMode === 'cutout') {
+      material.alphaTest = 0.5;
+      material.transparent = false;
+      material.depthWrite = true;
+    } else if (entry.alphaMode === 'blend') {
+      material.alphaTest = 0.02;
+      material.transparent = true;
+      material.depthWrite = false;
+    } else {
+      material.alphaTest = 0;
+      material.transparent = false;
+      material.depthWrite = true;
+    }
+    entry.users.add(material);
+    material.needsUpdate = true;
+  }
+
+  private storeRealMapTexture(key: string, entry: TextureCacheEntry): TextureCacheEntry {
+    const existing = this.textureCache.get(key);
+    if (existing) {
+      entry.texture.dispose();
+      this.textureCache.delete(key);
+      this.textureCache.set(key, existing);
+      return existing;
+    }
+    this.textureCache.set(key, entry);
+    const limit = this.textureCacheLimit();
+    while (this.textureCache.size > limit) {
+      const oldestKey = this.textureCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      const old = this.textureCache.get(oldestKey);
+      this.textureCache.delete(oldestKey);
+      if (!old) continue;
+      for (const mat of old.users) {
+        if (mat.map === old.texture) {
+          mat.map = null;
+          mat.alphaTest = 0;
+          mat.transparent = false;
+          mat.depthWrite = true;
+          mat.needsUpdate = true;
+        }
+      }
+      old.users.clear();
+      old.texture.dispose();
+    }
+    return entry;
+  }
+
+  private pumpTextureQueue(): void {
+    const maxConcurrent = this.quality === 'low' ? 2 : 4;
+    while (this.textureActive < maxConcurrent && this.textureQueue.length > 0) {
+      const job = this.textureQueue.shift();
+      if (!job) break;
+      if (job.token !== this.realMapToken) continue;
+      const cached = this.textureCache.get(job.key);
+      if (cached) {
+        this.realMapPendingTextures = Math.max(0, this.realMapPendingTextures - 1);
+        this.textureCache.delete(job.key);
+        this.textureCache.set(job.key, cached);
+        this.applyRealMapTexture(job.material, cached);
+        continue;
+      }
+      this.textureActive += 1;
+      void this.loadRealMapTexture(job);
     }
   }
 
-  realMapStats(): { models: number; instances: number; triangles: number } {
+  private async loadRealMapTexture(job: TextureJob): Promise<void> {
+    let result: GtaTexture | null = null;
+    try {
+      result = await fetchGtaTexture(job.path, job.txd, job.texture);
+    } catch {
+      result = null;
+    }
+    this.textureActive = Math.max(0, this.textureActive - 1);
+    if (job.token !== this.realMapToken) {
+      this.pumpTextureQueue();
+      return;
+    }
+    this.realMapPendingTextures = Math.max(0, this.realMapPendingTextures - 1);
+    if (!result) {
+      this.realMapMissingTextures += 1;
+      this.pumpTextureQueue();
+      this.emitRealMapStats();
+      return;
+    }
+    const texture = new THREE.DataTexture(
+      result.rgba,
+      result.width,
+      result.height,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType,
+    );
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = false;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = this.realMapAnisotropy();
+    texture.needsUpdate = true;
+    const entry = this.storeRealMapTexture(job.key, {
+      texture,
+      users: new Set(),
+      alphaMode: result.alphaMode,
+    });
+    this.applyRealMapTexture(job.material, entry);
+    this.pumpTextureQueue();
+    this.emitRealMapStats();
+  }
+
+  private emitRealMapStats(): void {
+    this.onRealMapStats?.(this.realMapStats());
+  }
+
+  realMapStats(): RealMapStats {
+    let textured = 0;
+    for (const mat of this.realMapModelMaterials) {
+      if (mat.map) textured += 1;
+    }
     return {
       models: this.realMapModels,
       instances: this.realMapInstances,
       triangles: this.realMapTriangles,
+      texturedModels: textured,
+      pendingTextures: this.realMapPendingTextures,
+      missingTextures: this.realMapMissingTextures,
+      textureCacheSize: this.textureCache.size,
+      textureCacheLimit: this.textureCacheLimit(),
     };
   }
 
@@ -1123,6 +1350,8 @@ export class SanAndreasScene {
 
   dispose(): void {
     this.disposed = true;
+    this.realMapToken += 1;
+    this.clearRealMapTextureCache();
     cancelAnimationFrame(this.raf);
     const canvas = this.opts.canvas;
     canvas.removeEventListener('pointerdown', this.onPointerDown, true);

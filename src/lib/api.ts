@@ -262,3 +262,68 @@ export async function loadGtaRealMap(
   });
   return (await res.json()) as { ok: boolean; map?: RealGtaMap; error?: string };
 }
+
+export interface GtaTexture {
+  name: string;
+  width: number;
+  height: number;
+  hasAlpha: boolean;
+  format: string;
+  levels: number;
+  cached: boolean;
+  /** Row-major RGBA8, top-left origin. */
+  rgba: Uint8Array;
+  alphaMode: 'opaque' | 'cutout' | 'blend';
+}
+
+export function classifyTextureAlpha(rgba: Uint8Array): GtaTexture['alphaMode'] {
+  let opaque = 0;
+  let cut = 0;
+  let blend = 0;
+  for (let i = 3; i < rgba.length; i += 4) {
+    const a = rgba[i];
+    if (a >= 250) opaque += 1;
+    else if (a <= 8) cut += 1;
+    else blend += 1;
+  }
+  if (cut === 0 && blend === 0) return 'opaque';
+  const total = opaque + cut + blend;
+  // Mostly hard-edged transparency = cutout (trees/fences); many mid alphas = blended.
+  if (blend > total * 0.25) return 'blend';
+  return 'cutout';
+}
+
+/** Fetches one decoded TXD texture (RGBA8) from the read-only GTA endpoint.
+ * Returns null for a missing/unsupported texture so the caller can fall back
+ * to the DFF material colour. */
+export async function fetchGtaTexture(
+  path: string,
+  txd: string,
+  texture: string,
+): Promise<GtaTexture | null> {
+  const url = `/api/gta/texture?path=${encodeURIComponent(path)}&txd=${encodeURIComponent(txd)}&texture=${encodeURIComponent(texture)}`;
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch {
+    return null;
+  }
+  if (!res.ok) return null;
+  const width = Number(res.headers.get('X-Texture-Width') ?? 0);
+  const height = Number(res.headers.get('X-Texture-Height') ?? 0);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  const buffer = new Uint8Array(await res.arrayBuffer());
+  if (buffer.length !== width * height * 4) return null;
+  const alphaValues = Number(res.headers.get('X-Texture-Has-Alpha') ?? '0') !== 0;
+  return {
+    name: res.headers.get('X-Texture-Name') ?? texture,
+    width,
+    height,
+    hasAlpha: alphaValues,
+    format: res.headers.get('X-Texture-Format') ?? '',
+    levels: Number(res.headers.get('X-Texture-Levels') ?? '1'),
+    cached: Number(res.headers.get('X-Texture-Cached') ?? '0') !== 0,
+    rgba: buffer,
+    alphaMode: classifyTextureAlpha(buffer),
+  };
+}

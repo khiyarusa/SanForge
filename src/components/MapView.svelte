@@ -15,7 +15,7 @@
   } from '$lib/api';
   import { project } from '$lib/project.svelte';
   import { TerrainField } from '$lib/map/elevation';
-  import { SanAndreasScene, type QualityTier, type SceneNode } from '$lib/map/scene';
+  import { SanAndreasScene, type QualityTier, type RealMapStats, type SceneNode } from '$lib/map/scene';
   import { bookmarkPlaces, faPlaceName } from '$lib/places';
   import { formatCount } from '$lib/format';
 
@@ -69,9 +69,7 @@
   let gtaBusy = $state(false);
   let gtaError = $state('');
   let gtaReport = $state<GtaFolderReport | null>(null);
-  let realMapStats = $state<{ models: number; instances: number; triangles: number; skipped: number; total: number } | null>(
-    null,
-  );
+  let realMapStats = $state<(RealMapStats & { skipped: number; total: number }) | null>(null);
 
   async function connectGta() {
     const path = gtaPath.trim();
@@ -523,6 +521,10 @@
           void commitMove(id, pos);
         },
       });
+      scene.onRealMapStats = (s) => {
+        if (!realMapStats) return;
+        realMapStats = { ...realMapStats, ...s };
+      };
       scene.setSnap(snapOn);
       scene.start();
       sceneReady = true;
@@ -567,7 +569,7 @@
   <div class="label-layer" bind:this={labelLayer} aria-hidden="true"></div>
 
   {#if fixtureMode}
-    <div class="fixture-banner" dir="rtl">حالت آزمایشی — دادهٔ ساختگی برای تست اتصال؛ این نصب GTA نیست</div>
+    <div class="fixture-banner" dir="rtl">حالت آزمایشی — دادهٔ ساختگی (مش و تکسچر ساختگی)؛ این نصب GTA نیست</div>
   {/if}
 
   <div class="map-meta" dir="rtl">
@@ -616,6 +618,20 @@
           IDE {formatCount(gtaReport.ide_files)} • IPL {formatCount(gtaReport.ipl_files)} • IMG
           {formatCount(gtaReport.img_entries)}
         </small>
+        {#if realMapStats.pendingTextures > 0}
+          <small class="gta-tex">
+            خواندن تکسچرهای TXD… ({formatCount(realMapStats.texturedModels)} از {formatCount(realMapStats.models)} مدل)
+          </small>
+        {:else}
+          <small class="gta-tex">
+            تکسچر TXD: {formatCount(realMapStats.texturedModels)} از {formatCount(realMapStats.models)} مدل
+            {#if realMapStats.missingTextures > 0}
+              • {formatCount(realMapStats.missingTextures)} تکسچر پیدا نشد؛ رنگ متریال جایگزین شد
+            {:else if realMapStats.texturedModels < realMapStats.models}
+              • بقیه با رنگ متریال
+            {/if}
+          </small>
+        {/if}
         {#if realMapStats.skipped > 0}
           <small>{formatCount(realMapStats.skipped)} مدل خونده نشد (فرمت پشتیبانی‌نشده)</small>
         {/if}
