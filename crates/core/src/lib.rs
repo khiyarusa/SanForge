@@ -10,6 +10,7 @@ pub mod codegen;
 pub mod command;
 pub mod ir;
 pub mod mapdata;
+pub mod realgta;
 pub mod realmap;
 pub mod renderware;
 pub mod store;

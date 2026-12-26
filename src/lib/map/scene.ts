@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { Place, VectorData } from '../api';
+import type { Place, RealGtaMap, VectorData } from '../api';
 import { TerrainField } from './elevation';
 import {
   buildLanduseMask,
@@ -144,6 +144,10 @@ export class SanAndreasScene {
   private markerLabelsHover: string | null = null;
   private roadMaterial: THREE.MeshLambertMaterial;
   private placementGroup = new THREE.Group();
+  private realMapGroup = new THREE.Group();
+  private realMapInstances = 0;
+  private realMapModels = 0;
+  private realMapTriangles = 0;
   private nodeGroups = new Map<string, THREE.Group>();
   private nodeData = new Map<string, SceneNode>();
   private selectedId: string | null = null;
@@ -219,6 +223,7 @@ export class SanAndreasScene {
 
     this.buildMarkers(opts.markers);
     this.scene.add(this.placementGroup);
+    this.scene.add(this.realMapGroup);
     this.createGizmo();
     this.scene.add(this.gizmo);
 
@@ -459,6 +464,105 @@ export class SanAndreasScene {
 
   setSnap(enabled: boolean): void {
     this.snapEnabled = enabled;
+  }
+
+  /** Replaces the real-map overlay with geometry extracted read-only from the
+   * user's own GTA folder (DFF meshes + IPL placements). Pass null to clear. */
+  setRealMap(map: RealGtaMap | null): void {
+    for (const child of [...this.realMapGroup.children]) {
+      child.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else if (mat) mat.dispose();
+      });
+      this.realMapGroup.remove(child);
+    }
+    this.realMapInstances = 0;
+    this.realMapModels = 0;
+    this.realMapTriangles = 0;
+    if (!map) return;
+
+    const mapBasis = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    const invBasis = mapBasis.clone().invert();
+    const byModel = new Map<string, RealGtaMap['instances']>();
+    for (const inst of map.instances) {
+      const list = byModel.get(inst.model) ?? [];
+      list.push(inst);
+      byModel.set(inst.model, list);
+    }
+    const pos = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    const matrix = new THREE.Matrix4();
+    const one = new THREE.Vector3(1, 1, 1);
+
+    for (const model of map.models) {
+      const instances = byModel.get(model.name);
+      if (!instances?.length || model.vertices.length === 0 || model.triangles.length === 0) continue;
+      const positions = new Float32Array(model.vertices.length * 3);
+      model.vertices.forEach((v, i) => {
+        positions[i * 3] = v[0];
+        positions[i * 3 + 1] = v[2];
+        positions[i * 3 + 2] = -v[1];
+      });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      if (model.normals.length === model.vertices.length) {
+        const normals = new Float32Array(model.normals.length * 3);
+        model.normals.forEach((n, i) => {
+          normals[i * 3] = n[0];
+          normals[i * 3 + 1] = n[2];
+          normals[i * 3 + 2] = -n[1];
+        });
+        geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      } else {
+        geometry.computeVertexNormals();
+      }
+      if (model.uvs.length === model.vertices.length) {
+        const uvs = new Float32Array(model.uvs.length * 2);
+        model.uvs.forEach((uv, i) => {
+          uvs[i * 2] = uv[0];
+          uvs[i * 2 + 1] = uv[1];
+        });
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      }
+      const indices = new Uint32Array(model.triangles.length * 3);
+      model.triangles.forEach((tri, i) => {
+        indices[i * 3] = tri[0];
+        indices[i * 3 + 1] = tri[1];
+        indices[i * 3 + 2] = tri[2];
+      });
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      geometry.computeBoundingSphere();
+
+      const material = new THREE.MeshLambertMaterial({
+        color: new THREE.Color(model.color[0] / 255, model.color[1] / 255, model.color[2] / 255),
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.InstancedMesh(geometry, material, instances.length);
+      instances.forEach((inst, i) => {
+        pos.set(inst.pos[0], inst.pos[2], -inst.pos[1]);
+        quat.set(inst.quat[0], inst.quat[1], inst.quat[2], inst.quat[3]).normalize();
+        quat.premultiply(mapBasis).multiply(invBasis);
+        matrix.compose(pos, quat, one);
+        mesh.setMatrixAt(i, matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false;
+      this.realMapGroup.add(mesh);
+      this.realMapInstances += instances.length;
+      this.realMapModels += 1;
+      this.realMapTriangles += model.triangles.length * instances.length;
+    }
+  }
+
+  realMapStats(): { models: number; instances: number; triangles: number } {
+    return {
+      models: this.realMapModels,
+      instances: this.realMapInstances,
+      triangles: this.realMapTriangles,
+    };
   }
 
   /** Ground point under the current camera target (for quick placement). */

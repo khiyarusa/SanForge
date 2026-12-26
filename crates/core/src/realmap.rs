@@ -658,7 +658,7 @@ pub struct GtaFolderReport {
 
 /// Resolve a path under `root`, trying exact components first and then a
 /// case-insensitive directory walk. Never escapes `root`.
-fn resolve_gta_path(root: &Path, rel: &str) -> Option<PathBuf> {
+pub(crate) fn resolve_gta_path(root: &Path, rel: &str) -> Option<PathBuf> {
     let normalized = rel.replace('\\', "/");
     let relative = normalized.trim_start_matches('/');
     if relative.is_empty() {
@@ -702,7 +702,7 @@ fn resolve_gta_path(root: &Path, rel: &str) -> Option<PathBuf> {
 
 /// Read only the IMG header/directory prefix (8 + count*32 bytes), never the
 /// full archive, and parse the entries.
-fn read_img_directory_header(path: &Path) -> Result<Vec<ImgEntry>, String> {
+pub(crate) fn read_img_directory_header(path: &Path) -> Result<Vec<ImgEntry>, String> {
     let mut file = std::fs::File::open(path).map_err(|e| format!("failed to open IMG: {e}"))?;
     let mut header = [0u8; 8];
     file.read_exact(&mut header)

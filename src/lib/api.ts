@@ -192,3 +192,72 @@ export async function searchCatalog(q: string, kind = 'all', limit = 24): Promis
   const url = `/api/catalog/search?q=${encodeURIComponent(q)}&kind=${encodeURIComponent(kind)}&limit=${limit}`;
   return getJson<SearchHit[]>(url);
 }
+
+export interface GtaFolderReport {
+  root: string;
+  has_gta_dat: boolean;
+  has_gta3_img: boolean;
+  ide_files: number;
+  ipl_files: number;
+  img_entries: number;
+  valid: boolean;
+  problems: string[];
+}
+
+export interface RealGtaModel {
+  name: string;
+  texture_name: string | null;
+  color: [number, number, number, number];
+  vertices: [number, number, number][];
+  normals: [number, number, number][];
+  uvs: [number, number][];
+  triangles: [number, number, number][];
+}
+
+export interface RealGtaInstance {
+  model: string;
+  pos: [number, number, number];
+  quat: [number, number, number, number];
+  rot_deg: [number, number, number];
+  interior: number;
+  lod: number;
+}
+
+export interface RealGtaMap {
+  source: string;
+  read_only: boolean;
+  root: string;
+  report: GtaFolderReport;
+  ide_objects: number;
+  ipl_instances: number;
+  used_models: number;
+  skipped_models: number;
+  models: RealGtaModel[];
+  instances: RealGtaInstance[];
+  instances_total: number;
+  instances_truncated: boolean;
+}
+
+export async function connectGtaFolder(
+  path: string,
+): Promise<{ ok: boolean; report?: GtaFolderReport; error?: string }> {
+  const res = await fetch('/api/gta/connect', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
+  });
+  return (await res.json()) as { ok: boolean; report?: GtaFolderReport; error?: string };
+}
+
+export async function loadGtaRealMap(
+  path: string,
+  maxInstances = 1200,
+  maxModels = 64,
+): Promise<{ ok: boolean; map?: RealGtaMap; error?: string }> {
+  const res = await fetch('/api/gta/real-map', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, max_instances: maxInstances, max_models: maxModels }),
+  });
+  return (await res.json()) as { ok: boolean; map?: RealGtaMap; error?: string };
+}

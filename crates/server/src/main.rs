@@ -4,8 +4,10 @@
 use sanforge_core::boot::boot_test;
 use sanforge_core::codegen::{self, ExportOptions};
 use sanforge_core::mapdata::{self, Catalog};
+use sanforge_core::realgta;
+use sanforge_core::realmap;
 use sanforge_core::{sanforge_health, CommandBus, Ir, Target, Transaction};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tiny_http::{Header, Method, Request, Response, Server};
 
@@ -193,6 +195,63 @@ fn main() {
         }
         if method == Method::Get && url == "/api/provenance" {
             respond_json(request, 200, mapdata::provenance_json().to_string());
+            continue;
+        }
+        if method == Method::Post && (url == "/api/gta/connect" || url == "/api/gta/real-map") {
+            let body = read_body(&mut request);
+            let parsed = match serde_json::from_str::<serde_json::Value>(&body) {
+                Ok(v) => v,
+                Err(e) => {
+                    respond_json(
+                        request,
+                        400,
+                        serde_json::json!({"ok": false, "error": format!("بدنهٔ درخواست خراب است: {e}")})
+                            .to_string(),
+                    );
+                    continue;
+                }
+            };
+            let path = parsed
+                .get("path")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .unwrap_or("");
+            if path.is_empty() {
+                respond_json(
+                    request,
+                    400,
+                    serde_json::json!({"ok": false, "error": "مسیر پوشهٔ GTA را وارد کن."})
+                        .to_string(),
+                );
+                continue;
+            }
+            if url == "/api/gta/connect" {
+                let report = realmap::validate_gta_folder(Path::new(path));
+                let status = if report.valid { 200 } else { 422 };
+                let out = serde_json::json!({"ok": report.valid, "report": report});
+                respond_json(request, status, out.to_string());
+                continue;
+            }
+            let max_instances = parsed
+                .get("max_instances")
+                .and_then(|v| v.as_u64())
+                .map(|v| (v as usize).clamp(1, 10_000))
+                .unwrap_or(1_200);
+            let max_models = parsed
+                .get("max_models")
+                .and_then(|v| v.as_u64())
+                .map(|v| (v as usize).clamp(1, 512))
+                .unwrap_or(64);
+            match realgta::load_gta_map(Path::new(path), max_instances, max_models) {
+                Ok(map) => {
+                    let out = serde_json::json!({"ok": true, "map": map});
+                    respond_json(request, 200, out.to_string());
+                }
+                Err(e) => {
+                    let out = serde_json::json!({"ok": false, "error": e});
+                    respond_json(request, 422, out.to_string());
+                }
+            }
             continue;
         }
         if method == Method::Post && url == "/api/transaction" {

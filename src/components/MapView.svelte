@@ -1,12 +1,15 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import {
+    connectGtaFolder,
     fetchBinary,
     fetchPlaces,
     fetchPlacements,
     fetchVector,
+    loadGtaRealMap,
     postTransaction,
     searchCatalog,
+    type GtaFolderReport,
     type Place,
     type SearchHit,
   } from '$lib/api';
@@ -59,6 +62,65 @@
   let toast = $state<{ text: string; kind: 'ok' | 'error' } | null>(null);
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const fixtureMode =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('fixture') === '1';
+  let gtaPath = $state('');
+  let gtaBusy = $state(false);
+  let gtaError = $state('');
+  let gtaReport = $state<GtaFolderReport | null>(null);
+  let realMapStats = $state<{ models: number; instances: number; triangles: number; skipped: number; total: number } | null>(
+    null,
+  );
+
+  async function connectGta() {
+    const path = gtaPath.trim();
+    if (!path) {
+      gtaError = 'مسیر پوشهٔ GTA را بنویس.';
+      return;
+    }
+    gtaBusy = true;
+    gtaError = '';
+    try {
+      const conn = await connectGtaFolder(path);
+      if (!conn.ok || !conn.report) {
+        gtaReport = conn.report ?? null;
+        gtaError =
+          conn.error ??
+          (conn.report?.problems?.[0]
+            ? `پوشهٔ GTA معتبر نیست: ${conn.report.problems[0]}`
+            : 'پوشهٔ GTA معتبر نیست.');
+        return;
+      }
+      const loaded = await loadGtaRealMap(path);
+      if (!loaded.ok || !loaded.map) {
+        gtaError = loaded.error ?? 'خواندن نقشه از پوشهٔ GTA نشد.';
+        return;
+      }
+      if (!scene) {
+        gtaError = 'صحنه هنوز آماده نیست.';
+        return;
+      }
+      scene.setRealMap(loaded.map);
+      const s = scene.realMapStats();
+      realMapStats = { ...s, skipped: loaded.map.skipped_models, total: loaded.map.instances_total };
+      gtaReport = conn.report;
+      showToast(`نقشهٔ واقعی از پوشهٔ GTA خوانده شد: ${formatCount(s.models)} مدل و ${formatCount(s.instances)} نمونه.`);
+    } catch (e) {
+      console.error(e);
+      gtaError = 'ارتباط با هستهٔ برنامه برقرار نشد.';
+    } finally {
+      gtaBusy = false;
+    }
+  }
+
+  function disconnectGta() {
+    scene?.setRealMap(null);
+    realMapStats = null;
+    gtaReport = null;
+    gtaError = '';
+    showToast('نقشهٔ پیش‌فرض برگشت.');
+  }
 
   function genUuid(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -504,10 +566,63 @@
   <canvas bind:this={canvas} id="viewport" aria-label="نقشهٔ سه‌بعدی سن آندریاس"></canvas>
   <div class="label-layer" bind:this={labelLayer} aria-hidden="true"></div>
 
+  {#if fixtureMode}
+    <div class="fixture-banner" dir="rtl">حالت آزمایشی — دادهٔ ساختگی برای تست اتصال؛ این نصب GTA نیست</div>
+  {/if}
+
   <div class="map-meta" dir="rtl">
     <div class="meta-title">سن آندریاس</div>
-    <div class="meta-sub">نقشهٔ زنده • {formatCount(nodeCount)} آیتم روی نقشه</div>
+    <div class="meta-sub">
+      نقشهٔ زنده • {formatCount(nodeCount)} آیتم روی نقشه
+      {#if realMapStats}• {formatCount(realMapStats.instances)} نمونهٔ واقعی GTA{/if}
+    </div>
   </div>
+
+  <section class="gta-panel" dir="rtl" aria-label="اتصال به پوشهٔ GTA">
+    <div class="gta-head">
+      <div>
+        <strong>نقشهٔ واقعی از پوشهٔ GTA خودت</strong>
+        <span class="panel-sub">فقط خواندنی؛ بدون کپی دارایی بازی</span>
+      </div>
+      <span class="gta-ro">فقط خواندنی</span>
+    </div>
+    <div class="gta-row">
+      <input
+        class="gta-input"
+        dir="ltr"
+        type="text"
+        placeholder="C:\Games\GTA San Andreas"
+        value={gtaPath}
+        oninput={(e) => (gtaPath = (e.currentTarget as HTMLInputElement).value)}
+        aria-label="مسیر پوشهٔ GTA"
+      />
+      <button class="gta-btn" disabled={gtaBusy} onclick={connectGta}>
+        {gtaBusy ? 'داره می‌خونه…' : 'اتصال'}
+      </button>
+    </div>
+    <p class="gta-note">
+      داده‌های IDE/IPL و مش‌های DFF از روی فایل‌های خود بازی خونده می‌شن؛ چیزی توی پوشهٔ GTA، مخزن یا خروجی نوشته نمی‌شه.
+    </p>
+    {#if gtaError}
+      <p class="gta-error" role="alert">{gtaError}</p>
+    {/if}
+    {#if gtaReport && realMapStats}
+      <div class="gta-ok">
+        <span>
+          وصل شد • {formatCount(realMapStats.models)} مدل • {formatCount(realMapStats.instances)} نمونه •
+          {formatCount(realMapStats.triangles)} مثلث
+        </span>
+        <small>
+          IDE {formatCount(gtaReport.ide_files)} • IPL {formatCount(gtaReport.ipl_files)} • IMG
+          {formatCount(gtaReport.img_entries)}
+        </small>
+        {#if realMapStats.skipped > 0}
+          <small>{formatCount(realMapStats.skipped)} مدل خونده نشد (فرمت پشتیبانی‌نشده)</small>
+        {/if}
+        <button class="gta-clear" onclick={disconnectGta}>برگرد به نقشهٔ پیش‌فرض</button>
+      </div>
+    {/if}
+  </section>
 
   <div class="controls-hint" dir="rtl">
     <span>کشیدن: چرخش</span>
@@ -696,6 +811,133 @@
     pointer-events: none;
     overflow: hidden;
     z-index: 3;
+  }
+  .fixture-banner {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 6;
+    max-width: 460px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(246, 196, 83, 0.4);
+    background: rgba(54, 40, 14, 0.88);
+    color: #ffe1a1;
+    font-size: 11px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .gta-panel {
+    position: absolute;
+    top: 74px;
+    left: 310px;
+    z-index: 5;
+    width: 306px;
+    background: rgba(9, 15, 25, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 11px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38);
+  }
+  .gta-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .gta-head strong {
+    display: block;
+    font-size: 12.5px;
+    color: #f1f7ff;
+  }
+  .gta-ro {
+    flex-shrink: 0;
+    font-size: 9.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(84, 220, 208, 0.16);
+    color: #a9f4ee;
+  }
+  .gta-row {
+    display: flex;
+    gap: 6px;
+  }
+  .gta-input {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 11px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #eef4fb;
+    outline: none;
+  }
+  .gta-input:focus {
+    border-color: rgba(84, 220, 208, 0.55);
+  }
+  .gta-btn {
+    font-family: inherit;
+    font-size: 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(84, 220, 208, 0.35);
+    background: rgba(84, 220, 208, 0.16);
+    color: #dcfffb;
+    padding: 7px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gta-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .gta-note {
+    margin: 7px 0 0;
+    font-size: 10px;
+    line-height: 1.75;
+    color: #8da0b7;
+  }
+  .gta-error {
+    margin: 7px 0 0;
+    font-size: 10.5px;
+    line-height: 1.75;
+    color: #ffc4bd;
+    background: rgba(255, 110, 100, 0.09);
+    border: 1px solid rgba(255, 120, 110, 0.25);
+    border-radius: 9px;
+    padding: 6px 8px;
+  }
+  .gta-ok {
+    margin-top: 8px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(84, 220, 208, 0.28);
+    background: rgba(47, 184, 173, 0.09);
+    display: grid;
+    gap: 4px;
+    font-size: 10.5px;
+    color: #c9f7f2;
+    line-height: 1.7;
+  }
+  .gta-ok small {
+    color: #8fc9c3;
+    font-size: 9.5px;
+  }
+  .gta-clear {
+    justify-self: start;
+    font-family: inherit;
+    font-size: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #d5e0ee;
+    padding: 4px 8px;
+    cursor: pointer;
   }
   .map-meta {
     position: absolute;

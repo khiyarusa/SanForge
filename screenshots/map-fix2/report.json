@@ -1,0 +1,25 @@
+{
+  "fixture": true,
+  "note": "Synthetic fixture folder, not a GTA installation",
+  "checks": {
+    "fixtureBannerVisible": true,
+    "connectPanelVisible": true,
+    "canvasAtLeast90": true,
+    "syntheticTriangleRendered": true,
+    "connectedUiShowsCounts": true,
+    "noPageErrors": true
+  },
+  "stats": {
+    "models": 1,
+    "instances": 1,
+    "triangles": 1
+  },
+  "connectedText": "وصل شد • ۱ مدل • ۱ نمونه •\n          ۱ مثلث IDE ۱ • IPL ۱ • IMG\n          ۱  برگرد به نقشهٔ پیش‌فرض",
+  "metrics": {
+    "canvasShare": 0.9184,
+    "banner": "حالت آزمایشی — دادهٔ ساختگی برای تست اتصال؛ این نصب GTA نیست",
+    "panelVisible": true,
+    "fixtureMode": true
+  },
+  "pageErrors": []
+}
