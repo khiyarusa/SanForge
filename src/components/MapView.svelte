@@ -3,12 +3,16 @@
   import {
     connectGtaFolder,
     fetchBinary,
+    fetchCatalogCategories,
     fetchPlaces,
     fetchPlacements,
+    fetchSpacingWarnings,
     fetchVector,
     loadGtaRealMap,
+    postHelperArray,
     postTransaction,
     searchCatalog,
+    type CatalogCategory,
     type GtaFolderReport,
     type Place,
     type SearchHit,
@@ -54,6 +58,10 @@
 
   let searchQuery = $state('');
   let searchKind = $state<'all' | 'object' | 'vehicle'>('all');
+  let searchMode = $state<'search' | 'categories' | 'favorites' | 'recent'>('search');
+  let categories = $state<CatalogCategory[]>([]);
+  let savedResults = $state<SearchHit[]>([]);
+  let savedLoading = $state(false);
   let searchResults = $state<SearchHit[]>([]);
   let searchBusy = $state(false);
   let searchError = $state('');
@@ -233,6 +241,15 @@
     return Object.values(state.ir.nodes).map(toSceneNode);
   }
 
+  let catalogPrefs = $derived.by(() => {
+    const state = project.state as unknown as {
+      ir?: { systems?: { catalog_favorites?: string[]; catalog_recent?: string[] } };
+    } | null;
+    return {
+      favorites: state?.ir?.systems?.catalog_favorites ?? [],
+      recent: state?.ir?.systems?.catalog_recent ?? [],
+    };
+  });
   let stateNodes = $derived.by(() => extractNodes(project.state as IrState | null));
   let selectedEntry = $derived.by(() => {
     const state = project.state as IrState | null;
@@ -331,7 +348,10 @@
     } else {
       return;
     }
-    const ok = await runTxWithId(label, [command]);
+    const ok = await runTxWithId(label, [
+      command,
+      { type: 'catalog_add_recent', key: `${hit.kind}:${hit.id}` },
+    ]);
     if (ok) {
       selectedId = id;
       pendingPlacement = null;
@@ -384,6 +404,100 @@
   function setKind(kind: 'all' | 'object' | 'vehicle') {
     searchKind = kind;
     if (searchQuery.trim()) void runSearch();
+  }
+
+  function hitKey(hit: SearchHit): string {
+    return `${hit.kind}:${hit.id}`;
+  }
+
+  function isFavorite(hit: SearchHit): boolean {
+    return catalogPrefs.favorites.includes(hitKey(hit));
+  }
+
+  async function toggleFavorite(hit: SearchHit) {
+    const ok = await runTx(`${isFavorite(hit) ? 'حذف از' : 'افزودن به'} علاقه‌مندی‌ها`, [
+      { type: 'catalog_toggle_favorite', key: hitKey(hit) },
+    ]);
+    if (ok && (searchMode === 'favorites')) void loadSaved('favorites');
+  }
+
+  async function loadSaved(mode: 'favorites' | 'recent') {
+    searchMode = mode;
+    const keys = mode === 'favorites' ? catalogPrefs.favorites : catalogPrefs.recent;
+    savedLoading = true;
+    try {
+      const hits = await Promise.all(
+        keys.map(async (key) => {
+          const [kind, id] = key.split(':');
+          const found = await searchCatalog(id, kind, 1);
+          return found[0] ?? null;
+        }),
+      );
+      savedResults = hits.filter((h): h is SearchHit => h !== null);
+    } catch (e) {
+      console.error(e);
+      savedResults = [];
+    } finally {
+      savedLoading = false;
+    }
+  }
+
+  async function switchMode(mode: 'search' | 'categories' | 'favorites' | 'recent') {
+    if (mode === 'categories') {
+      searchMode = 'categories';
+      if (categories.length === 0) {
+        try {
+          categories = await fetchCatalogCategories();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return;
+    }
+    if (mode === 'favorites' || mode === 'recent') {
+      await loadSaved(mode);
+      return;
+    }
+    searchMode = 'search';
+    if (searchQuery.trim()) void runSearch();
+  }
+
+  async function openCategory(cat: CatalogCategory) {
+    searchMode = 'search';
+    searchKind = cat.kind === 'vehicle' ? 'vehicle' : 'object';
+    searchQuery = cat.query;
+    await runSearch();
+  }
+
+  async function arrayRowSelected() {
+    const node = selectedNode;
+    if (!node) return;
+    const step = node.type === 'vehicle' ? 6 : node.type === 'zone' ? 20 : 4;
+    try {
+      const res = await postHelperArray(node.id, 4, { x: step, y: 0, z: 0 });
+      if (!res.ok) {
+        showToast(res.issues?.[0]?.message_fa ?? res.error ?? 'ساخت ردیف انجام نشد.', 'error');
+        return;
+      }
+      project.applyResult(res);
+      showToast(`ردیف ۵تایی از «${node.name}» ساخته شد.`);
+    } catch (e) {
+      console.error(e);
+      showToast('ارتباط با هستهٔ برنامه برقرار نشد.', 'error');
+    }
+  }
+
+  async function checkSpacing() {
+    try {
+      const warnings = await fetchSpacingWarnings(2.5);
+      if (warnings.length === 0) {
+        showToast('فاصلهٔ آیتم‌ها مناسبه؛ تداخلی پیدا نشد.');
+      } else {
+        showToast(warnings[0].message_fa, 'error');
+      }
+    } catch (e) {
+      console.error(e);
+    }
   }
 
   async function commitMove(id: string, pos: { x: number; y: number; z: number }) {
@@ -592,6 +706,11 @@
       const field = new TerrainField(hfBytes, maskBytes);
       const marks = bookmarkPlaces(places);
       bookmarks = marks;
+      void fetchCatalogCategories()
+        .then((cats) => {
+          categories = cats;
+        })
+        .catch((e) => console.error(e));
       await new Promise((resolve) => setTimeout(resolve, 30));
       if (destroyed) return;
       const t0 = performance.now();
@@ -765,32 +884,85 @@
       />
       {#if searchBusy}<span class="spinner" aria-hidden="true"></span>{/if}
     </div>
-    <div class="kind-tabs" role="tablist" aria-label="نوع آیتم">
-      <button class={searchKind === 'all' ? 'kind active' : 'kind'} onclick={() => setKind('all')}>همه</button>
-      <button class={searchKind === 'object' ? 'kind active' : 'kind'} onclick={() => setKind('object')}>آبجکت</button>
-      <button class={searchKind === 'vehicle' ? 'kind active' : 'kind'} onclick={() => setKind('vehicle')}>ماشین</button>
+    <div class="mode-tabs" role="tablist" aria-label="حالت کاتالوگ">
+      <button class={searchMode === 'search' ? 'mode active' : 'mode'} onclick={() => switchMode('search')}>جستجو</button>
+      <button class={searchMode === 'categories' ? 'mode active' : 'mode'} onclick={() => switchMode('categories')}>دسته‌بندی</button>
+      <button class={searchMode === 'favorites' ? 'mode active' : 'mode'} onclick={() => switchMode('favorites')}>علاقه‌مندی</button>
+      <button class={searchMode === 'recent' ? 'mode active' : 'mode'} onclick={() => switchMode('recent')}>اخیر</button>
     </div>
+    {#if searchMode === 'search' || searchMode === 'favorites' || searchMode === 'recent'}
+      <div class="kind-tabs" role="tablist" aria-label="نوع آیتم">
+        <button class={searchKind === 'all' ? 'kind active' : 'kind'} onclick={() => setKind('all')}>همه</button>
+        <button class={searchKind === 'object' ? 'kind active' : 'kind'} onclick={() => setKind('object')}>آبجکت</button>
+        <button class={searchKind === 'vehicle' ? 'kind active' : 'kind'} onclick={() => setKind('vehicle')}>ماشین</button>
+      </div>
+    {/if}
     {#if pendingPlacement}
       <div class="armed-hint">روی نقشه کلیک کن تا «{pendingPlacement.name}» بذاری • Esc برای لغو</div>
     {/if}
-    {#if searchError}
-      <p class="search-note">{searchError}</p>
-    {:else if searchResults.length === 0 && !searchBusy}
-      <p class="search-note">اسم آبجکت یا ماشین رو بنویس؛ فارسی هم قبوله.</p>
-    {/if}
-    {#if searchResults.length > 0}
-      <ul class="results">
-        {#each searchResults as hit (`${hit.kind}-${hit.id}`)}
-          <li class={pendingPlacement?.kind === hit.kind && pendingPlacement?.id === hit.id ? 'result armed' : 'result'}>
-            <button class="result-main" onclick={() => armPlacement(hit)} title="بذار روی نقشه">
-              <span class="badge">{hit.kind === 'vehicle' ? 'ماشین' : 'آبجکت'}</span>
-              <span class="result-name" dir="ltr">{hit.name}</span>
-              <span class="result-id" dir="ltr">#{hit.id}</span>
-            </button>
-            <button class="result-quick" onclick={() => placeAtFocus(hit)} title="بذار وسط صحنه">وسط</button>
-          </li>
+    {#if searchMode === 'categories'}
+      <div class="category-grid">
+        {#each categories as cat (cat.id)}
+          <button class="category-card" onclick={() => openCategory(cat)}>
+            <span class="cat-top">
+              <span class={cat.kind === 'vehicle' ? 'cat-swatch vehicle' : 'cat-swatch'}></span>
+              <strong>{cat.label_fa}</strong>
+              <span class="cat-count" dir="ltr">{formatCount(cat.count)}</span>
+            </span>
+            <span class="cat-preview">
+              {#each cat.preview.slice(0, 3) as p (p.id)}
+                <span dir="ltr">{p.name}</span>
+              {/each}
+            </span>
+          </button>
         {/each}
-      </ul>
+        {#if categories.length === 0}
+          <p class="search-note">دسته‌ها هنوز آماده نیستن؛ یک لحظه بعد دوباره امتحان کن.</p>
+        {/if}
+      </div>
+    {:else if searchMode === 'favorites' || searchMode === 'recent'}
+      {#if savedLoading}
+        <p class="search-note">داره لیست رو می‌خونه…</p>
+      {:else if savedResults.length === 0}
+        <p class="search-note">
+          {searchMode === 'favorites' ? 'هنوز چیزی رو ستاره نزدی؛ از نتیجه‌های جستجو ستاره بزن.' : 'هنوز چیزی نذاشتی؛ اولین آیتم که بذاری اینجا میاد.'}
+        </p>
+      {:else}
+        <ul class="results">
+          {#each savedResults as hit (`${hit.kind}-${hit.id}`)}
+            <li class="result">
+              <button class="result-main" onclick={() => armPlacement(hit)} title="بذار روی نقشه">
+                <span class="badge">{hit.kind === 'vehicle' ? 'ماشین' : 'آبجکت'}</span>
+                <span class="result-name" dir="ltr">{hit.name}</span>
+                <span class="result-id" dir="ltr">#{hit.id}</span>
+              </button>
+              <button class={isFavorite(hit) ? 'result-star on' : 'result-star'} onclick={() => toggleFavorite(hit)} title="علاقه‌مندی">★</button>
+              <button class="result-quick" onclick={() => placeAtFocus(hit)} title="بذار وسط صحنه">وسط</button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {:else}
+      {#if searchError}
+        <p class="search-note">{searchError}</p>
+      {:else if searchResults.length === 0 && !searchBusy}
+        <p class="search-note">اسم آبجکت یا ماشین رو بنویس؛ فارسی هم قبوله.</p>
+      {/if}
+      {#if searchResults.length > 0}
+        <ul class="results">
+          {#each searchResults as hit (`${hit.kind}-${hit.id}`)}
+            <li class={pendingPlacement?.kind === hit.kind && pendingPlacement?.id === hit.id ? 'result armed' : 'result'}>
+              <button class="result-main" onclick={() => armPlacement(hit)} title="بذار روی نقشه">
+                <span class="badge">{hit.kind === 'vehicle' ? 'ماشین' : 'آبجکت'}</span>
+                <span class="result-name" dir="ltr">{hit.name}</span>
+                <span class="result-id" dir="ltr">#{hit.id}</span>
+              </button>
+              <button class={isFavorite(hit) ? 'result-star on' : 'result-star'} onclick={() => toggleFavorite(hit)} title="علاقه‌مندی">★</button>
+              <button class="result-quick" onclick={() => placeAtFocus(hit)} title="بذار وسط صحنه">وسط</button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     {/if}
   </section>
 
@@ -839,6 +1011,13 @@
       <div class="btn-row">
         <button class="action" onclick={duplicateSelected}>کپی</button>
         <button class="action danger" onclick={deleteSelected}>حذف</button>
+      </div>
+      <div class="helper-box">
+        <span class="helper-title">چیدمان سریع</span>
+        <div class="btn-row">
+          <button class="action" onclick={arrayRowSelected}>ردیف ۵تایی</button>
+          <button class="action" onclick={checkSpacing}>بررسی تداخل</button>
+        </div>
       </div>
       <p class="inspector-hint">با کلیک و کشیدن روی نقشه جابه‌جا کن؛ فلش‌های رنگی برای محورها هستن.</p>
     </aside>
@@ -1359,6 +1538,122 @@
     font-size: 10px;
     line-height: 1.7;
     color: #7d90a8;
+  }
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .mode {
+    font-family: inherit;
+    font-size: 9.5px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: #a8b9cd;
+    padding: 4px 2px;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+  }
+  .mode:hover {
+    border-color: rgba(84, 220, 208, 0.3);
+  }
+  .mode.active {
+    background: rgba(84, 220, 208, 0.14);
+    border-color: rgba(84, 220, 208, 0.42);
+    color: #e7fffc;
+  }
+  .category-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 9px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding-inline-end: 2px;
+  }
+  .category-card {
+    font-family: inherit;
+    text-align: right;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: #dbe7f4;
+    padding: 7px 8px;
+    cursor: pointer;
+    display: grid;
+    gap: 5px;
+    transition: transform 150ms ease, border-color 150ms ease;
+  }
+  .category-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(84, 220, 208, 0.35);
+  }
+  .cat-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+  }
+  .cat-top strong {
+    flex: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cat-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    background: linear-gradient(135deg, #4fd1c5, #3c8ce7);
+    flex-shrink: 0;
+  }
+  .cat-swatch.vehicle {
+    background: linear-gradient(135deg, #f6c453, #e58b5b);
+  }
+  .cat-count {
+    font-size: 9px;
+    color: #8fa3ba;
+  }
+  .cat-preview {
+    display: grid;
+    gap: 1px;
+    font-size: 8.5px;
+    color: #7f93aa;
+    overflow: hidden;
+  }
+  .cat-preview span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .result-star {
+    font-family: inherit;
+    font-size: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: #75869b;
+    border-radius: 8px;
+    padding: 3px 6px;
+    cursor: pointer;
+  }
+  .result-star.on {
+    color: #f6c453;
+    border-color: rgba(246, 196, 83, 0.4);
+    background: rgba(246, 196, 83, 0.12);
+  }
+  .helper-box {
+    margin-top: 8px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(84, 220, 208, 0.2);
+    background: rgba(84, 220, 208, 0.05);
+  }
+  .helper-title {
+    font-size: 10px;
+    color: #9be7c4;
   }
   .minimap-box {
     position: absolute;

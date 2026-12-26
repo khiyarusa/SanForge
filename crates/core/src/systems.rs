@@ -1201,6 +1201,9 @@ pub struct Systems {
     pub templates: Vec<TemplateInstance>,
     pub extensions: Vec<ExtensionRef>,
     pub audio_streams: Vec<AudioStream>,
+    /// Stage 11: catalog favorites and recent placements (keys are "kind:id").
+    pub catalog_favorites: Vec<String>,
+    pub catalog_recent: Vec<String>,
 }
 
 fn in_world(p: Vec3) -> bool {

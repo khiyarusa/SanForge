@@ -348,3 +348,61 @@ export function newUuid(): string {
   const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+export interface CatalogCategory {
+  id: string;
+  label_fa: string;
+  kind: string;
+  query: string;
+  count: number;
+  preview: SearchHit[];
+}
+
+export async function fetchCatalogCategories(): Promise<CatalogCategory[]> {
+  return getJson<CatalogCategory[]>('/api/catalog/categories');
+}
+
+export interface HelperResult extends TransactionResult {}
+
+export async function postHelperArray(
+  source: string,
+  count = 4,
+  offset: Vec3 = { x: 5, y: 0, z: 0 },
+): Promise<HelperResult> {
+  const res = await fetch('/api/helpers/array', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source, count, offset }),
+  });
+  return (await res.json()) as HelperResult;
+}
+
+export async function postHelperAlign(
+  ids: string[],
+  axis: 'x' | 'y' | 'z',
+  mode: 'min' | 'max' | 'center',
+): Promise<HelperResult> {
+  const res = await fetch('/api/helpers/align', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, axis, mode }),
+  });
+  return (await res.json()) as HelperResult;
+}
+
+export async function postHelperDistribute(ids: string[], axis: 'x' | 'y' | 'z'): Promise<HelperResult> {
+  const res = await fetch('/api/helpers/distribute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, axis }),
+  });
+  return (await res.json()) as HelperResult;
+}
+
+export async function fetchSpacingWarnings(min = 2.5, ids?: string[]): Promise<Issue[]> {
+  const url = ids?.length
+    ? `/api/helpers/spacing?min=${min}&ids=${encodeURIComponent(ids.join(','))}`
+    : `/api/helpers/spacing?min=${min}`;
+  const res = await getJson<{ ok: boolean; warnings: Issue[] }>(url);
+  return res.warnings ?? [];
+}

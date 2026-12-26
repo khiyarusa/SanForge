@@ -400,6 +400,86 @@ impl Catalog {
         Ok(hits)
     }
 
+    /// Category browser data: curated object groups + real vehicle categories
+    /// with counts and the first few preview hits (stage 11).
+    pub fn categories_json(&self) -> Result<String, String> {
+        let mut out: Vec<serde_json::Value> = Vec::new();
+        let groups: &[(&str, &str, &str)] = &[
+            ("trees", "درخت‌ها و گیاه‌ها", "tree"),
+            ("walls", "دیوار و نرده", "wall"),
+            ("houses", "خانه و ساختمان", "house"),
+            ("lights", "چراغ و روشنایی", "light"),
+            ("fences", "فنس و حصار", "fence"),
+            ("benches", "نیمکت و صندلی", "bench"),
+            ("rocks", "سنگ و صخره", "rock"),
+        ];
+        for (id, label_fa, query) in groups {
+            let like = format!("%{query}%");
+            let count: i64 = self
+                .conn
+                .query_row(
+                    "SELECT COUNT(*) FROM objects WHERE name LIKE ?1 COLLATE NOCASE",
+                    rusqlite::params![like],
+                    |r| r.get(0),
+                )
+                .map_err(|e| e.to_string())?;
+            if count == 0 {
+                continue;
+            }
+            let preview = self.search(query, "object", 4)?;
+            out.push(serde_json::json!({
+                "id": format!("objects.{id}"),
+                "label_fa": label_fa,
+                "kind": "object",
+                "query": query,
+                "count": count,
+                "preview": preview,
+            }));
+        }
+        let mut stmt = self
+            .conn
+            .prepare("SELECT category, COUNT(*) FROM vehicles GROUP BY category ORDER BY COUNT(*) DESC, category ASC")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+            .map_err(|e| e.to_string())?;
+        let vehicle_cats: Vec<(String, i64)> = rows.filter_map(|r| r.ok()).collect();
+        for (cat, count) in vehicle_cats {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, name, category FROM vehicles WHERE category = ?1 ORDER BY id ASC LIMIT 4",
+                )
+                .map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map(rusqlite::params![cat], |r| {
+                    Ok(SearchHit {
+                        kind: "vehicle".into(),
+                        id: r.get::<_, i64>(0)?.to_string(),
+                        name: r.get(1)?,
+                        category: Some(r.get(2)?),
+                        width: None,
+                        length: None,
+                        height: None,
+                        x: None,
+                        y: None,
+                        z: None,
+                    })
+                })
+                .map_err(|e| e.to_string())?;
+            let preview: Vec<SearchHit> = rows.filter_map(|r| r.ok()).collect();
+            out.push(serde_json::json!({
+                "id": format!("vehicles.{}", cat.to_lowercase().replace(' ', "_")),
+                "label_fa": cat,
+                "kind": "vehicle",
+                "query": cat,
+                "count": count,
+                "preview": preview,
+            }));
+        }
+        Ok(serde_json::to_string(&out).unwrap_or_else(|_| "[]".into()))
+    }
+
     pub fn places_json(&self) -> Result<String, String> {
         let mut stmt = self
             .conn

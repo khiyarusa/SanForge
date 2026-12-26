@@ -499,6 +499,7 @@ dependencies = [
  "sanforge-core",
  "serde_json",
  "tiny_http",
+ "uuid",
 ]
 
 [[package]]

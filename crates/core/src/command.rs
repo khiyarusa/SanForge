@@ -350,6 +350,12 @@ pub enum Command {
         mission_id: Uuid,
         step_ids: Vec<Uuid>,
     },
+    CatalogToggleFavorite {
+        key: String,
+    },
+    CatalogAddRecent {
+        key: String,
+    },
 }
 
 enum SystemEdit {
@@ -490,6 +496,18 @@ impl Command {
                 if let Some(m) = s.missions.iter_mut().find(|m| m.id == *mission_id) {
                     m.steps.push(step.clone());
                 }
+            }
+            Command::CatalogToggleFavorite { key } => {
+                if let Some(pos) = s.catalog_favorites.iter().position(|k| k == key) {
+                    s.catalog_favorites.remove(pos);
+                } else {
+                    s.catalog_favorites.push(key.clone());
+                }
+            }
+            Command::CatalogAddRecent { key } => {
+                s.catalog_recent.retain(|k| k != key);
+                s.catalog_recent.insert(0, key.clone());
+                s.catalog_recent.truncate(12);
             }
             Command::ReorderSteps {
                 mission_id,
@@ -1034,6 +1052,8 @@ impl Command {
             Command::SetPaycheck { .. } => "تغییر حقوق شغل".to_string(),
             Command::AddMissionStep { step, .. } => format!("افزودن مرحلهٔ «{}»", step.title_fa),
             Command::ReorderSteps { .. } => "جابه‌جایی مرحله‌های مأموریت".to_string(),
+            Command::CatalogToggleFavorite { .. } => "علاقه‌مندی کاتالوگ".to_string(),
+            Command::CatalogAddRecent { .. } => "ثبت اخیر کاتالوگ".to_string(),
         }
     }
 }

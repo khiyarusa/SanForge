@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "canvasAtLeast90": true,
+    "rowPlacementWorked": true,
+    "favoriteSaved": true,
+    "recentSaved": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "errors": [],
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "nodes": 5,
+    "favorites": 1,
+    "recent": 1,
+    "spacingWarnings": 0,
+    "categoriesRendered": 0,
+    "creator": true
+  }
+}

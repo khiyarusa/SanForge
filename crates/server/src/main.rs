@@ -3,6 +3,7 @@
 
 use sanforge_core::boot::boot_test;
 use sanforge_core::codegen::{self, ExportOptions};
+use sanforge_core::helpers::{self, AlignMode, Axis};
 use sanforge_core::mapdata::{self, Catalog};
 use sanforge_core::realgta::{self, TextureLoadError};
 use sanforge_core::realmap;
@@ -10,6 +11,7 @@ use sanforge_core::{sanforge_health, CommandBus, Ir, Target, Transaction};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tiny_http::{Header, Method, Request, Response, Server};
+use uuid::Uuid;
 
 fn json_header() -> Header {
     Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap()
@@ -199,6 +201,149 @@ fn main() {
                     serde_json::to_string(&hits).unwrap_or_else(|_| "[]".into()),
                 ),
                 Err(e) => respond_json(request, 500, serde_json::json!({"error": e}).to_string()),
+            }
+            continue;
+        }
+        if method == Method::Get && url == "/api/catalog/categories" {
+            let cat = catalog.lock().unwrap();
+            match cat.categories_json() {
+                Ok(body) => respond_json(request, 200, body),
+                Err(e) => respond_json(request, 500, serde_json::json!({"error": e}).to_string()),
+            }
+            continue;
+        }
+        if method == Method::Get && url == "/api/helpers/spacing" {
+            let min = query_param(&raw_url, "min")
+                .and_then(|v| v.parse::<f32>().ok())
+                .unwrap_or(2.0);
+            let ids: Vec<Uuid> = query_param(&raw_url, "ids")
+                .unwrap_or_default()
+                .split(',')
+                .filter_map(|s| Uuid::parse_str(s.trim()).ok())
+                .collect();
+            let bus = bus.lock().unwrap();
+            let warnings = if ids.is_empty() {
+                let all: Vec<Uuid> = bus.ir().nodes.keys().copied().collect();
+                helpers::spacing_warnings(bus.ir(), &all, min)
+            } else {
+                helpers::spacing_warnings(bus.ir(), &ids, min)
+            };
+            let out = serde_json::json!({"ok": true, "warnings": warnings});
+            respond_json(request, 200, out.to_string());
+            continue;
+        }
+        if method == Method::Post
+            && (url == "/api/helpers/array"
+                || url == "/api/helpers/align"
+                || url == "/api/helpers/distribute")
+        {
+            let body = read_body(&mut request);
+            let parsed = match serde_json::from_str::<serde_json::Value>(&body) {
+                Ok(v) => v,
+                Err(e) => {
+                    respond_json(
+                        request,
+                        400,
+                        serde_json::json!({"ok": false, "error": format!("بدنهٔ درخواست خراب است: {e}")})
+                            .to_string(),
+                    );
+                    continue;
+                }
+            };
+            let mut bus = bus.lock().unwrap();
+            let result: Result<Vec<sanforge_core::Command>, Vec<sanforge_core::Issue>> =
+                if url == "/api/helpers/array" {
+                    let source = parsed
+                        .get("source")
+                        .and_then(|v| v.as_str())
+                        .and_then(|s| Uuid::parse_str(s).ok());
+                    let count = parsed
+                        .get("count")
+                        .and_then(|v| v.as_u64())
+                        .map(|v| v.clamp(1, 64) as usize)
+                        .unwrap_or(4);
+                    let off = parsed.get("offset");
+                    let offset = sanforge_core::Vec3::new(
+                        off.and_then(|o| o.get("x"))
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(5.0) as f32,
+                        off.and_then(|o| o.get("y"))
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(0.0) as f32,
+                        off.and_then(|o| o.get("z"))
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(0.0) as f32,
+                    );
+                    match source {
+                        Some(source) => {
+                            let ids: Vec<Uuid> = (0..count).map(|_| Uuid::new_v4()).collect();
+                            helpers::array_commands(bus.ir(), source, count, offset, &ids)
+                        }
+                        None => Err(vec![sanforge_core::Issue::new(
+                            "source_required",
+                            "برای ساخت ردیف اول یک آیتم رو انتخاب کن.",
+                        )]),
+                    }
+                } else {
+                    let ids: Vec<Uuid> = parsed
+                        .get("ids")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|v| v.as_str().and_then(|s| Uuid::parse_str(s).ok()))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let axis = parsed
+                        .get("axis")
+                        .and_then(|v| v.as_str())
+                        .and_then(Axis::parse)
+                        .unwrap_or(Axis::X);
+                    if url == "/api/helpers/align" {
+                        let mode = match parsed.get("mode").and_then(|v| v.as_str()) {
+                            Some("max") => AlignMode::Max,
+                            Some("center") => AlignMode::Center,
+                            _ => AlignMode::Min,
+                        };
+                        helpers::align_commands(bus.ir(), &ids, axis, mode)
+                    } else {
+                        helpers::distribute_commands(bus.ir(), &ids, axis)
+                    }
+                };
+            match result {
+                Ok(commands) => {
+                    if commands.is_empty() {
+                        let out =
+                            serde_json::json!({"ok": false, "error": "چیزی برای تغییر لازم نبود."});
+                        respond_json(request, 200, out.to_string());
+                        continue;
+                    }
+                    let label = if url == "/api/helpers/array" {
+                        "ساخت ردیف"
+                    } else if url == "/api/helpers/align" {
+                        "تراز کردن"
+                    } else {
+                        "پخش یکنواخت"
+                    };
+                    match bus.execute(Transaction::human(label, commands)) {
+                        Ok(changes) => {
+                            let out = serde_json::json!({
+                                "ok": true,
+                                "changes": changes,
+                                "state": bus.snapshot(),
+                            });
+                            respond_json(request, 200, out.to_string());
+                        }
+                        Err(issues) => {
+                            let out = serde_json::json!({"ok": false, "issues": issues});
+                            respond_json(request, 422, out.to_string());
+                        }
+                    }
+                }
+                Err(issues) => {
+                    let out = serde_json::json!({"ok": false, "issues": issues});
+                    respond_json(request, 422, out.to_string());
+                }
             }
             continue;
         }

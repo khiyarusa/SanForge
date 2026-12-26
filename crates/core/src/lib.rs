@@ -8,6 +8,7 @@ pub mod bus;
 pub mod canonical;
 pub mod codegen;
 pub mod command;
+pub mod helpers;
 pub mod ir;
 pub mod mapdata;
 pub mod realgta;
@@ -20,6 +21,9 @@ pub mod txd;
 pub use bus::{Actor, BusSnapshot, ChangeSet, CommandBus, HistoryEntry, Transaction};
 pub use canonical::{canonical_json, canonical_pretty, canonical_value, from_canonical};
 pub use command::Command;
+pub use helpers::{
+    align_commands, array_commands, distribute_commands, spacing_warnings, AlignMode, Axis,
+};
 pub use ir::{DatabaseKind, Ir, IrNode, Issue, Node, ProjectMeta, Target, Vec3};
 pub use mapdata::{height_at, Catalog};
 pub use store::ProjectStore;

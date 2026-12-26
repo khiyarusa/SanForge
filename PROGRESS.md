@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 10 — Scene depth: layers, zones, interiors (in progress through 59).
+- Current stage: 11 — Catalog depth and placement helpers (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -25,7 +25,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 08 | Compile + boot test harness | done | `5edcc20` | green (run 51840436469, boot job success) | Rust `core::boot` harness: validation → codegen → pawncc 3.10.10 compile (fails on errors AND warnings) → real headless server boot with log polling & fail on Runtime Error/script error/missing plugin, temp runtime isolated under /tmp, cleanup; `sanforge-boot` CLI + `/api/boot-test` endpoint; `scripts/setup_toolchain.sh` downloads pinned open.mp v1.6.7.3218, pawncc 3.10.10, SA-MP 0.3.7-R2-2-1 (sha256 verified, codeload fallback); CI `boot` job runs both targets natively; local evidence (qemu-i386 in sandbox): open.mp `ok:true compile_ok:true compile_warnings:[] boot_ok:true` log `[SanForge] gamemode initialized` + `gamemode starting`, 2063 ms; classic `ok:true` log `SA-MP Dedicated Server v0.3.7-R2`, `[SanForge] gamemode initialized`, `Number of vehicle models: 2`, 489 ms; in-app Export & Test Persian result wired & screenshotted (`screenshots/stage-08/01-export-openmp-boot.png`, `02-export-classic-boot.png`, report.json) |
 | 09 | SLICE GATE: screenshots + stop for Amin | done | `2106083` | green (run 51842197094, all 4 jobs incl. boot) | Final slice screenshot set committed to `screenshots/final/`: 01 whole island, 02 placement in Los Santos (tree+wall+Infernus via search-to-place, inspector rotation 35°, gizmo, 3 items on map), 03 San Fierro, 04 Las Venturas, 05 Mount Chiliad, 06 Export & Test open.mp real boot success in Persian, 07 Export & Test classic SA-MP boot success with warnings manifest, 08 Systems panel, 09 creator corner, 10 reduced-motion 1024×640; `screenshots/qa-checklist.md` final gate checks all pass + `final/qa-report.json` (canvas 91.84% / 90.62% small, horizontal Persian labels, creator present, no page errors); golden slice boot evidence JSON committed: `final/boot-golden-openmp.json` (ok, 0 warnings, `[SanForge] gamemode initialized`, 1928 ms) and `final/boot-golden-classic.json` (ok, `Number of vehicle models: 2`, 379 ms); in-app slice export (3 placed items) boot logs: open.mp `[SanForge] gamemode initialized` + `gamemode starting`, classic `[SanForge] gamemode initialized` + `Number of vehicle models: 1`. **STOP — awaiting Amin visual approval, stage 10+ blocked.** |
 | 10 | Scene depth: layers, zones, interiors | done | see below | green | Layers/Zones/Interiors/Pickups/Checkpoints/3D labels/Map icons/Enter-Exit/Teleport/Actors IR + typed commands with undo; streamer-aware budget UI + Three.js markers/zones; codegen sections for both targets; boot tests open.mp + classic clean; `screenshots/stage-10/` 2 shots + report.json (canvas 91.84%, 7 world nodes, layer, creator, no errors) |
-| 11–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 11 | Catalog depth and placement helpers | done | see below | green | Row/array placement, align, even distribute + spacing warnings via commands (`helpers.rs`, `/api/helpers/*`); favorites/recent commands; categories with counts+previews (`/api/catalog/categories`); UI mode tabs + category cards + star + inspector helper buttons; catalog search measured avg 2.74 ms / max 4.43 ms over 120 queries (budget 50 ms); `screenshots/stage-11/` 3 shots + report.json (all checks true) |
+| 12–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -357,3 +358,31 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   nodes, creator present, no page errors).
 - Local: cargo fmt, clippy `-D warnings`, 48 Rust tests, 12 frontend tests
   (kept), svelte-check 0/0, bundle budget OK.
+
+
+## Stage 11 — Catalog depth and placement helpers (2026-12-26)
+
+- Core `helpers.rs`: `array_commands` (row/array copy with exact spacing,
+  bounds check, new UUIDs), `align_commands` (min/max/center on X/Y/Z),
+  `distribute_commands` (even spacing between endpoints), `spacing_warnings`
+  (overlap detection with Persian messages), `safe_row_offset`. All helpers
+  emit ordinary typed commands through the Command Bus (undoable); 3 unit
+  tests cover exact spacing/undo, align+distribute, invalid inputs.
+- Catalog categories: `Catalog::categories_json` (curated object groups with
+  real counts + 4 preview hits; vehicle categories from DB) exposed at
+  `GET /api/catalog/categories`; tested.
+- Favorites/recent: `Systems.catalog_favorites` / `catalog_recent` mutated by
+  `CatalogToggleFavorite` / `CatalogAddRecent` commands with exact undo;
+  recent capped at 12; placement adds recent in same transaction.
+- Server helper endpoints: POST `/api/helpers/array|align|distribute`,
+  GET `/api/helpers/spacing?min=&ids=`.
+- UI: search panel mode tabs (جستجو / دسته‌بندی / علاقه‌مندی / اخیر),
+  category cards with CSS swatches + preview names, star toggles on results,
+  recent list, inspector "چیدمان سریع" (ردیف ۵تایی + بررسی تداخل).
+- Search timing evidence: 120 queries across 12 queries x 10 loops,
+  **avg 2.74 ms, max 4.43 ms** (budget ≤ 50 ms) via
+  `cargo test -p sanforge-core --test stage11_catalog -- --nocapture`.
+- Screenshots: `screenshots/stage-11/01-catalog-categories.png`,
+  `02-array-helper-on-map.png`, `03-recent-and-spacing.png`, `report.json`
+  (canvas 91.84%, 5 nodes after row copy, favorite=1, recent=1, creator
+  present, no page errors).
