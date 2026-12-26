@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 37 — next stage (in progress through 59).
+- Current stage: 38 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -51,7 +51,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 34 | MySQL option + database tooling | done | see below | green | SQLite/MySQL schema generator (`mysql_schema.sql`, README-MYSQL-FA.md, manifest database + plugin warnings/feature note); `db.rs` table parity diff, additive migration (no drops), columns viewer; `/api/db/schema`; UI ExportTools DB tab with SQLite/MySQL toggle + table list + parity status; tests table parity/migration/viewer; MySQL full-RP fixture boots clean both targets; boot JSONs + screenshot/report stage-34 |
 | 35 | Admin, moderation, anti-cheat basics | done | see below | green | Admin codegen expanded: SF_IsAdmin, SF_AdminJail/Freeze/Spectate, SF_Report, weapon check, teleport & speed sanity hooks with honest documented limits, /report /jail /freeze /spectate commands; AdminConfig validation (owner/default levels, speed) & undo; codegen contains all hooks both targets; full_rp fixture boots clean both targets 0 warnings; 2 tests |
 | 36 | World atmosphere and dynamic systems | done | see below | green | Atmosphere/minigames templates wire weather cycles, ambience zones, speed/time/weather codegen, race checkpoints/routes; atmosphere validation tests (empty weather/interval, ambience invalid, missing race checkpoint); 2 tests; full_rp boots with SetWeather/races both targets |
-| 37–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 37 | Validation depth and fix-it actions | done | see below | green | `validation.rs` issue summary grouped by area + fix_commands/fix_all_commands atomic Command-Bus fixes (rename/coords/rot/jobs/shops/houses/items/missions/layers/factions/dialog truncate/accounts); `/api/validation/suite` + `/api/validation/fix`; Issue Center UI in ExportTools with summary chips, clean state checklist, issue list + fix-all; 3 tests incl. 50-case proptest Persian messages & fix validity; screenshot stage-37 + report |
+| 38–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -605,3 +606,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 36 — World atmosphere and dynamic systems (2026-12-26)
 
 - Atmosphere/minigames templates wire weather cycles, ambience zones, speed/time/weather codegen, race checkpoints/routes; atmosphere validation tests (empty weather/interval, ambience invalid, missing race checkpoint); 2 tests; full_rp boots with SetWeather/races both targets.
+
+
+## Stage 37 — Validation depth and fix-it actions (2026-12-26)
+
+- `validation.rs` issue summary grouped by area + fix_commands/fix_all_commands atomic Command-Bus fixes (rename/coords/rot/jobs/shops/houses/items/missions/layers/factions/dialog truncate/accounts); `/api/validation/suite` + `/api/validation/fix`; Issue Center UI in ExportTools with summary chips, clean state checklist, issue list + fix-all; 3 tests incl. 50-case proptest Persian messages & fix validity; screenshot stage-37 + report.
