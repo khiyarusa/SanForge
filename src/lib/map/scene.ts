@@ -1150,6 +1150,14 @@ export class SanAndreasScene {
     this.startFlight(target.clone().add(offset), target, duration);
   }
 
+  /** Places the camera at an exact pose (used by fixture QA / guided views). */
+  setCameraPose(pos: [number, number, number], target: [number, number, number]): void {
+    this.flight = null;
+    this.camera.position.set(pos[0], pos[1], pos[2]);
+    this.controls.target.set(target[0], target[1], target[2]);
+    this.controls.update();
+  }
+
   setAutoRotate(enabled: boolean): void {
     this.controls.autoRotate = enabled;
     this.controls.autoRotateSpeed = 0.55;

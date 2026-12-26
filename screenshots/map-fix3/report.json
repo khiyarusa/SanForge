@@ -1,0 +1,35 @@
+{
+  "fixture": true,
+  "note": "Synthetic GTA fixture folder with original procedural meshes/textures — NOT a GTA installation and no Rockstar data",
+  "checks": {
+    "fixtureBannerVisible": true,
+    "connectPanelVisible": true,
+    "canvasAtLeast90": true,
+    "threeTexturedModels": true,
+    "sixInstancesRendered": true,
+    "noMissingTextures": true,
+    "noPendingTextures": true,
+    "textureCacheWithinLimit": true,
+    "uiStatesTxdTextures": true,
+    "noPageErrors": true
+  },
+  "stats": {
+    "models": 3,
+    "instances": 6,
+    "triangles": 28,
+    "texturedModels": 3,
+    "pendingTextures": 0,
+    "missingTextures": 0,
+    "textureCacheSize": 3,
+    "textureCacheLimit": 48
+  },
+  "metrics": {
+    "canvasShare": 0.9184,
+    "banner": "حالت آزمایشی — دادهٔ ساختگی (مش و تکسچر ساختگی)؛ این نصب GTA نیست",
+    "panelVisible": true,
+    "textureText": "تکسچر TXD: ۳ از ۳ مدل",
+    "fixtureMode": true
+  },
+  "connectedText": "وصل شد • ۳ مدل • ۶ نمونه •\n          ۲۸ مثلث IDE ۱ • IPL ۱ • IMG\n          ۶ تکسچر TXD: ۳ از ۳ مدل   برگرد به نقشهٔ پیش‌فرض",
+  "pageErrors": []
+}
