@@ -59,6 +59,10 @@ pub fn health() -> serde_json::Value {
     serde_json::json!({
         "ok": true,
         "version": SANFORGE_VERSION,
+        "signed": false,
+        "unsigned": true,
+        "platform": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
         "primaryTarget": "open.mp",
         "compatTarget": "SA-MP classic",
         "pins": {

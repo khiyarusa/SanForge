@@ -786,3 +786,27 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
   deepening, open.mp + classic parity, security/a11y, v2.0.0 release).
   CI stage-file count updated 60 → 80. No stage 60+ work claimed yet;
   stage done still = pushed commit + green CI + PROGRESS evidence.
+
+## Stage 60 — Windows unsigned installer in CI (2026-12-26)
+
+- Desktop shell made real: `crates/server` split into reusable lib
+  (`run_blocking` / `spawn_server`); `src-tauri` embeds the same Rust HTTP
+  bridge on a random local port injected via initialization script, loads the
+  built Svelte UI, and supports `--headless-serve --port --dist` for CI smoke.
+  Added original brand icons, CSP for localhost API, fetch base shim, and
+  unsigned notice (FA+EN) in Help + creator card. `health()` reports
+  `signed:false`, `unsigned:true`, platform/arch.
+- CI: new `desktop-windows` job builds unsigned Tauri NSIS bundle on
+  `windows-latest`, stages portable zip + installer via
+  `scripts/stage-windows.mjs` (`scripts/zip-pack.mjs`, deterministic store ZIP),
+  writes `manifest-windows-x64.json` (`signed:false`, `notarized:false`, honest
+  notes), smoke-tests packaged exe (`scripts/smoke-desktop.mjs`: health version,
+  signed flags, open.mp primary, creator corner in served bundle), and enforces
+  ≤60 MB installer budget.
+- Tests: cargo fmt/clippy/tests green locally (53 unit + integration),
+  `npm run check` 0/0, 14 frontend tests, build/budget 1596.9 KiB, perf-gate,
+  secret-scan 321 files clean.
+- Screenshots `screenshots/stage-60/01-unsigned-note-fa.png`,
+  `02-unsigned-note-en.png`, `report.json` (all checks true: FA/EN unsigned
+  note, SmartScreen text, creator corner, canvas 91.84%, no page errors).
+- Commit/CI: pending push (filled after CI run).

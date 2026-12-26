@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatCount } from '$lib/format';
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
   const guides = [
     { title: '۱. نقشه و چیدمان', body: 'از جستجو یا دسته‌بندی روی نقشه آبجکت و ماشین بذار. با کلیک انتخاب کن، با کشیدن جابه‌جا کن و با پنل ویژگی‌ها بچرخون. ردیف ۵تایی و بررسی تداخل توی همون پنل هست.' },
     { title: '۲. سیستم‌های بازی', body: 'از بخش «سیستم‌ها» پک آماده اعمال کن یا خودت شغل، دسته، فروشگاه، خانه، ماشین، آیتم، پلیس و مأموریت بساز. همه‌چیز روی یک IR و قابل واگرده.' },
@@ -41,6 +42,16 @@
   <div class="guide-card">
     <strong>دربارهٔ داده‌ها و امنیت</strong>
     <p>هیچ دارایی راک‌استاری توزیع نمی‌شه. نقشهٔ پیش‌فرض از منابع عمومی دارای لایسنس استخراج شده و حالت واقعی فقط پوشهٔ GTA خودت رو می‌خونه. کلید API فقط در کی‌چین سیستم می‌مونه.</p>
+  </div>
+  <div class="guide-card unsigned-note" data-lang={lang}>
+    <strong>{lang === 'en' ? 'Unsigned build (honest note)' : 'نصب‌کننده امضا نشده است'}</strong>
+    {#if lang === 'en'}
+      <p class="note-fa" dir="rtl">این نسخه امضا نشده (unsigned) و بدون notarization است؛ تا وقتی امین گواهی امضا تهیه نکرده، صادقانه همین‌طور برچسب می‌خوره.</p>
+      <p dir="ltr">This build is unsigned and not notarized. On Windows, SmartScreen may show a warning: choose “More info” → “Run anyway”. On macOS, right-click the app → Open. No certificate was bought or faked.</p>
+    {:else}
+      <p dir="rtl">این نسخه امضا نشده (unsigned) و بدون notarization است؛ تا وقتی امین گواهی امضا تهیه نکرده، صادقانه همین‌طور برچسب می‌خوره.</p>
+      <p dir="ltr">Unsigned build: on Windows SmartScreen may warn — choose “More info” → “Run anyway”. On macOS right-click the app → Open.</p>
+    {/if}
   </div>
   <div class="row">
     <button class="mini" onclick={checkUpdate}>بررسی به‌روزرسانی (اختیاری)</button>

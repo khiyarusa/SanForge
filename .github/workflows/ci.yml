@@ -116,3 +116,39 @@ jobs:
             boot-mysql-classic.json
             boot-stage14-openmp.json
             boot-stage14-classic.json
+
+  desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - name: Build Tauri Windows NSIS bundle (unsigned)
+        run: npx tauri build --bundles nsis
+      - name: Stage portable zip + unsigned manifest
+        run: node scripts/stage-windows.mjs
+      - name: Smoke test packaged desktop app (health + creator corner)
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PKG="release/stage-windows-${VERSION}/sanforge-${VERSION}-windows-x64"
+          node scripts/smoke-desktop.mjs --exe "$PKG/SanForge.exe" --dist "$PKG/dist" --port 4821 --version "$VERSION" | tee release/windows-smoke.json
+      - name: Check installer budget (<= 60 MB)
+        shell: bash
+        run: |
+          node -e "const fs=require('fs');const f=fs.readdirSync('release').find(n=>/windows.*setup\\.exe$/.test(n));const s=fs.statSync('release/'+f).size;console.log(f,s);if(s>60*1024*1024)process.exit(1)"
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: |
+            release/*windows*.zip
+            release/*windows*.exe
+            release/manifest-windows-x64.json

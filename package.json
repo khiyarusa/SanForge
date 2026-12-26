@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@tauri-apps/cli": "2.13.1",
     "@types/node": "26.6.12",
     "@types/three": "0.188.0",
     "playwright-core": "1.66.1",

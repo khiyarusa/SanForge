@@ -1,0 +1,15 @@
+{
+  "errors": [],
+  "checks": {
+    "faMentionsUnsigned": true,
+    "enMentionsUnsigned": true,
+    "enMentionsSmartScreen": true,
+    "creatorPresent": true,
+    "canvasAtLeast90": true,
+    "horizontalPersian": true,
+    "noPageErrors": true
+  },
+  "faExcerpt": "نصب‌کننده امضا نشده است\n\nاین نسخه امضا نشده (unsigned) و بدون notarization است؛ تا وقتی امین گواهی امضا تهیه نکرده، صادقانه همین‌طور برچسب می‌خوره.\n\nUnsigned build: on Windows SmartScreen may warn — choose “More info” → “Run anyway”. On macOS right-click the app → Open.",
+  "enExcerpt": "Unsigned build (honest note)\n\nاین نسخه امضا نشده (unsigned) و بدون notarization است؛ تا وقتی امین گواهی امضا تهیه نکرده، صادقانه همین‌طور برچسب می‌خوره.\n\nThis build is unsigned and not notarized. On Windows, SmartScreen may show a warning: choose “More info” → “Run anyway”. On macOS, right-click the",
+  "canvasShare": 0.9184
+}

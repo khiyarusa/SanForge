@@ -28,7 +28,7 @@ Runtime Error 19 = missing plugin/function.
 
 | Tool | Pinned | Use | License |
 |---|---|---|---|
-| Tauri | 2.2.5 | desktop shell | MIT/Apache-2.0 |
+| Tauri | 2.2.5 (crate range `^2.2.5`; CLI `@tauri-apps/cli` **2.13.1** pinned 2026-12-26, MIT) | desktop shell + Windows NSIS / macOS DMG bundling | MIT/Apache-2.0 |
 | Rust | 1.101.0 (stable toolchain, 2026-12-22) | heavy core | MIT/Apache-2.0 |
 | Svelte | 5.63.0 | UI | MIT |
 | Vite | 8.4.6 | frontend build | MIT |
@@ -99,7 +99,8 @@ property-tested.
 - **NPM (stage 26):** `codemirror`, `@codemirror/view`, `@codemirror/state`,
   `@codemirror/lang-cpp` (MIT) added for lazy-loaded direct code editing;
   loaded as a separate chunk after user opens the Code tab.
-- **Signing (stage 51):** release builds are unsigned and labelled honestly;
+- **Tauri icons (stage 60):** generated original brand icons in `src-tauri/icons/` (project-owned, not Rockstar art); NSIS/DMG bundler downloads only Tauri's own tooling, no game assets.
+- **Signing (stage 51/60):** release builds are unsigned and labelled honestly;
   code signing certificates are an owner item. The Linux portable artifact is
   a tar.gz under the 60 MB installer budget; Tauri desktop bundling config is
   present (`src-tauri/`).

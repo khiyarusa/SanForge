@@ -31,3 +31,18 @@
 - Tauri desktop installer config is kept in `src-tauri/` (Windows first);
   building signed installers requires the Tauri bundler and Amin's signing
   certificate, so the portable build is labelled unsigned.
+
+## v2 desktop packaging (stages 60+)
+
+- The Tauri 2 desktop shell (`src-tauri/`) embeds the exact same Rust HTTP
+  bridge (`sanforge-server::spawn_server`) and loads the built Svelte UI; it
+  injects the random local API port before page scripts run. `--headless-serve`
+  lets CI smoke-test the packaged binary (`scripts/smoke-desktop.mjs`).
+- Windows CI (`desktop-windows` job on `windows-latest`) builds
+  `npx tauri build --bundles nsis` unsigned, stages
+  `sanforge-<ver>-windows-x64-portable.zip` + `sanforge-<ver>-windows-x64-setup.exe`
+  with `scripts/stage-windows.mjs`, writes `manifest-windows-x64.json`
+  (`signed:false`, `notarized:false`), smokes health/version/creator-corner and
+  enforces the 60 MB installer budget. No certificate is bought, started or faked.
+- Headless smoke on the packaged exe checks `/api/health` (`version`, `signed:false`,
+  `primaryTarget: open.mp`) and serves the built bundle containing the creator corner.

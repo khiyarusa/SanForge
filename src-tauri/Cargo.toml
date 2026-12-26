@@ -3,7 +3,7 @@ name = "sanforge-app"
 version = "1.0.0"
 edition = "2021"
 license = "MIT"
-description = "SanForge desktop shell (Tauri 2) wrapping sanforge-core"
+description = "SanForge desktop shell (Tauri 2) wrapping the SanForge Rust core"
 
 [lib]
 name = "sanforge_app_lib"
@@ -17,5 +17,6 @@ tauri = { version = "2.2.5", features = [] }
 serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0.134"
 sanforge-core = { path = "../crates/core" }
+sanforge-server = { path = "../crates/server" }
 
 [workspace]

@@ -414,6 +414,7 @@
           <p>کارگاه ساخت سرور سن آندریاس؛ نقشه، سیستم‌ها و خروجی open.mp و SA-MP کلاسیک.</p>
           <span>سازنده: امین</span>
           <span dir="ltr">Map data: OpenSanAndreasMap (CC BY-SA 3.0)</span>
+          <span class="unsigned-mini" dir="ltr">Unsigned build — not code-signed</span>
         </div>
       {/if}
     </div>
@@ -523,7 +524,7 @@
         {:else if activeArea === 'ai'}
           <AiPanel />
         {:else if activeArea === 'help'}
-          <HelpPanel />
+          <HelpPanel {lang} />
         {:else if activeArea === 'export'}
           <ExportTools />
           <div class="target-cards">
