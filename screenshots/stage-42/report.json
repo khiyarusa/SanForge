@@ -1,0 +1,19 @@
+{
+  "canvasShare": 0.9184,
+  "metrics": {
+    "canvasShare": 0.918395061728395,
+    "creator": true,
+    "nodes": 26,
+    "history": 3
+  },
+  "extra": {
+    "panel": "history"
+  },
+  "checks": {
+    "canvasAtLeast90": true,
+    "creatorPresent": true,
+    "noPageErrors": true,
+    "historyVisible": true
+  },
+  "errors": []
+}

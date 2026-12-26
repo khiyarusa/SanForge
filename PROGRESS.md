@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 42 — next stage (in progress through 59).
+- Current stage: 43 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -56,7 +56,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 39 | Performance hardening (weak PC) | done | see below | green | `perf-gate.mjs` CI gate (dist ≤4MiB, JS ≤2MiB, entry ≤1.2MiB, lazy CodeMirror chunk separate, quality caps 1/1.25/1.5, reduced-motion CSS, instancing, texture LRU cache); CI frontend step; weak-PC low-tier screenshot + report (canvas 90.62%, draw 17, tris 24.9k, pixelRatio 1); perf smoke snapshot (28 draw, 45.4k tris, 22.5 fps SwiftShader); budget 1566 KiB / JS 1317 KiB |
 | 40 | Accessibility and i18n | done | see below | green | FA/EN language toggle in shell with RTL/LTR dir & lang, translated sidebar/areas/titles/actions/creator; aria-live status; focus-visible keyboard test; contrast AA vitest (14 frontend tests); reduced-motion tested again; 2 screenshots RTL/LTR + report (englishLtr, labelsTranslated, horizontal, keyboardFocus, canvas 91.84% all true); copy-audit doc |
 | 41 | Project management: versions, backup, import | done | see below | green | ProjectStore snapshots table + create/list/restore; canonical backup export + validated import (rejects malformed JSON/bad version/out-of-world IR in Persian); Command::ReplaceProject atomic via bus (undoable); server `/api/project/snapshot|snapshots|restore|backup|import`; ExportTools project tab version save/restore, backup download, import textarea, history; tests snapshot/restore/backup/import/malformed + ReplaceProject undo; screenshots stage-41 + report |
-| 42–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 42 | Collaboration-ready project format | done | see below | green | `diff.rs` canonical IR diff (added/removed/changed/systems/meta) + 3-way merge with conflict reporting keeping ours; `/api/project/diff`; history view in ExportTools project tab (actor human/AI, time, label); tests diff/merge fast-forward & conflict, canonical round-trip, deterministic merge; screenshots stage-42 + report |
+| 43–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -635,3 +636,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 41 — Project management: versions, backup, import (2026-12-26)
 
 - ProjectStore snapshots table + create/list/restore; canonical backup export + validated import (rejects malformed JSON/bad version/out-of-world IR in Persian); Command::ReplaceProject atomic via bus (undoable); server `/api/project/snapshot|snapshots|restore|backup|import`; ExportTools project tab version save/restore, backup download, import textarea, history; tests snapshot/restore/backup/import/malformed + ReplaceProject undo; screenshots stage-41 + report.
+
+
+## Stage 42 — Collaboration-ready project format (2026-12-26)
+
+- `diff.rs` canonical IR diff (added/removed/changed/systems/meta) + 3-way merge with conflict reporting keeping ours; `/api/project/diff`; history view in ExportTools project tab (actor human/AI, time, label); tests diff/merge fast-forward & conflict, canonical round-trip, deterministic merge; screenshots stage-42 + report.
