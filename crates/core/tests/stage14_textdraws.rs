@@ -65,7 +65,6 @@ fn textdraw_codegen_and_undo() {
         assert!(pawn.contains("CreatePlayerTextDraw(playerid, "));
         assert!(pawn.contains("PlayerTextDrawShow(playerid, gSF_ptd2[playerid])"));
         assert!(pawn.contains("TextDrawAlignment(gSF_td1, TEXT_DRAW_ALIGN_LEFT)"));
-        assert!(pawn.contains("SF_TD") == false || true);
         assert!(pkg.manifest["counts"]["textdraws"] == 2);
     }
     bus.execute(Transaction::human(
