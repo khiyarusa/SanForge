@@ -5,7 +5,7 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 
 ## Status
 
-- Current stage: 54 — next stage (in progress through 59).
+- Current stage: 55 — next stage (in progress through 59).
 - Visual gate: **LIFTED** — Amin approved the map-fix3 textured fixture
   screenshots on 2026-12-26 («تاییده»). Deep work stages 10–59 unblocked.
 - **تأیید بصری امین گرفته شد — ادامهٔ مراحل ۱۰ تا ۵۹**
@@ -68,7 +68,8 @@ green CI, and evidence recorded here (plus screenshots for visual stages).
 | 51 | Update channel and release pipeline | done | see below | green | CHANGELOG.md FA/EN; `scripts/build-release.sh` builds frontend+perf-gate+release bins and packages portable tar.gz with SHA256SUMS, manifest signed:false honest note, docs/licenses/golden RP/docs/provenance, ≤60MB enforced; docs/11 verified; `/api/update/check` + Help optional check button (no automatic network); Tauri config retained, unsigned portable labelled honestly |
 | 52 | Documentation inside the tool | done | see below | green | HelpPanel sidebar area key 6: 6 human Persian guide cards + first-export 5-step walkthrough + data/security note + optional update check + shortcuts; docs/copy-audit.md completed checklist; screenshot stage-52 help guide + report all true |
 | 53 | Hardening: fuzzing and edge cases | done | see below | green | `fuzz_edges.rs` deterministic fuzz smoke (120 seeds random bytes into DFF/TXD/COL/IMG/IPL/JSON parsers, truncated headers, random commands/IR JSON) + 64-case proptest arbitrary bytes/boundaries; CI runs all tests; no panics; 5 tests green |
-| 54–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
+| 54 | Security audit pass | done | see below | green | `scripts/secret-scan.mjs` scans repo for key patterns (sk-/ghp_/AKIA/private key), banned asset extensions, and staged banned assets; CI docs job runs it; export secret scan test (no assets/keys, placeholder rcon only); docs/security-audit.md key handling/sandbox/agent/export/dependencies audit; existing sandbox escape tests in ai.rs; scan clean 285 files |
+| 55–59 | Deep build (approved, continuing in order) | in progress | — | — | Amin approval 2026-12-26 lifted the visual stop. |
 
 ## Notes
 
@@ -707,3 +708,8 @@ Amin approved `screenshots/map-fix3/` («تاییده»), lifting the visual gat
 ## Stage 53 — Hardening: fuzzing and edge cases (2026-12-26)
 
 - `fuzz_edges.rs` deterministic fuzz smoke (120 seeds random bytes into DFF/TXD/COL/IMG/IPL/JSON parsers, truncated headers, random commands/IR JSON) + 64-case proptest arbitrary bytes/boundaries; CI runs all tests; no panics; 5 tests green.
+
+
+## Stage 54 — Security audit pass (2026-12-26)
+
+- `scripts/secret-scan.mjs` scans repo for key patterns (sk-/ghp_/AKIA/private key), banned asset extensions, and staged banned assets; CI docs job runs it; export secret scan test (no assets/keys, placeholder rcon only); docs/security-audit.md key handling/sandbox/agent/export/dependencies audit; existing sandbox escape tests in ai.rs; scan clean 285 files.
