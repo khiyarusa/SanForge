@@ -1,0 +1,79 @@
+{
+  "schema": "sanforge-release-evidence/v1",
+  "stage": 78,
+  "kind": "beta",
+  "tag": "v2.0.0-beta.2",
+  "commit": "8890c7aba9d470cca0759c64cc104e21e990ca6e",
+  "version": "2.0.0-beta.2",
+  "release_url": "https://github.com/khiyarusa/SanForge/releases/tag/v2.0.0-beta.2",
+  "release_id": 499110675,
+  "ci_run": 52045180819,
+  "release_run": 52046248551,
+  "release_jobs": {
+    "linux": "success",
+    "windows": "success",
+    "macos": "success",
+    "finalize": "success",
+    "publish": "success"
+  },
+  "signed": false,
+  "notarized": false,
+  "published_at": "2026-12-27T02:51:39Z",
+  "smoke": {
+    "windows": "packaged SanForge.exe --headless-serve: health/version/signed:false/primaryTarget/creator corner passed (CI job windows)",
+    "macos": "packaged SanForge.app binary --headless-serve: health/version/signed:false/primaryTarget/creator corner passed (CI job macos)",
+    "linux": "portable tar.gz built by scripts/build-release.sh + perf-gate (CI job linux)"
+  },
+  "assets": [
+    {
+      "name": "sanforge-2.0.0-beta.2-linux-x64.tar.gz",
+      "size_bytes": 7087643,
+      "sha256": "ba7013475b6d6b2ea693c5b37f390a23703f93ff7030f9e0ad4c693cd768db2d"
+    },
+    {
+      "name": "sanforge-2.0.0-beta.2-windows-x64-setup.exe",
+      "size_bytes": 5753630,
+      "sha256": "ea60d5c38682daf6059c3d23306160e92e51424b52cb0503939460fe120d76db"
+    },
+    {
+      "name": "sanforge-2.0.0-beta.2-windows-x64-portable.zip",
+      "size_bytes": 25440552,
+      "sha256": "807e468175c645413de4535760792b1d780915264a6b9bd5b4436b09d1781dac"
+    },
+    {
+      "name": "sanforge-2.0.0-beta.2-macos-arm64.dmg",
+      "size_bytes": 7993103,
+      "sha256": "64476214b68e8c64b5f5a0205f404c2aa492ef5742bd0b47121a5328586d1ac9"
+    },
+    {
+      "name": "sanforge-2.0.0-beta.2-macos-arm64.zip",
+      "size_bytes": 8641673,
+      "sha256": "e586be70d5a4904cd043dab02c6d5154cbb3b6c4b9b2d17925cc4a9e325931e5"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size_bytes": 536,
+      "sha256": "bf96d89ac07272730f6fcc205e8a12e7d823e21093ea86b20b396a313b9af168"
+    },
+    {
+      "name": "release-manifest.json",
+      "size_bytes": 2543,
+      "sha256": "a1062a13d2696a9b90208468060681a520ff611093ade04d71dba4149dfe21d3"
+    },
+    {
+      "name": "manifest-linux-x64.json",
+      "size_bytes": 719,
+      "sha256": "9f887ecd8ffd6c8db3c75d7eb83347afc443d92cac96ea5aa3b73843226538b9"
+    },
+    {
+      "name": "manifest-windows-x64.json",
+      "size_bytes": 942,
+      "sha256": "f9128b2400445dd3363590e317e66ec578c437824cd1f2297ab0ae396401498f"
+    },
+    {
+      "name": "manifest-macos-arm64.json",
+      "size_bytes": 926,
+      "sha256": "1ca2db882c1b624204e25caf91dc7718985efa5160578d36182974b80a507ac3"
+    }
+  ]
+}
