@@ -23,6 +23,254 @@ pub const ALLOWED_EXTENSION_CAPABILITIES: &[&str] = &[
     "catalog.search",
 ];
 
+/// Denied plugin capabilities (sandbox never grants these — even when declared
+/// and approved, plugins cannot read the GTA folder, keys, filesystem, shell or
+/// network). Kept separate from the safe declarative capability whitelist.
+pub const DENIED_EXTENSION_CAPABILITIES: &[&str] = &[
+    "gta.read",
+    "gta.write",
+    "keyring.read",
+    "keyring.write",
+    "network.request",
+    "fs.read",
+    "fs.write",
+    "shell.exec",
+    "process.spawn",
+    "http.request",
+    "key.read",
+];
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct ExtensionPermissionInfo {
+    pub id: String,
+    pub label_fa: String,
+    pub label_en: String,
+    pub description_fa: String,
+    pub description_en: String,
+    pub allowed: bool,
+    pub approval_required: bool,
+    pub risk: String,
+}
+
+/// Permission catalog shown in the Plugin Manager UI (stage 75). Every plugin
+/// must declare its permissions in `capabilities`; safe ones require explicit
+/// user approval, sensitive ones (GTA folder, keyring, network, shell, fs) are
+/// always blocked by the sandbox.
+type PermissionRow = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    bool,
+    bool,
+    &'static str,
+);
+
+pub fn extension_permission_catalog() -> Vec<ExtensionPermissionInfo> {
+    let rows: &[PermissionRow] = &[
+        (
+            "command.propose",
+            "اعمال دستور تایپ‌شده",
+            "Apply typed commands",
+            "فقط دستورهای تایپ‌شدهٔ SanForge روی پروژه اجرا می‌شه؛ حذف و تغییر گسترده ممنوعه.",
+            "Only typed SanForge commands are applied to the project; deletes and broad edits are blocked.",
+            true,
+            true,
+            "safe",
+        ),
+        (
+            "template.apply",
+            "اعمال قالب آماده",
+            "Apply ready template",
+            "قالب‌های آمادهٔ خود SanForge رو با تأیید تو روی پروژه اعمال می‌کنه.",
+            "Applies SanForge's built-in templates to the project with your approval.",
+            true,
+            true,
+            "safe",
+        ),
+        (
+            "scene.inspect",
+            "خواندن خلاصهٔ صحنه",
+            "Inspect scene summary",
+            "فقط خلاصهٔ صحنه و آمار پروژه رو می‌خونه؛ چیزی رو تغییر نمی‌ده.",
+            "Reads only the scene summary and project stats; changes nothing.",
+            true,
+            true,
+            "safe",
+        ),
+        (
+            "catalog.search",
+            "جست‌وجو در کاتالوگ",
+            "Search catalog",
+            "فقط توی کاتالوگ عمومی آبجکت/ماشین جست‌وجو می‌کنه.",
+            "Searches only the public object/vehicle catalog.",
+            true,
+            true,
+            "safe",
+        ),
+        (
+            "gta.read",
+            "خواندن پوشهٔ GTA",
+            "Read GTA folder",
+            "پلاگین‌ها هیچ‌وقت به پوشهٔ GTA دسترسی ندارند؛ این قابلیت مسدوده.",
+            "Plugins never get access to the GTA folder; this capability is blocked.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "gta.write",
+            "نوشتن در پوشهٔ GTA",
+            "Write GTA folder",
+            "پوشهٔ GTA همیشه فقط‌خواندنیه؛ نوشتن از طرف پلاگین مسدوده.",
+            "The GTA folder is always read-only; plugin writes are blocked.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "keyring.read",
+            "خواندن کلید API",
+            "Read API key",
+            "کلید API فقط در کی‌رینگ سیستم می‌مونه و هیچ پلاگینی بهش دسترسی نداره.",
+            "API keys stay in the OS keyring only; no plugin can read them.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "keyring.write",
+            "نوشتن کلید API",
+            "Write API key",
+            "پلاگین اجازهٔ تغییر کلید API رو نداره.",
+            "Plugins cannot change API keys.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "network.request",
+            "ارتباط شبکه",
+            "Network request",
+            "پلاگین‌ها به شبکه وصل نمی‌شن؛ نه دانلود نه ارسال.",
+            "Plugins never touch the network; no downloads or uploads.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "fs.read",
+            "خواندن فایل",
+            "Read files",
+            "خواندن آزاد فایل‌های سیستم برای پلاگین‌ها مسدوده.",
+            "Free filesystem reads are blocked for plugins.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "fs.write",
+            "نوشتن فایل",
+            "Write files",
+            "نوشتن فایل روی سیستم از طرف پلاگین مسدوده.",
+            "Filesystem writes by plugins are blocked.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "shell.exec",
+            "اجرای دستور سیستمی",
+            "Run shell command",
+            "اجرای کد یا دستور سیستمی داخل پلاگین ممنوعه.",
+            "Running code or shell commands inside a plugin is forbidden.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "process.spawn",
+            "اجرای پردازش",
+            "Spawn process",
+            "پلاگین نمی‌تونه پردازش جدیدی راه بندازه.",
+            "Plugins cannot spawn processes.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "http.request",
+            "درخواست HTTP",
+            "HTTP request",
+            "درخواست HTTP از طرف پلاگین مسدوده.",
+            "HTTP requests by plugins are blocked.",
+            false,
+            true,
+            "blocked",
+        ),
+        (
+            "key.read",
+            "خواندن کلید",
+            "Read key",
+            "دسترسی به کلیدها مسدوده.",
+            "Key access is blocked.",
+            false,
+            true,
+            "blocked",
+        ),
+    ];
+    rows.iter()
+        .map(
+            |(id, lf, le, df, de, allowed, approval, risk)| ExtensionPermissionInfo {
+                id: (*id).to_string(),
+                label_fa: (*lf).to_string(),
+                label_en: (*le).to_string(),
+                description_fa: (*df).to_string(),
+                description_en: (*de).to_string(),
+                allowed: *allowed,
+                approval_required: *approval,
+                risk: (*risk).to_string(),
+            },
+        )
+        .collect()
+}
+
+/// Permission rows for one plugin: declared capabilities plus allowed/risk.
+pub fn extension_declared_permissions(ext: &ExtensionRef) -> Vec<Value> {
+    let catalog = extension_permission_catalog();
+    ext.capabilities
+        .iter()
+        .map(|cap| {
+            if let Some(info) = catalog.iter().find(|p| &p.id == cap) {
+                json!({
+                    "id": info.id,
+                    "label_fa": info.label_fa,
+                    "label_en": info.label_en,
+                    "description_fa": info.description_fa,
+                    "description_en": info.description_en,
+                    "allowed": info.allowed,
+                    "approval_required": info.approval_required,
+                    "risk": info.risk,
+                    "declared": true,
+                })
+            } else {
+                json!({
+                    "id": cap,
+                    "label_fa": cap,
+                    "label_en": cap,
+                    "description_fa": "قابلیت ناشناخته؛ سندباکس اجازه‌ش نمی‌ده.",
+                    "description_en": "Unknown capability; the sandbox denies it.",
+                    "allowed": false,
+                    "approval_required": true,
+                    "risk": "blocked",
+                    "declared": true,
+                })
+            }
+        })
+        .collect()
+}
+
 pub const ALLOWED_TOOLS: &[&str] = &[
     "plan.create",
     "scene.view",
@@ -1615,6 +1863,34 @@ pub fn validate_extension(ext: &ExtensionRef) -> Vec<Issue> {
     let mut issues = Vec::new();
     if ext.extension_id.trim().is_empty() {
         issues.push(Issue::new("extension_id_empty", "شناسهٔ افزونه خالیه."));
+    } else if ext.extension_id.len() > 64
+        || !ext
+            .extension_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        issues.push(Issue::new(
+            "extension_id_invalid",
+            "شناسهٔ افزونه فقط حروف انگلیسی، عدد، خط تیره و زیرخط تا ۶۴ کاراکتر قبول می‌کنه.",
+        ));
+    }
+    if ext.name_fa.trim().is_empty() {
+        issues.push(Issue::new(
+            "extension_name_empty",
+            "اسم افزونه نمی‌تونه خالی باشه.",
+        ));
+    }
+    if ext.capabilities.is_empty() {
+        issues.push(Issue::new(
+            "extension_permission_missing",
+            "افزونه باید حداقل یک قابلیت اعلام‌شده داشته باشه تا تأییدش ممکن باشه.",
+        ));
+    }
+    if ext.enabled && !ext.approved {
+        issues.push(Issue::new(
+            "extension_enable_unapproved",
+            "افزونه قبل از تأیید کاربر فعال شده؛ اول قابلیت‌هاش رو تأیید کن.",
+        ));
     }
     if ext.source_json.len() > 32_768 {
         issues.push(Issue::new(
@@ -1708,8 +1984,56 @@ pub fn extension_commands(ext: &ExtensionRef) -> Result<Vec<crate::command::Comm
         .collect()
 }
 
+/// Prepares an installed (approved, but not yet enabled) extension record.
+/// Used after the user clicks the explicit approval button in the Plugin
+/// Manager; never mutates the project by itself.
+pub fn approved_install_record(ext: &ExtensionRef) -> Result<ExtensionRef, Vec<Issue>> {
+    let issues = validate_extension(ext);
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    let mut installed = ext.clone();
+    installed.approved = true;
+    installed.enabled = false;
+    Ok(installed)
+}
+
+/// Builds the Command-Bus transaction that applies an installed, approved and
+/// enabled plugin's declarative blueprint. Only typed non-destructive commands
+/// are allowed; every command is validated by the bus and undoable.
+pub fn extension_blueprint_transaction(ext: &ExtensionRef) -> Result<Transaction, Vec<Issue>> {
+    let issues = validate_extension(ext);
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    if !ext.approved {
+        return Err(vec![Issue::new(
+            "extension_not_approved",
+            "این افزونه هنوز تأیید نشده؛ اول قابلیت‌هاش رو تأیید کن.",
+        )]);
+    }
+    if !ext.enabled {
+        return Err(vec![Issue::new(
+            "extension_disabled",
+            "این افزونه غیرفعاله؛ اول فعالش کن.",
+        )]);
+    }
+    let cmds = extension_commands(ext)?;
+    if cmds.is_empty() {
+        return Err(vec![Issue::new(
+            "extension_commands_empty",
+            "افزونه هیچ دستوری برای اعمال نداره.",
+        )]);
+    }
+    Ok(Transaction::human(
+        format!("اعمال افزونهٔ «{}»", ext.name_fa),
+        cmds,
+    ))
+}
+
 /// Queues an extension install proposal after sandbox manifest checks. The
-/// extension is only installed when the user explicitly approves it.
+/// extension is only installed when the user explicitly approves it; after
+/// approval it is installed disabled until the user enables it explicitly.
 pub fn propose_extension(session: &mut AiSession, ext: &ExtensionRef) -> Result<Uuid, Vec<Issue>> {
     let issues = validate_extension(ext);
     if !issues.is_empty() {
@@ -1717,7 +2041,7 @@ pub fn propose_extension(session: &mut AiSession, ext: &ExtensionRef) -> Result<
     }
     let mut installed = ext.clone();
     installed.approved = true;
-    installed.enabled = true;
+    installed.enabled = false;
     let tx = Transaction::ai(
         format!("نصب افزونهٔ «{}»", ext.name_fa),
         vec![crate::command::Command::ExtensionSet {

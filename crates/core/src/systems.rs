@@ -2135,6 +2135,15 @@ impl Systems {
                     ));
                 }
             }
+            if ext.enabled && !ext.approved {
+                issues.push(Issue::new(
+                    "extension_enable_unapproved",
+                    format!(
+                        "افزونهٔ «{}» بدون تأیید کاربر فعال شده؛ اول تأییدش کن.",
+                        ext.name_fa
+                    ),
+                ));
+            }
         }
 
         // Validate node payload-specific rules that need systems.

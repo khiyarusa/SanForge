@@ -6,10 +6,11 @@
   import EmptyState from './EmptyState.svelte';
   import Skeleton from './Skeleton.svelte';
   import PackPanel from './PackPanel.svelte';
+  import PluginManager from './PluginManager.svelte';
 
   let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
 
-  type Tab = 'validation' | 'db' | 'project' | 'server' | 'pack';
+  type Tab = 'validation' | 'db' | 'project' | 'server' | 'pack' | 'plugin';
   type Issue = { code: string; message_fa: string; node?: string };
   type Suite = {
     total: number;
@@ -292,6 +293,7 @@
     <button class={tab === 'project' ? 'etab active' : 'etab'} onclick={() => selectTab('project')}>پروژه و تاریخچه</button>
     <button class={tab === 'server' ? 'etab active' : 'etab'} onclick={() => selectTab('server')}>سرور و عیب‌یابی</button>
     <button class={tab === 'pack' ? 'etab active' : 'etab'} onclick={() => selectTab('pack')}>{lang === 'en' ? 'Packs' : 'پک‌ها'}</button>
+    <button class={tab === 'plugin' ? 'etab active' : 'etab'} onclick={() => selectTab('plugin')}>{lang === 'en' ? 'Plugins' : 'افزونه‌ها'}</button>
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
 
@@ -444,6 +446,8 @@
     </div>
   {:else if tab === 'pack'}
     <PackPanel {lang} />
+  {:else if tab === 'plugin'}
+    <PluginManager {lang} />
   {/if}
   </div>
   {/key}
@@ -452,7 +456,7 @@
 <style>
   .export-tools { margin-top: 14px; display: grid; gap: 10px; }
   .et-pane { display: grid; gap: 9px; }
-  .et-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .et-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
   .etab { font-family: inherit; font-size: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); color: #b8c8db; padding: 6px 2px; cursor: pointer; }
   .etab.active { background: rgba(84,220,208,0.14); border-color: rgba(84,220,208,0.4); color: #e7fffc; }
   .suite-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: #eef4fb; }

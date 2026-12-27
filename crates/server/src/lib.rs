@@ -1586,6 +1586,244 @@ fn handle_request(
         }
         return;
     }
+    if method == Method::Get && url == "/api/extensions/catalog" {
+        let out = serde_json::json!({
+            "ok": true,
+            "permissions": ai::extension_permission_catalog(),
+            "allowed_capabilities": ai::ALLOWED_EXTENSION_CAPABILITIES,
+            "denied_capabilities": ai::DENIED_EXTENSION_CAPABILITIES,
+            "note_fa": "هر افزونه باید قابلیت‌هاش رو صریح اعلام کنه و نصب/فعال‌سازی فقط با تأیید تو انجام می‌شه. دسترسی به پوشهٔ GTA، کلیدهای API، شبکه، فایل‌ها و شل برای افزونه‌ها همیشه بسته‌ست.",
+            "note_en": "Every plugin must declare its capabilities explicitly; install and enable only happen with your approval. GTA folder, API keys, network, files and shell are always blocked for plugins."
+        });
+        respond_json(request, 200, out.to_string());
+        return;
+    }
+    if method == Method::Post && url == "/api/extensions/preview" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = match serde_json::from_str(&body) {
+            Ok(v) => v,
+            Err(e) => {
+                respond_json(request, 400, serde_json::json!({"ok": false, "error": format!("درخواست پیش‌نمایش افزونه خراب است: {e}")}).to_string());
+                return;
+            }
+        };
+        let ext_val = parsed.get("extension").cloned().unwrap_or(parsed);
+        match serde_json::from_value::<sanforge_core::systems::ExtensionRef>(ext_val) {
+            Ok(ext) => {
+                let issues = ai::validate_extension(&ext);
+                let permissions = ai::extension_declared_permissions(&ext);
+                let commands_count = serde_json::from_str::<serde_json::Value>(&ext.source_json)
+                    .ok()
+                    .and_then(|v| {
+                        v.get("commands")
+                            .and_then(|c| c.as_array())
+                            .map(|a| a.len())
+                    })
+                    .unwrap_or(0);
+                let out = serde_json::json!({
+                    "ok": issues.is_empty(),
+                    "issues": issues,
+                    "permissions": permissions,
+                    "approval_required": true,
+                    "commands_count": commands_count,
+                    "preview_fa": if issues.is_empty() {
+                        format!("افزونه «{}» با {} قابلیت اعلام‌شده آمادهٔ تأییده؛ فقط دستورهای تایپ‌شده اجرا می‌شن و بعد از تأیید می‌تونی فعال/غیرفعالش کنی.", ext.name_fa, ext.capabilities.len())
+                    } else {
+                        "افزونه با قوانین سندباکس نمی‌خونه؛ قبل از نصب باید درستش کنی.".to_string()
+                    },
+                });
+                respond_json(request, 200, out.to_string());
+            }
+            Err(e) => respond_json(
+                request,
+                400,
+                serde_json::json!({"ok": false, "error": format!("افزونه نامعتبر: {e}")})
+                    .to_string(),
+            ),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/extensions/install" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = match serde_json::from_str(&body) {
+            Ok(v) => v,
+            Err(e) => {
+                respond_json(request, 400, serde_json::json!({"ok": false, "error": format!("درخواست نصب افزونه خراب است: {e}")}).to_string());
+                return;
+            }
+        };
+        if parsed.get("confirm").and_then(|v| v.as_bool()) != Some(true) {
+            respond_json(
+                request,
+                422,
+                serde_json::json!({"ok": false, "issues": [{"code": "extension_confirm_required", "message_fa": "برای نصب افزونه اول باید قابلیت‌هاش رو ببینی و صریح تأیید کنی."}]}).to_string(),
+            );
+            return;
+        }
+        let ext_val = parsed.get("extension").cloned().unwrap_or_default();
+        let mut ext: sanforge_core::systems::ExtensionRef = match serde_json::from_value(ext_val) {
+            Ok(e) => e,
+            Err(e) => {
+                respond_json(
+                    request,
+                    400,
+                    serde_json::json!({"ok": false, "error": format!("افزونه نامعتبر: {e}")})
+                        .to_string(),
+                );
+                return;
+            }
+        };
+        if ext.id.is_nil() {
+            ext.id = Uuid::new_v4();
+        }
+        match ai::approved_install_record(&ext) {
+            Ok(installed) => {
+                let mut session = ai_session.lock().unwrap();
+                let mut bus = bus.lock().unwrap();
+                let tx = Transaction::human(
+                    format!("نصب افزونهٔ «{}» با تأیید کاربر", installed.name_fa),
+                    vec![Command::ExtensionSet {
+                        extension: installed,
+                    }],
+                );
+                match bus.execute(tx) {
+                    Ok(changes) => {
+                        session.audit(
+                            "extension.install",
+                            &format!("نصب افزونهٔ «{}» بعد از تأیید کاربر", ext.name_fa),
+                            Some(changes.tx_id),
+                            0.0,
+                        );
+                        let out = serde_json::json!({
+                            "ok": true,
+                            "changes": changes,
+                            "state": bus.snapshot(),
+                            "ai": ai_state_json(&session, key_store),
+                        });
+                        respond_json(request, 200, out.to_string());
+                    }
+                    Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+                }
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
+    if method == Method::Post
+        && (url == "/api/extensions/enable" || url == "/api/extensions/disable")
+    {
+        let enable = url == "/api/extensions/enable";
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let id = parsed
+            .get("id")
+            .and_then(|v| v.as_str())
+            .and_then(|s| Uuid::parse_str(s).ok());
+        let Some(id) = id else {
+            respond_json(
+                request,
+                400,
+                serde_json::json!({"ok": false, "error": "شناسهٔ افزونه نامعتبره."}).to_string(),
+            );
+            return;
+        };
+        let mut session = ai_session.lock().unwrap();
+        let mut bus = bus.lock().unwrap();
+        let tx = Transaction::human(
+            if enable {
+                "فعال‌سازی افزونه"
+            } else {
+                "غیرفعال‌سازی افزونه"
+            },
+            vec![Command::ExtensionEnable {
+                id,
+                enabled: enable,
+            }],
+        );
+        match bus.execute(tx) {
+            Ok(changes) => {
+                session.audit(
+                    if enable {
+                        "extension.enable"
+                    } else {
+                        "extension.disable"
+                    },
+                    if enable {
+                        "فعال‌سازی افزونه توسط کاربر"
+                    } else {
+                        "غیرفعال‌سازی افزونه توسط کاربر"
+                    },
+                    Some(changes.tx_id),
+                    0.0,
+                );
+                let out = serde_json::json!({
+                    "ok": true,
+                    "changes": changes,
+                    "state": bus.snapshot(),
+                    "ai": ai_state_json(&session, key_store),
+                });
+                respond_json(request, 200, out.to_string());
+            }
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
+    if method == Method::Post && url == "/api/extensions/apply" {
+        let body = read_body(&mut request);
+        let parsed: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let id = parsed
+            .get("id")
+            .and_then(|v| v.as_str())
+            .and_then(|s| Uuid::parse_str(s).ok());
+        let Some(id) = id else {
+            respond_json(
+                request,
+                400,
+                serde_json::json!({"ok": false, "error": "شناسهٔ افزونه نامعتبره."}).to_string(),
+            );
+            return;
+        };
+        let mut session = ai_session.lock().unwrap();
+        let mut bus = bus.lock().unwrap();
+        let ext = bus
+            .ir()
+            .systems
+            .extensions
+            .iter()
+            .find(|e| e.id == id)
+            .cloned();
+        let Some(ext) = ext else {
+            respond_json(
+                request,
+                422,
+                serde_json::json!({"ok": false, "issues": [{"code": "extension_not_found", "message_fa": "این افزونه پیدا نشد؛ شاید قبلاً حذف شده."}]}).to_string(),
+            );
+            return;
+        };
+        let name = ext.name_fa.clone();
+        match ai::extension_blueprint_transaction(&ext) {
+            Ok(tx) => match bus.execute(tx) {
+                Ok(changes) => {
+                    session.audit(
+                        "extension.apply",
+                        &format!("اعمال دستورهای افزونهٔ «{name}»"),
+                        Some(changes.tx_id),
+                        0.0,
+                    );
+                    let out = serde_json::json!({
+                        "ok": true,
+                        "changes": changes,
+                        "state": bus.snapshot(),
+                        "ai": ai_state_json(&session, key_store),
+                    });
+                    respond_json(request, 200, out.to_string());
+                }
+                Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+            },
+            Err(issues) => respond_json(request, 422, issues_json(&issues).to_string()),
+        }
+        return;
+    }
     if method == Method::Post && url == "/api/extensions/propose" {
         let body = read_body(&mut request);
         match serde_json::from_str::<sanforge_core::systems::ExtensionRef>(&body) {
@@ -1645,6 +1883,7 @@ fn handle_request(
                     "ok": true,
                     "ai": ai_state_json(&session, key_store),
                     "bus": bus.snapshot(),
+                    "state": bus.snapshot(),
                 });
                 respond_json(request, 200, out.to_string());
             }

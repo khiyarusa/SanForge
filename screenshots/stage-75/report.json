@@ -1,0 +1,54 @@
+{
+  "errors": [],
+  "checks": {
+    "permissionsCatalogDeclared": true,
+    "sensitivePermissionsDenied": true,
+    "installRequiresConfirmation": true,
+    "previewShowsDeclaredPermissions": true,
+    "installThroughBusDisabled": true,
+    "enableDisableThroughBus": true,
+    "applyBlueprintThroughBusAndUndo": true,
+    "englishLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "catalogPermissions": 15,
+    "blockedPermissions": [
+      "gta.read",
+      "gta.write",
+      "keyring.read",
+      "keyring.write",
+      "network.request",
+      "fs.read",
+      "fs.write",
+      "shell.exec",
+      "process.spawn",
+      "http.request",
+      "key.read"
+    ],
+    "previewIssues": [],
+    "deniedIssues": [
+      "extension_capability_denied"
+    ],
+    "networkIssues": [
+      "extension_capability_denied"
+    ],
+    "noConfirmStatus": 422,
+    "noConfirmCode": "extension_confirm_required",
+    "pluginsBefore": 0,
+    "installed": {
+      "approved": true,
+      "enabled": false,
+      "capabilities": [
+        "command.propose"
+      ]
+    },
+    "enabledState": true,
+    "jobAdded": true,
+    "jobsAfterUndo": 0,
+    "disabledState": false
+  }
+}

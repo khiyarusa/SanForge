@@ -77,3 +77,8 @@
 - [x] Hash mismatch message is specific: «هش پک با محتواش نمی‌خونه؛ ممکنه فایل دست‌کاری شده باشه…» with «هش ناجور» pill and real issue code.
 - [x] Confirmation label names the consequence + undo: «می‌دونم پروژهٔ فعلی جایگزین می‌شه (با Ctrl+Z برمی‌گرده) — تأیید می‌کنم.»
 - [x] English toggle covers build/import headings, field labels, buttons, hash label and security/preview summary.
+
+
+## Stage 75 — plugin manager
+
+- `PluginManager.svelte` FA/EN copy: «مدیر افزونه‌ها (سندباکس)», «قابلیت‌های بالا رو خوندم و تأیید می‌کنم…», «همیشه بسته برای افزونه‌ها», «نیاز به تأیید کاربر», «اعمال دستورها» with English equivalents in `tr()`; human Persian, no machine-sounding strings.

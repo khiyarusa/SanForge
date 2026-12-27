@@ -331,6 +331,10 @@ pub enum Command {
     ExtensionDelete {
         id: Uuid,
     },
+    ExtensionEnable {
+        id: Uuid,
+        enabled: bool,
+    },
     AudioStreamSet {
         stream: AudioStream,
     },
@@ -472,6 +476,11 @@ impl Command {
             Command::TemplateDelete { id } => s.templates.retain(|x| x.id != *id),
             Command::ExtensionSet { extension } => upsert(&mut s.extensions, extension.clone()),
             Command::ExtensionDelete { id } => s.extensions.retain(|x| x.id != *id),
+            Command::ExtensionEnable { id, enabled } => {
+                if let Some(ext) = s.extensions.iter_mut().find(|x| x.id == *id) {
+                    ext.enabled = *enabled;
+                }
+            }
             Command::AudioStreamSet { stream } => upsert(&mut s.audio_streams, stream.clone()),
             Command::AudioStreamDelete { id } => s.audio_streams.retain(|x| x.id != *id),
             Command::TurfWarSet { war } => upsert(&mut s.turf_wars, war.clone()),
@@ -602,6 +611,20 @@ impl Command {
                 };
                 if (*rank_index as usize) >= job.ranks.len() {
                     return Err(vec![Issue::new("rank_not_found", "این رنک شغل پیدا نشد.")]);
+                }
+            }
+            Command::ExtensionEnable { id, enabled } => {
+                let Some(ext) = systems.extensions.iter().find(|e| e.id == *id) else {
+                    return Err(vec![Issue::new(
+                        "extension_not_found",
+                        "این افزونه پیدا نشد؛ شاید قبلاً حذف شده.",
+                    )]);
+                };
+                if *enabled && !ext.approved {
+                    return Err(vec![Issue::new(
+                        "extension_enable_unapproved",
+                        "این افزونه هنوز تأیید نشده؛ اول قابلیت‌هاش رو تأیید کن.",
+                    )]);
                 }
             }
             Command::AddMissionStep { mission_id, .. }
@@ -1076,6 +1099,13 @@ impl Command {
             Command::TemplateDelete { .. } => "حذف قالب".to_string(),
             Command::ExtensionSet { extension } => format!("ذخیرهٔ افزونهٔ «{}»", extension.name_fa),
             Command::ExtensionDelete { .. } => "حذف افزونه".to_string(),
+            Command::ExtensionEnable { enabled, .. } => {
+                if *enabled {
+                    "فعال‌سازی افزونه".to_string()
+                } else {
+                    "غیرفعال‌سازی افزونه".to_string()
+                }
+            }
             Command::AudioStreamSet { stream } => format!("ذخیرهٔ استریم «{}»", stream.name_fa),
             Command::AudioStreamDelete { .. } => "حذف استریم صدا".to_string(),
             Command::SetPrice { label_fa, .. } => format!("تغییر قیمت «{label_fa}»"),
