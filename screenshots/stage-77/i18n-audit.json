@@ -1,0 +1,122 @@
+{
+  "schema": "sanforge-i18n-audit/v1",
+  "ok": true,
+  "catalog_keys": 55,
+  "catalog_parity": true,
+  "components": 18,
+  "components_lang_aware": 18,
+  "bilingual_pairs": 447,
+  "bad_pairs": 0,
+  "persian_lines": 961,
+  "failures": [],
+  "files": [
+    {
+      "file": "src/App.svelte",
+      "persian_lines": 86,
+      "bilingual_pairs": 0,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/AiPanel.svelte",
+      "persian_lines": 123,
+      "bilingual_pairs": 52,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/BalanceDashboard.svelte",
+      "persian_lines": 36,
+      "bilingual_pairs": 37,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/CodeEditor.svelte",
+      "persian_lines": 22,
+      "bilingual_pairs": 7,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/CodegenQuality.svelte",
+      "persian_lines": 20,
+      "bilingual_pairs": 10,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/CompatMatrix.svelte",
+      "persian_lines": 22,
+      "bilingual_pairs": 16,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/DialogBuilder.svelte",
+      "persian_lines": 53,
+      "bilingual_pairs": 13,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/EmptyState.svelte",
+      "persian_lines": 0,
+      "bilingual_pairs": 0,
+      "lang_aware": false
+    },
+    {
+      "file": "src/components/ExportTools.svelte",
+      "persian_lines": 75,
+      "bilingual_pairs": 42,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/HelpPanel.svelte",
+      "persian_lines": 42,
+      "bilingual_pairs": 27,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/LogicBuilder.svelte",
+      "persian_lines": 21,
+      "bilingual_pairs": 9,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/MapView.svelte",
+      "persian_lines": 166,
+      "bilingual_pairs": 81,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/OpenMpParity.svelte",
+      "persian_lines": 23,
+      "bilingual_pairs": 17,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/PackPanel.svelte",
+      "persian_lines": 44,
+      "bilingual_pairs": 46,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/PluginManager.svelte",
+      "persian_lines": 36,
+      "bilingual_pairs": 31,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/Skeleton.svelte",
+      "persian_lines": 1,
+      "bilingual_pairs": 0,
+      "lang_aware": false
+    },
+    {
+      "file": "src/components/SystemsPanel.svelte",
+      "persian_lines": 162,
+      "bilingual_pairs": 55,
+      "lang_aware": true
+    },
+    {
+      "file": "src/components/TextdrawEditor.svelte",
+      "persian_lines": 29,
+      "bilingual_pairs": 4,
+      "lang_aware": true
+    }
+  ]
+}

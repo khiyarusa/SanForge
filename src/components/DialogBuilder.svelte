@@ -3,6 +3,9 @@
   import { newUuid, postTransaction } from '$lib/api';
   import { formatCount } from '$lib/format';
 
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
+
   type DialogItem = { text_fa: string; action: string };
   type DialogDraft = {
     id: string;
@@ -177,10 +180,10 @@
   }
 </script>
 
-<section class="builder" dir="rtl">
+<section class="builder" dir={lang === 'en' ? 'ltr' : 'rtl'}>
   <div class="builder-tabs">
-    <button class={tab === 'dialog' ? 'bt active' : 'bt'} onclick={() => (tab = 'dialog')}>دیالوگ‌ساز</button>
-    <button class={tab === 'menu' ? 'bt active' : 'bt'} onclick={() => (tab = 'menu')}>منوساز</button>
+    <button class={tab === 'dialog' ? 'bt active' : 'bt'} onclick={() => (tab = 'dialog')}>{tr('دیالوگ‌ساز', 'Dialog builder')}</button>
+    <button class={tab === 'menu' ? 'bt active' : 'bt'} onclick={() => (tab = 'menu')}>{tr('منوساز', 'Menu builder')}</button>
   </div>
 
   {#if tab === 'dialog'}
@@ -211,13 +214,13 @@
         </label>
         {#if draft.kind === 'list' || draft.kind === 'tablist'}
           <div class="items-head">
-            <strong>آیتم‌های لیست</strong>
-            <button class="mini" onclick={addItem}>+ آیتم</button>
+            <strong>{tr('آیتم‌های لیست', 'List items')}</strong>
+            <button class="mini" onclick={addItem}>+ {tr('آیتم', 'Item')}</button>
           </div>
           {#each draft.items as item, i (i)}
             <div class="item-row">
-              <input bind:value={item.text_fa} placeholder="متن آیتم" />
-              <input bind:value={item.action} placeholder="action مثل spawn یا open:uuid" dir="ltr" />
+              <input bind:value={item.text_fa} placeholder={tr('متن آیتم', 'Item text')} />
+              <input bind:value={item.action} placeholder={tr('action مثل spawn یا open:uuid', 'action e.g. spawn or open:uuid')} dir="ltr" />
               <button class="mini danger" onclick={() => removeItem(i)}>✕</button>
             </div>
           {/each}
@@ -237,8 +240,8 @@
           <div class="meter-track"><div class="meter-fill" style={`width:${Math.min(100, (charCount / MAX_CHARS) * 100)}%`}></div></div>
         </div>
         <div class="actions">
-          <button class="save" disabled={busy || overLimit} onclick={saveDialog}>ذخیره روی IR</button>
-          <button class="mini" onclick={() => (draft = blankDialog())}>جدید</button>
+          <button class="save" disabled={busy || overLimit} onclick={saveDialog}>{tr('ذخیره روی IR', 'Save to IR')}</button>
+          <button class="mini" onclick={() => (draft = blankDialog())}>{tr('جدید', 'New')}</button>
         </div>
       </div>
 
@@ -268,7 +271,7 @@
 
     {#if dialogs.length > 0}
       <div class="saved-list">
-        <strong>دیالوگ‌های ذخیره‌شده</strong>
+        <strong>{tr('دیالوگ‌های ذخیره‌شده', 'Saved dialogs')}</strong>
         {#each dialogs as d (d.id)}
           <button class="saved-row" onclick={() => editDialog(d)}>
             <span>{d.name_fa}</span>
@@ -289,8 +292,8 @@
           <textarea rows="5" bind:value={menuDraft.itemsText}></textarea>
         </label>
         <div class="actions">
-          <button class="save" disabled={busy} onclick={saveMenu}>ذخیرهٔ منو</button>
-          <button class="mini" onclick={() => (menuDraft = blankMenu())}>جدید</button>
+          <button class="save" disabled={busy} onclick={saveMenu}>{tr('ذخیرهٔ منو', 'Save menu')}</button>
+          <button class="mini" onclick={() => (menuDraft = blankMenu())}>{tr('جدید', 'New')}</button>
         </div>
       </div>
       <div class="preview">
@@ -307,7 +310,7 @@
     </div>
     {#if menus.length > 0}
       <div class="saved-list">
-        <strong>منوهای ذخیره‌شده</strong>
+        <strong>{tr('منوهای ذخیره‌شده', 'Saved menus')}</strong>
         {#each menus as m (m.id)}
           <button class="saved-row" onclick={() => editMenu(m)}>
             <span>{m.name_fa}</span>
@@ -321,7 +324,7 @@
   {#if toast}<p class="toast">{toast}</p>{/if}
   {#if dispatch}
     <details class="dispatch-box">
-      <summary>کد dispatch تولیدی (open.mp)</summary>
+      <summary>{tr('کد dispatch تولیدی (open.mp)', 'Generated dispatch code (open.mp)')}</summary>
       <pre dir="ltr">{dispatch}</pre>
     </details>
   {/if}

@@ -3,6 +3,9 @@
   import { project } from '$lib/project.svelte';
   import { newUuid, postTransaction } from '$lib/api';
 
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
+
   type Fragment = { id: string; name_fa: string; region_name: string; code: string; enabled: boolean };
 
   let fragments = $derived.by(() => {
@@ -142,10 +145,10 @@
   });
 </script>
 
-<section class="code-editor" dir="rtl">
+<section class="code-editor" dir={lang === 'en' ? 'ltr' : 'rtl'}>
   <div class="head-row">
     <div>
-      <strong>کد مستقیم و ناحیه‌های محافظت‌شده</strong>
+      <strong>{tr('کد مستقیم و ناحیه‌های محافظت‌شده', 'Direct code & protected regions')}</strong>
       <p>کدی که می‌نویسی توی ناحیهٔ مشخص ذخیره می‌شه و موقع تولید دوباره دست‌نخورده می‌مونه.</p>
     </div>
     <span class="cm-badge">{cmLoaded ? 'CodeMirror 6' : 'در حال بارگذاری…'}</span>
@@ -157,15 +160,15 @@
   </div>
 
   {#if cmError}<p class="warn">{cmError}</p>{/if}
-  <div class="cm-host" bind:this={editorHost} aria-label="ویرایشگر کد قطعه"></div>
+  <div class="cm-host" bind:this={editorHost} aria-label={tr('ویرایشگر کد قطعه', 'Snippet code editor')}></div>
   {#if !cmLoaded}
-    <textarea class="fallback" rows="8" bind:value={code} aria-label="ویرایشگر سادهٔ کد"></textarea>
+    <textarea class="fallback" rows="8" bind:value={code} aria-label={tr('ویرایشگر سادهٔ کد', 'Simple code editor')}></textarea>
   {/if}
 
   <div class="actions">
-    <button class="save" disabled={busy} onclick={saveFragment}>ذخیره روی IR</button>
-    <button class="mini" onclick={newFragment}>قطعهٔ جدید</button>
-    <button class="mini" onclick={refreshGenerated}>تازه‌سازی خروجی</button>
+    <button class="save" disabled={busy} onclick={saveFragment}>{tr('ذخیره روی IR', 'Save to IR')}</button>
+    <button class="mini" onclick={newFragment}>{tr('قطعهٔ جدید', 'New snippet')}</button>
+    <button class="mini" onclick={refreshGenerated}>{tr('تازه‌سازی خروجی', 'Refresh generated')}</button>
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
 
@@ -184,7 +187,7 @@
   {/if}
 
   <div class="gen-head">
-    <strong>خروجی تولیدی (open.mp)</strong>
+    <strong>{tr('خروجی تولیدی (open.mp)', 'Generated output (open.mp)')}</strong>
     <span class="region-count" dir="ltr">{generatedRegionCount} protected regions</span>
   </div>
   <pre class="gen-preview" dir="ltr">{generated.slice(

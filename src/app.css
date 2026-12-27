@@ -176,3 +176,99 @@ select:focus-visible {
 .map-label-text {
   font-family: 'Vazirmatn', system-ui, sans-serif;
 }
+
+/* Stage 77: light theme tokens + high-contrast overrides (a11y) */
+html[data-theme='light'],
+html[data-theme='light'] body,
+html[data-theme='light'] #app {
+  background: #eef3f9;
+  color: #0f172a;
+}
+html[data-theme='light'] :is(.shell) {
+  background: #eef3f9;
+  color: #0f172a;
+}
+html[data-theme='light'] :is(.topbar, .drawer, .sidebar) {
+  background: #ffffff !important;
+  color: #142033 !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+html[data-theme='light'] :is(.help-panel, .export-tools, .sys-panel, .ai-panel, .pack-panel, .plugin-panel, .parity-panel, .compat-panel, .quality-panel, .balance-panel) {
+  background: #ffffff !important;
+  color: #142033 !important;
+}
+html[data-theme='light'] :is(.guide-card, .pack-card, .plugin-card, .panel-card, .card, .installed-row, .declared-row, .row, .sec-row, .perf-row, .suite-head, .card-row) {
+  background: #f6f9fd !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #142033 !important;
+}
+html[data-theme='light'] :is(.topbar, .drawer, .sidebar, .help-panel, .export-tools, .sys-panel, .ai-panel, .pack-panel, .plugin-panel, .parity-panel, .compat-panel, .quality-panel, .balance-panel) :where(p, span, small, label, li, summary, strong, b, h2, h3, div) {
+  color: #142033;
+}
+html[data-theme='light'] :is(.topbar, .drawer, .sidebar) :is(input, select, textarea) {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+}
+html[data-theme='light'] :is(.topbar, .drawer, .sidebar) :is(button, .tool, .etab, .stab, .btab, .mini, .action, .action-btn, .nav-btn) {
+  background: #edf2f9 !important;
+  color: #142033 !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
+html[data-theme='light'] :is(.topbar, .drawer, .sidebar) :is(button.primary, .area.active, .etab.active, .stab.active, .btab.active, .mini.active, .ppill.ok, .sec-pill.ok) {
+  background: #0f766e !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
+}
+html[data-theme='light'] .guide-card p,
+html[data-theme='light'] .guide-card li,
+html[data-theme='light'] .guide-card small,
+html[data-theme='light'] .plugin-note,
+html[data-theme='light'] .pack-note,
+html[data-theme='light'] .sec-note,
+html[data-theme='light'] .perf-mem {
+  color: #334155 !important;
+}
+html[data-theme='light'] .guide-card strong,
+html[data-theme='light'] .plugin-card > strong,
+html[data-theme='light'] .pack-card > strong {
+  color: #0b1220 !important;
+}
+html[data-theme='light'] .sec-verdict.ok,
+html[data-theme='light'] .ppill.ok,
+html[data-theme='light'] .sec-pill.ok {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+}
+html[data-theme='light'] .ppill.bad,
+html[data-theme='light'] .sec-verdict.fail,
+html[data-theme='light'] .sec-pill.fail {
+  background: #fee2e2 !important;
+  color: #7f1d1d !important;
+}
+html[data-theme='light'] .ppill.warn {
+  background: #fef3c7 !important;
+  color: #78350f !important;
+}
+html[data-theme='light'] .creator-card,
+html[data-theme='light'] .area-label {
+  color: #142033 !important;
+}
+html[data-theme='light'] :is(.creator-card, .drawer) {
+  background: #ffffff !important;
+  color: #142033 !important;
+}
+html[data-theme='light'] .section-title strong,
+html[data-theme='light'] .drawer-head h2,
+html[data-theme='light'] .card-head strong {
+  color: #0b1220 !important;
+}
+html[data-theme='light'] .area.active .area-label {
+  color: #ffffff !important;
+}
+
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(79, 209, 197, 0.9);
+  outline-offset: 2px;
+}

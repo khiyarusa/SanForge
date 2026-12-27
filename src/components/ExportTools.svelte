@@ -9,6 +9,7 @@
   import PluginManager from './PluginManager.svelte';
 
   let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
 
   type Tab = 'validation' | 'db' | 'project' | 'server' | 'pack' | 'plugin';
   type Issue = { code: string; message_fa: string; node?: string };
@@ -286,14 +287,14 @@
   });
 </script>
 
-<section class="export-tools" dir="rtl">
+<section class="export-tools" dir={lang === 'en' ? 'ltr' : 'rtl'}>
   <div class="et-tabs">
-    <button class={tab === 'validation' ? 'etab active' : 'etab'} onclick={() => selectTab('validation')}>اعتبارسنجی</button>
-    <button class={tab === 'db' ? 'etab active' : 'etab'} onclick={() => selectTab('db')}>دیتابیس</button>
-    <button class={tab === 'project' ? 'etab active' : 'etab'} onclick={() => selectTab('project')}>پروژه و تاریخچه</button>
-    <button class={tab === 'server' ? 'etab active' : 'etab'} onclick={() => selectTab('server')}>سرور و عیب‌یابی</button>
-    <button class={tab === 'pack' ? 'etab active' : 'etab'} onclick={() => selectTab('pack')}>{lang === 'en' ? 'Packs' : 'پک‌ها'}</button>
-    <button class={tab === 'plugin' ? 'etab active' : 'etab'} onclick={() => selectTab('plugin')}>{lang === 'en' ? 'Plugins' : 'افزونه‌ها'}</button>
+    <button class={tab === 'validation' ? 'etab active' : 'etab'} onclick={() => selectTab('validation')}>{tr('اعتبارسنجی', 'Validation')}</button>
+    <button class={tab === 'db' ? 'etab active' : 'etab'} onclick={() => selectTab('db')}>{tr('دیتابیس', 'Database')}</button>
+    <button class={tab === 'project' ? 'etab active' : 'etab'} onclick={() => selectTab('project')}>{tr('پروژه و تاریخچه', 'Project & history')}</button>
+    <button class={tab === 'server' ? 'etab active' : 'etab'} onclick={() => selectTab('server')}>{tr('سرور و عیب‌یابی', 'Server & diagnostics')}</button>
+    <button class={tab === 'pack' ? 'etab active' : 'etab'} onclick={() => selectTab('pack')}>{tr('پک‌ها', 'Packs')}</button>
+    <button class={tab === 'plugin' ? 'etab active' : 'etab'} onclick={() => selectTab('plugin')}>{tr('افزونه‌ها', 'Plugins')}</button>
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
 
@@ -301,8 +302,8 @@
   <div class="pane-enter et-pane">
   {#if tab === 'validation'}
     <div class="suite-head">
-      <strong>مرکز خطاها</strong>
-      <button class="mini" onclick={loadSuite}>بررسی دوباره</button>
+      <strong>{tr('مرکز خطاها', 'Issue center')}</strong>
+      <button class="mini" onclick={loadSuite}>{tr('بررسی دوباره', 'Check again')}</button>
     </div>
     {#if suite}
       <div class="stat-row">
@@ -328,17 +329,17 @@
           {/each}
         </ul>
         {#if suite.fixable > 0}
-          <button class="save" disabled={busy} onclick={fixAll}>اصلاح خودکار همهٔ موارد امن</button>
+          <button class="save" disabled={busy} onclick={fixAll}>{tr('اصلاح خودکار همهٔ موارد امن', 'Auto-fix all safe issues')}</button>
         {/if}
       {/if}
     {:else if suiteLoading}
       <Skeleton rows={4} label="در حال خواندن اعتبارسنجی…" />
     {:else}
-      <EmptyState compact title="مرکز اعتبارسنجی جواب نداد" text="یه بار «بررسی دوباره» رو بزن؛ اگه بازم نیومد اتصال هسته رو چک کن." />
+      <EmptyState compact title={tr('مرکز اعتبارسنجی جواب نداد', 'Validation center did not respond')} text={tr('یه بار «بررسی دوباره» رو بزن؛ اگه بازم نیومد اتصال هسته رو چک کن.', 'Press “Check again”; if it still fails, check the core connection.')} />
     {/if}
   {:else if tab === 'db'}
     <div class="suite-head">
-      <strong>نمایشگر دیتابیس</strong>
+      <strong>{tr('نمایشگر دیتابیس', 'Database viewer')}</strong>
       <div class="db-btns">
         <button class={db?.database === 'sqlite' ? 'mini active' : 'mini'} onclick={() => setDatabase('sqlite')}>SQLite</button>
         <button class={db?.database === 'mysql' ? 'mini active' : 'mini'} onclick={() => setDatabase('mysql')}>MySQL</button>
@@ -356,17 +357,17 @@
           </details>
         {/each}
         {#if db.tables.length === 0}
-          <EmptyState compact title="هنوز جدولی نداری" text="اول یک پک مثل حساب یا فروشگاه اعمال کن تا جدول‌ها ساخته بشن." />
+          <EmptyState compact title={tr('هنوز جدولی نداری', 'No tables yet')} text={tr('اول یک پک مثل حساب یا فروشگاه اعمال کن تا جدول‌ها ساخته بشن.', 'Apply a pack like accounts or shops first to create the tables.')} />
         {/if}
       </div>
     {:else}
-      <EmptyState compact title="اسکیما نیومد" text="اتصال به هسته رو چک کن و دوباره روی دیتابیس بزن." />
+      <EmptyState compact title={tr('اسکیما نیومد', 'Schema did not load')} text={tr('اتصال به هسته رو چک کن و دوباره روی دیتابیس بزن.', 'Check the core connection and open Database again.')} />
     {/if}
   {:else if tab === 'project'}
-    <div class="suite-head"><strong>نسخه‌ها، پشتیبان و وارد کردن</strong></div>
+    <div class="suite-head"><strong>{tr('نسخه‌ها، پشتیبان و وارد کردن', 'Snapshots, backup & import')}</strong></div>
     <div class="row-line">
-      <input bind:value={snapshotLabel} placeholder="اسم نسخه" aria-label="اسم نسخه" />
-      <button class="mini active" disabled={busy} onclick={saveSnapshot}>ذخیرهٔ نسخه</button>
+      <input bind:value={snapshotLabel} placeholder={tr('اسم نسخه', 'Snapshot name')} aria-label={tr('اسم نسخه', 'Snapshot name')} />
+      <button class="mini active" disabled={busy} onclick={saveSnapshot}>{tr('ذخیرهٔ نسخه', 'Save snapshot')}</button>
     </div>
     {#if snapshotsLoading}
       <Skeleton rows={2} label="در حال خواندن نسخه‌ها…" />
@@ -375,24 +376,24 @@
         {#each snapshots as s (s.id)}
           <li>
             <span>{s.label_fa} <small dir="ltr">#{s.id}</small></span>
-            <button class="mini" onclick={() => restoreSnapshot(s.id)}>بازگردانی</button>
+            <button class="mini" onclick={() => restoreSnapshot(s.id)}>{tr('بازگردانی', 'Restore')}</button>
           </li>
         {/each}
       </ul>
     {:else}
-      <EmptyState compact title="هنوز نسخه‌ای ذخیره نشده" text="اسم نسخه رو بنویس و «ذخیرهٔ نسخه» رو بزن تا بعداً بتونی برگردی بهش." />
+      <EmptyState compact title={tr('هنوز نسخه‌ای ذخیره نشده', 'No snapshots yet')} text={tr('اسم نسخه رو بنویس و «ذخیرهٔ نسخه» رو بزن تا بعداً بتونی برگردی بهش.', 'Name a snapshot and press “Save snapshot” to return to it later.')} />
     {/if}
     <div class="row-line">
-      <button class="mini" onclick={downloadBackup}>دانلود پشتیبان JSON</button>
-      <button class="mini" onclick={loadSnapshots}>تازه‌سازی</button>
+      <button class="mini" onclick={downloadBackup}>{tr('دانلود پشتیبان JSON', 'Download JSON backup')}</button>
+      <button class="mini" onclick={loadSnapshots}>{tr('تازه‌سازی', 'Refresh')}</button>
     </div>
     <label class="fld">
       <span>وارد کردن فایل پروژه (JSON)</span>
-      <textarea rows="3" dir="ltr" bind:value={importText} placeholder="محتوای فایل پروژه رو اینجا بذار"></textarea>
+      <textarea rows="3" dir="ltr" bind:value={importText} placeholder={tr('محتوای فایل پروژه رو اینجا بذار', 'Paste the project file content here')}></textarea>
     </label>
-    <button class="mini active" disabled={busy || !importText.trim()} onclick={importProject}>اعتبارسنجی و وارد کردن</button>
+    <button class="mini active" disabled={busy || !importText.trim()} onclick={importProject}>{tr('اعتبارسنجی و وارد کردن', 'Validate & import')}</button>
       <div class="history-box">
-      <strong>تاریخچهٔ تغییرات ({formatCount(history.length)})</strong>
+      <strong>{tr('تاریخچهٔ تغییرات', 'History')} ({formatCount(history.length)})</strong>
       {#each history.slice(-12).reverse() as h, hi (h.id)}
         <div class="hist-row rise-item" style={`--i:${Math.min(hi, 8)}`}>
           <span class={h.actor === 'ai' ? 'actor ai' : 'actor'}>{h.actor === 'ai' ? 'ایجنت' : 'انسان'}</span>
@@ -400,41 +401,41 @@
           <small dir="ltr">{new Date(h.ts_ms).toLocaleTimeString('fa-IR')}</small>
         </div>
       {:else}
-        <EmptyState compact title="هنوز تغییری ثبت نشده" text="اولین کاری که توی صحنه یا سیستم‌ها انجام بدی، همین‌جا ثبت می‌شه." />
+        <EmptyState compact title={tr('هنوز تغییری ثبت نشده', 'No changes recorded yet')} text={tr('اولین کاری که توی صحنه یا سیستم‌ها انجام بدی، همین‌جا ثبت می‌شه.', 'The first action you take in Scene or Systems is recorded here.')} />
       {/each}
     </div>
   {:else if tab === 'server'}
     <div class="suite-head">
-      <strong>مدیریت سرور تست</strong>
-      <select bind:value={serverTarget} aria-label="هدف سرور">
+      <strong>{tr('مدیریت سرور تست', 'Test server management')}</strong>
+      <select bind:value={serverTarget} aria-label={tr('هدف سرور', 'Server target')}>
         <option value="openmp">open.mp (اصلی)</option>
         <option value="classic">SA-MP کلاسیک</option>
       </select>
     </div>
     <div class="row-line">
       {#if server.running}
-        <button class="mini danger" disabled={serverBusy} onclick={stopServer}>توقف سرور</button>
+        <button class="mini danger" disabled={serverBusy} onclick={stopServer}>{tr('توقف سرور', 'Stop server')}</button>
         <span class="stat ok">در حال اجرا • پورت <b dir="ltr">{server.port}</b></span>
       {:else}
-        <button class="mini active" disabled={serverBusy} onclick={startServer}>{serverBusy ? 'در حال بالا آوردن…' : 'روشن کردن سرور تست'}</button>
+        <button class="mini active" disabled={serverBusy} onclick={startServer}>{serverBusy ? tr('در حال بالا آوردن…', 'Starting…') : tr('روشن کردن سرور تست', 'Start test server')}</button>
       {/if}
     </div>
     <div class="log-head">
-      <strong>لاگ زنده</strong>
+      <strong>{tr('لاگ زنده', 'Live log')}</strong>
       <span class="stat">بازیکن‌ها: {formatCount(server.players?.length ?? 0)}</span>
     </div>
     <pre class="log" dir="ltr">{server.log || 'هنوز لاگی نیست.'}</pre>
     <div class="row-line">
-      <input dir="ltr" bind:value={consoleCmd} placeholder="echo hello" aria-label="دستور کنسول" />
-      <button class="mini" disabled={!server.running} onclick={sendConsole}>ارسال به کنسول</button>
+      <input dir="ltr" bind:value={consoleCmd} placeholder="echo hello" aria-label={tr('دستور کنسول', 'Console command')} />
+      <button class="mini" disabled={!server.running} onclick={sendConsole}>{tr('ارسال به کنسول', 'Send to console')}</button>
     </div>
     <p class="note">RCON/کنسول تا جایی که سرور پشتیبانی کنه از stdin ارسال می‌شه؛ لیست بازیکن از خطوط ورود/خروج لاگ خونده می‌شه. سرور فقط روی 127.0.0.1 و پورت آزاد اجرا می‌شه.</p>
     <div class="diag-box">
-      <strong>مترجم خطا (crashdetect و server_log)</strong>
-      <textarea rows="3" dir="ltr" bind:value={diagLog} placeholder="متن لاگ خطا رو اینجا بذار"></textarea>
+      <strong>{tr('مترجم خطا (crashdetect و server_log)', 'Error translator (crashdetect & server_log)')}</strong>
+      <textarea rows="3" dir="ltr" bind:value={diagLog} placeholder={tr('متن لاگ خطا رو اینجا بذار', 'Paste the error log text here')}></textarea>
       <div class="row-line">
-        <button class="mini" onclick={translateDiag}>ترجمهٔ خطا</button>
-        <button class="mini" onclick={() => (diagLog = server.log ?? '')}>گرفتن از لاگ سرور</button>
+        <button class="mini" onclick={translateDiag}>{tr('ترجمهٔ خطا', 'Translate error')}</button>
+        <button class="mini" onclick={() => (diagLog = server.log ?? '')}>{tr('گرفتن از لاگ سرور', 'Take from server log')}</button>
       </div>
       {#each diagnostics as d (d.code + d.excerpt)}
         <div class="diag">

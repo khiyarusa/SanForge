@@ -86,3 +86,8 @@
 ## Stage 76 — security + fuzz card
 
 - HelpPanel «امنیت و فازینگ (هستهٔ Rust)» card: «کورپوس فازینگ ساختگی…», «پنیک», «فایل خروجی اسکن‌شده», honest note; English labels in `tr()` with plain wording.
+
+
+## Stage 77 — fa/en + a11y pass
+
+- Central catalog `src/lib/messages.json` (55 keys, fa/en parity) + shared `tr()` across all 18 components; Help guides, export controls, build tabs, plugin/pack panels, map controls, empty states and labels translated. Hardcoded Persian UI attributes removed (CI gate `scripts/i18n-audit.mjs`). Theme toggle copy «حالت روشن/تیره» / “Light/Dark mode”, skip link «پرش به نقشه» / “Skip to map”.

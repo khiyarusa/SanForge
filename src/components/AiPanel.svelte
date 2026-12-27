@@ -666,7 +666,7 @@
   });
 </script>
 
-<section class="ai-panel" dir="rtl">
+<section class="ai-panel" dir={lang === 'en' ? 'ltr' : 'rtl'}>
   <div class="ai-top">
     <div class="ai-title">
       <strong>چت و ساخت با ایجنت</strong>
@@ -773,7 +773,7 @@
       </small>
     </div>
     <div class="key-row">
-      <input type="password" placeholder="کلید API (فقط توی کی‌چین سیستم ذخیره می‌شه)" bind:value={apiKey} aria-label="کلید API" />
+      <input type="password" placeholder={tr('کلید API (فقط توی کی‌چین سیستم ذخیره می‌شه)', 'API key (stored only in OS keyring)')} bind:value={apiKey} aria-label={tr('کلید API', 'API key')} />
       <button class="mini" onclick={saveKey}>ذخیرهٔ کلید</button>
       {#if aiState?.key_configured}<button class="mini danger" onclick={deleteKey}>حذف کلید</button>{/if}
     </div>
@@ -812,7 +812,7 @@
     {#if messages.length === 0}
       <EmptyState
         compact
-        title="چیزی هنوز نگفته‌ای"
+        title={tr('چیزی هنوز نگفته‌ای', 'Nothing said yet')}
         text="یه کار بخواه، مثلاً: «یه دیوار و یه ماشین نزدیک لوس سانتوس بذار و بعد تست بوت بگیر.»"
       />
     {/if}
@@ -838,7 +838,7 @@
   </div>
 
   <div class="composer">
-    <textarea rows="2" placeholder="پیامت به ایجنت…" bind:value={input} aria-label="پیام به ایجنت"></textarea>
+    <textarea rows="2" placeholder={tr('پیامت به ایجنت…', 'Message to the agent…')} bind:value={input} aria-label={tr('پیام به ایجنت', 'Message to agent')}></textarea>
     <button class="send" disabled={busy || !input.trim() || aiState?.stopped} onclick={sendMessage}>
       {busy ? 'در حال ساخت…' : 'ارسال'}
     </button>
@@ -886,7 +886,7 @@
     <summary>لاگ کارهای ایجنت ({aiState?.audit?.length ?? 0})</summary>
     <div class="audit-actions">
       <button class="mini audit-export-json" onclick={() => downloadAudit('json')}>{tr('دانلود لاگ کامل (JSON)', 'Download full audit (JSON)')}</button>
-      <button class="mini audit-export-md" onclick={() => downloadAudit('md')}>{tr('Markdown', 'Markdown')}</button>
+      <button class="mini audit-export-md" onclick={() => downloadAudit('md')}>Markdown</button>
     </div>
     {#each aiState?.audit ?? [] as a, ai (ai)}
       <div class="audit-row">

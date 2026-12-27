@@ -34,6 +34,9 @@
   } from '$lib/map/nav';
   import { formatCount } from '$lib/format';
 
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
+
   interface IrNodeEntry {
     id: string;
     name: string;
@@ -917,28 +920,28 @@
 </script>
 
 <div class={pendingPlacement !== null ? 'map-wrap placing' : measureMode ? 'map-wrap measuring' : 'map-wrap'}>
-  <canvas bind:this={canvas} id="viewport" aria-label="نقشهٔ سه‌بعدی سن آندریاس" onclick={handleMapClick}></canvas>
+  <canvas bind:this={canvas} id="viewport" tabindex="0" aria-label={tr('نقشهٔ سه‌بعدی سن آندریاس', '3D San Andreas map')} onclick={handleMapClick}></canvas>
   <div class="label-layer" bind:this={labelLayer} aria-hidden="true"></div>
 
   {#if fixtureMode}
-    <div class="fixture-banner" dir="rtl">حالت آزمایشی — دادهٔ ساختگی (مش و تکسچر ساختگی)؛ این نصب GTA نیست</div>
+    <div class="fixture-banner" dir={lang === 'en' ? 'ltr' : 'rtl'}>{tr('حالت آزمایشی — دادهٔ ساختگی (مش و تکسچر ساختگی)؛ این نصب GTA نیست', 'Fixture mode — synthetic mesh and texture data; this is not a GTA install')}</div>
   {/if}
 
-  <div class="map-meta" dir="rtl">
-    <div class="meta-title">سن آندریاس</div>
+  <div class="map-meta" dir={lang === 'en' ? 'ltr' : 'rtl'}>
+    <div class="meta-title">{tr('سن آندریاس', 'San Andreas')}</div>
     <div class="meta-sub">
-      نقشهٔ زنده • {formatCount(nodeCount)} آیتم روی نقشه
-      {#if realMapStats}• {formatCount(realMapStats.instances)} نمونهٔ واقعی GTA{/if}
+      {tr('نقشهٔ زنده', 'Live map')} • {formatCount(nodeCount)} {tr('آیتم روی نقشه', 'items on map')}
+      {#if realMapStats}• {formatCount(realMapStats.instances)} {tr('نمونهٔ واقعی GTA', 'real GTA instances')}{/if}
     </div>
   </div>
 
-  <section class="gta-panel" dir="rtl" aria-label="اتصال به پوشهٔ GTA">
+  <section class="gta-panel" dir={lang === 'en' ? 'ltr' : 'rtl'} aria-label={tr('اتصال به پوشهٔ GTA', 'Connect to GTA folder')}>
     <div class="gta-head">
       <div>
-        <strong>نقشهٔ واقعی از پوشهٔ GTA خودت</strong>
-        <span class="panel-sub">فقط خواندنی؛ بدون کپی دارایی بازی</span>
+        <strong>{tr('نقشهٔ واقعی از پوشهٔ GTA خودت', 'Real map from your own GTA folder')}</strong>
+        <span class="panel-sub">{tr('فقط خواندنی؛ بدون کپی دارایی بازی', 'Read-only; no game assets copied')}</span>
       </div>
-      <span class="gta-ro">فقط خواندنی</span>
+      <span class="gta-ro">{tr('فقط خواندنی', 'Read-only')}</span>
     </div>
     <div class="gta-row">
       <input
@@ -948,14 +951,14 @@
         placeholder="C:\Games\GTA San Andreas"
         value={gtaPath}
         oninput={(e) => (gtaPath = (e.currentTarget as HTMLInputElement).value)}
-        aria-label="مسیر پوشهٔ GTA"
+        aria-label={tr('مسیر پوشهٔ GTA', 'GTA folder path')}
       />
       <button class="gta-btn" disabled={gtaBusy} onclick={connectGta}>
-        {gtaBusy ? 'داره می‌خونه…' : 'اتصال'}
+        {gtaBusy ? tr('داره می‌خونه…', 'Reading…') : tr('اتصال', 'Connect')}
       </button>
     </div>
     <p class="gta-note">
-      داده‌های IDE/IPL و مش‌های DFF از روی فایل‌های خود بازی خونده می‌شن؛ چیزی توی پوشهٔ GTA، مخزن یا خروجی نوشته نمی‌شه.
+      {tr('داده‌های IDE/IPL و مش‌های DFF از روی فایل‌های خود بازی خونده می‌شن؛ چیزی توی پوشهٔ GTA، مخزن یا خروجی نوشته نمی‌شه.', 'IDE/IPL data and DFF meshes are read from your own game files; nothing is written to the GTA folder, repo or output.')}
     </p>
     {#if gtaError}
       <p class="gta-error" role="alert">{gtaError}</p>
@@ -963,8 +966,8 @@
     {#if gtaReport && realMapStats}
       <div class="gta-ok">
         <span>
-          وصل شد • {formatCount(realMapStats.models)} مدل • {formatCount(realMapStats.instances)} نمونه •
-          {formatCount(realMapStats.triangles)} مثلث
+          {tr('وصل شد', 'Connected')} • {formatCount(realMapStats.models)} {tr('مدل', 'models')} • {formatCount(realMapStats.instances)} {tr('نمونه', 'instances')} •
+          {formatCount(realMapStats.triangles)} {tr('مثلث', 'triangles')}
         </span>
         <small>
           IDE {formatCount(gtaReport.ide_files)} • IPL {formatCount(gtaReport.ipl_files)} • IMG
@@ -1018,56 +1021,56 @@
             class={colPreviewOn ? 'fid-btn on' : 'fid-btn'}
             aria-pressed={colPreviewOn}
             onclick={toggleColPreview}
-          >پیش‌نمایش برخورد (COL)</button>
+          >{tr('پیش‌نمایش برخورد (COL)', 'Collision preview (COL)')}</button>
           <button
             class={nightMode ? 'fid-btn on' : 'fid-btn'}
             aria-pressed={nightMode}
             onclick={toggleNight}
-          >نور شب (تقریبی)</button>
+          >{tr('نور شب (تقریبی)', 'Night lighting (approx.)')}</button>
         </div>
         {#if colPreviewInfo}<small class="col-info">{colPreviewInfo}</small>{/if}
-        <button class="gta-clear" onclick={disconnectGta}>برگرد به نقشهٔ پیش‌فرض</button>
+        <button class="gta-clear" onclick={disconnectGta}>{tr('برگرد به نقشهٔ پیش‌فرض', 'Back to default map')}</button>
       </div>
     {/if}
   </section>
 
-  <div class="controls-hint" dir="rtl">
-    <span>کشیدن: چرخش</span>
-    <span>اسکرول: زوم</span>
-    <span>WASD: پرواز</span>
-    <span>دابل‌کلیک: پرش</span>
-    <span>R: چرخش • Del: حذف</span>
+  <div class="controls-hint" dir={lang === 'en' ? 'ltr' : 'rtl'}>
+    <span>{tr('کشیدن: چرخش', 'Drag: orbit')}</span>
+    <span>{tr('اسکرول: زوم', 'Scroll: zoom')}</span>
+    <span>WASD: {tr('پرواز', 'fly')}</span>
+    <span>{tr('دابل‌کلیک: پرش', 'Double-click: jump')}</span>
+    <span>R: {tr('چرخش', 'rotate')} • Del: {tr('حذف', 'delete')}</span>
   </div>
 
-  <section class="search-panel" dir="rtl" aria-label="جستجو و چیدمان">
+  <section class="search-panel" dir={lang === 'en' ? 'ltr' : 'rtl'} aria-label={tr('جستجو و چیدمان', 'Search and placement')}>
     <div class="panel-head">
       <div>
-        <strong>بذار روی نقشه</strong>
-        <span class="panel-sub">دنبال آبجکت یا ماشین بگرد</span>
+        <strong>{tr('بذار روی نقشه', 'Place on map')}</strong>
+        <span class="panel-sub">{tr('دنبال آبجکت یا ماشین بگرد', 'Search objects or vehicles')}</span>
       </div>
       {#if pendingPlacement}
-        <button class="mini-btn" onclick={cancelPlacement}>لغو</button>
+        <button class="mini-btn" onclick={cancelPlacement}>{tr('لغو', 'Cancel')}</button>
       {/if}
     </div>
     <div class="search-row">
       <input
         class="search-input"
         type="search"
-        placeholder="مثلاً درخت، دیوار، Infernus"
+        placeholder={tr('مثلاً درخت، دیوار، Infernus', 'e.g. tree, wall, Infernus')}
         value={searchQuery}
         oninput={onSearchInput}
-        aria-label="جستجوی کاتالوگ"
+        aria-label={tr('جستجوی کاتالوگ', 'Catalog search')}
       />
       {#if searchBusy}<span class="spinner" aria-hidden="true"></span>{/if}
     </div>
-    <div class="mode-tabs" role="tablist" aria-label="حالت کاتالوگ">
+    <div class="mode-tabs" role="tablist" aria-label={tr('حالت کاتالوگ', 'Catalog mode')}>
       <button class={searchMode === 'search' ? 'mode active' : 'mode'} onclick={() => switchMode('search')}>جستجو</button>
       <button class={searchMode === 'categories' ? 'mode active' : 'mode'} onclick={() => switchMode('categories')}>دسته‌بندی</button>
       <button class={searchMode === 'favorites' ? 'mode active' : 'mode'} onclick={() => switchMode('favorites')}>علاقه‌مندی</button>
       <button class={searchMode === 'recent' ? 'mode active' : 'mode'} onclick={() => switchMode('recent')}>اخیر</button>
     </div>
     {#if searchMode === 'search' || searchMode === 'favorites' || searchMode === 'recent'}
-      <div class="kind-tabs" role="tablist" aria-label="نوع آیتم">
+      <div class="kind-tabs" role="tablist" aria-label={tr('نوع آیتم', 'Item type')}>
         <button class={searchKind === 'all' ? 'kind active' : 'kind'} onclick={() => setKind('all')}>همه</button>
         <button class={searchKind === 'object' ? 'kind active' : 'kind'} onclick={() => setKind('object')}>آبجکت</button>
         <button class={searchKind === 'vehicle' ? 'kind active' : 'kind'} onclick={() => setKind('vehicle')}>ماشین</button>
@@ -1107,13 +1110,13 @@
         <ul class="results">
           {#each savedResults as hit (`${hit.kind}-${hit.id}`)}
             <li class="result">
-              <button class="result-main" onclick={() => armPlacement(hit)} title="بذار روی نقشه">
+              <button class="result-main" onclick={() => armPlacement(hit)} title={tr('بذار روی نقشه', 'Place on map')}>
                 <span class="badge">{hit.kind === 'vehicle' ? 'ماشین' : 'آبجکت'}</span>
                 <span class="result-name" dir="ltr">{hit.name}</span>
                 <span class="result-id" dir="ltr">#{hit.id}</span>
               </button>
-              <button class={isFavorite(hit) ? 'result-star on' : 'result-star'} onclick={() => toggleFavorite(hit)} title="علاقه‌مندی">★</button>
-              <button class="result-quick" onclick={() => placeAtFocus(hit)} title="بذار وسط صحنه">وسط</button>
+              <button class={isFavorite(hit) ? 'result-star on' : 'result-star'} onclick={() => toggleFavorite(hit)} title={tr('علاقه‌مندی', 'Favorite')}>★</button>
+              <button class="result-quick" onclick={() => placeAtFocus(hit)} title={tr('بذار وسط صحنه', 'Place at scene center')}>{tr('وسط', 'Center')}</button>
             </li>
           {/each}
         </ul>
@@ -1128,13 +1131,13 @@
         <ul class="results">
           {#each searchResults as hit (`${hit.kind}-${hit.id}`)}
             <li class={pendingPlacement?.kind === hit.kind && pendingPlacement?.id === hit.id ? 'result armed' : 'result'}>
-              <button class="result-main" onclick={() => armPlacement(hit)} title="بذار روی نقشه">
+              <button class="result-main" onclick={() => armPlacement(hit)} title={tr('بذار روی نقشه', 'Place on map')}>
                 <span class="badge">{hit.kind === 'vehicle' ? 'ماشین' : 'آبجکت'}</span>
                 <span class="result-name" dir="ltr">{hit.name}</span>
                 <span class="result-id" dir="ltr">#{hit.id}</span>
               </button>
-              <button class={isFavorite(hit) ? 'result-star on' : 'result-star'} onclick={() => toggleFavorite(hit)} title="علاقه‌مندی">★</button>
-              <button class="result-quick" onclick={() => placeAtFocus(hit)} title="بذار وسط صحنه">وسط</button>
+              <button class={isFavorite(hit) ? 'result-star on' : 'result-star'} onclick={() => toggleFavorite(hit)} title={tr('علاقه‌مندی', 'Favorite')}>★</button>
+              <button class="result-quick" onclick={() => placeAtFocus(hit)} title={tr('بذار وسط صحنه', 'Place at scene center')}>{tr('وسط', 'Center')}</button>
             </li>
           {/each}
         </ul>
@@ -1143,19 +1146,19 @@
   </section>
 
   {#if selectedNode}
-    <aside class="inspector" dir="rtl" aria-label="ویژگی‌های آیتم انتخاب‌شده">
+    <aside class="inspector" dir={lang === 'en' ? 'ltr' : 'rtl'} aria-label={tr('ویژگی‌های آیتم انتخاب‌شده', 'Selected item properties')}>
       <div class="panel-head">
         <div>
-          <strong>ویژگی‌ها</strong>
+          <strong>{tr('ویژگی‌ها', 'Properties')}</strong>
           <span class="panel-sub">
             {kindLabel(selectedNode.type)} •
             <span dir="ltr">#{selectedNode.model ?? selectedNode.skin ?? '—'}</span>
           </span>
         </div>
-        <button class="mini-btn" onclick={() => (selectedId = null)} aria-label="بستن">✕</button>
+        <button class="mini-btn" onclick={() => (selectedId = null)} aria-label={tr('بستن', 'Close')}>✕</button>
       </div>
       <label class="field">
-        <span>اسم</span>
+        <span>{tr('اسم', 'Name')}</span>
         <input value={selectedNode.name} onchange={renameSelected} />
       </label>
       <div class="coord-grid">
@@ -1173,44 +1176,44 @@
         </label>
       </div>
       <label class="field">
-        <span>چرخش (درجه)</span>
+        <span>{tr('چرخش (درجه)', 'Rotation (deg)')}</span>
         <input type="number" step="15" value={selectedNode.rot.z.toFixed(0)} onchange={rotateField} />
       </label>
       <label class="check-row">
         <input type="checkbox" checked={snapOn} onchange={(e) => setSnap((e.currentTarget as HTMLInputElement).checked)} />
-        <span>چسبیدن به زمین و شبکهٔ ۱ متری</span>
+        <span>{tr('چسبیدن به زمین و شبکهٔ ۱ متری', 'Snap to ground and 1m grid')}</span>
       </label>
       <div class="btn-row">
-        <button class="action" onclick={() => rotateSelected(90)}>۹۰° بچرخون</button>
-        <button class="action" onclick={groundSnapSelected}>بچسبون به زمین</button>
+        <button class="action" onclick={() => rotateSelected(90)}>{tr('۹۰° بچرخون', 'Rotate 90°')}</button>
+        <button class="action" onclick={groundSnapSelected}>{tr('بچسبون به زمین', 'Snap to ground')}</button>
       </div>
       <div class="btn-row">
-        <button class="action" onclick={duplicateSelected}>کپی</button>
-        <button class="action danger" onclick={deleteSelected}>حذف</button>
+        <button class="action" onclick={duplicateSelected}>{tr('کپی', 'Duplicate')}</button>
+        <button class="action danger" onclick={deleteSelected}>{tr('حذف', 'Delete')}</button>
       </div>
       <div class="helper-box">
-        <span class="helper-title">چیدمان سریع</span>
+        <span class="helper-title">{tr('چیدمان سریع', 'Quick array')}</span>
         <div class="btn-row">
-          <button class="action" onclick={arrayRowSelected}>ردیف ۵تایی</button>
-          <button class="action" onclick={checkSpacing}>بررسی تداخل</button>
+          <button class="action" onclick={arrayRowSelected}>{tr('ردیف ۵تایی', 'Row of 5')}</button>
+          <button class="action" onclick={checkSpacing}>{tr('بررسی تداخل', 'Check spacing')}</button>
         </div>
       </div>
-      <p class="inspector-hint">با کلیک و کشیدن روی نقشه جابه‌جا کن؛ فلش‌های رنگی برای محورها هستن.</p>
+      <p class="inspector-hint">{tr('با کلیک و کشیدن روی نقشه جابه‌جا کن؛ فلش‌های رنگی برای محورها هستن.', 'Click and drag on the map to move; colored arrows are axes.')}</p>
     </aside>
   {/if}
 
-  <section class="nav-panel" dir="rtl" aria-label="ناوبری سریع نقشه">
+  <section class="nav-panel" dir={lang === 'en' ? 'ltr' : 'rtl'} aria-label={tr('ناوبری سریع نقشه', 'Quick map navigation')}>
     <div class="nav-head">
-      <strong>ناوبری سریع</strong>
-      <span class="nav-hint">L جستجو • M اندازه‌گیری • B ذخیرهٔ نما</span>
+      <strong>{tr('ناوبری سریع', 'Quick navigation')}</strong>
+      <span class="nav-hint">{tr('L جستجو • M اندازه‌گیری • B ذخیرهٔ نما', 'L search • M measure • B save view')}</span>
     </div>
     <div class="nav-block">
       <input
         bind:this={placeInput}
         class="nav-input place-input"
         type="search"
-        placeholder="جستجوی مکان از دادهٔ عمومی… (L)"
-        aria-label="جستجوی مکان"
+        placeholder={tr('جستجوی مکان از دادهٔ عمومی… (L)', 'Search places from public data… (L)')}
+        aria-label={tr('جستجوی مکان', 'Place search')}
         value={placeQuery}
         oninput={(e) => (placeQuery = (e.currentTarget as HTMLInputElement).value)}
       />
@@ -1222,23 +1225,23 @@
               <small dir="ltr">{place.category}</small>
             </button>
           {:else}
-            <p class="nav-empty">جایی با این اسم توی دادهٔ عمومی پیدا نشد.</p>
+            <p class="nav-empty">{tr('جایی با این اسم توی دادهٔ عمومی پیدا نشد.', 'No place with this name in the public dataset.')}</p>
           {/each}
         </div>
       {/if}
-      <small class="nav-source">مکان‌ها فقط از دیتاست عمومی پروژه (data/provenance.json)؛ چیزی ساخته نمی‌شه.</small>
+      <small class="nav-source">{tr('مکان‌ها فقط از دیتاست عمومی پروژه (data/provenance.json)؛ چیزی ساخته نمی‌شه.', 'Places come only from the project public dataset (data/provenance.json); nothing is invented.')}</small>
     </div>
     <div class="nav-block">
-      <label class="nav-label" for="node-jump">پرش به آیتم روی نقشه</label>
+      <label class="nav-label" for="node-jump">{tr('پرش به آیتم روی نقشه', 'Jump to item on map')}</label>
       {#if stateNodes.length > 0}
-        <select id="node-jump" class="nav-input node-jump" aria-label="پرش به آیتم" onchange={(e) => jumpToNode((e.currentTarget as HTMLSelectElement).value)}>
-          <option value="">انتخاب کن…</option>
+        <select id="node-jump" class="nav-input node-jump" aria-label={tr('پرش به آیتم', 'Jump to item')} onchange={(e) => jumpToNode((e.currentTarget as HTMLSelectElement).value)}>
+          <option value="">{tr('انتخاب کن…', 'Choose…')}</option>
           {#each stateNodes as node (node.id)}
             <option value={node.id}>{node.name}</option>
           {/each}
         </select>
       {:else}
-        <p class="nav-empty">هنوز آیتمی روی نقشه نیست.</p>
+        <p class="nav-empty">{tr('هنوز آیتمی روی نقشه نیست.', 'No items on the map yet.')}</p>
       {/if}
     </div>
     <div class="nav-block">
@@ -1246,29 +1249,29 @@
         <input
           class="nav-input bookmark-name"
           type="text"
-          placeholder="اسم نمای دوربین"
-          aria-label="اسم نمای دوربین"
+          placeholder={tr('اسم نمای دوربین', 'Camera view name')}
+          aria-label={tr('اسم نمای دوربین', 'Camera view name')}
           value={bookmarkName}
           oninput={(e) => (bookmarkName = (e.currentTarget as HTMLInputElement).value)}
         />
-        <button class="nav-btn save-bookmark" onclick={saveCameraBookmark}>ذخیرهٔ نما</button>
+        <button class="nav-btn save-bookmark" onclick={saveCameraBookmark}>{tr('ذخیرهٔ نما', 'Save view')}</button>
       </div>
       {#if cameraBookmarks.length > 0}
         <div class="camera-bookmarks">
           {#each cameraBookmarks as b (b.id)}
             <span class="cam-chip">
-              <button class="cam-go" onclick={() => applyCameraBookmark(b)} title="پرش به این نما">{b.name}</button>
-              <button class="cam-del" onclick={() => deleteCameraBookmark(b.id)} aria-label={`حذف ${b.name}`}>✕</button>
+              <button class="cam-go" onclick={() => applyCameraBookmark(b)} title={tr('پرش به این نما', 'Jump to this view')}>{b.name}</button>
+              <button class="cam-del" onclick={() => deleteCameraBookmark(b.id)} aria-label={`${tr('حذف', 'Delete')} ${b.name}`}>✕</button>
             </span>
           {/each}
         </div>
       {:else}
-        <p class="nav-empty">نمای دوربین ذخیره نشده؛ با دکمه یا کلید B ذخیره کن.</p>
+        <p class="nav-empty">{tr('نمای دوربین ذخیره نشده؛ با دکمه یا کلید B ذخیره کن.', 'No saved camera views; save one with the button or B key.')}</p>
       {/if}
     </div>
     <div class="nav-block measure-block">
       <button class={measureMode ? 'nav-btn measure-toggle on' : 'nav-btn measure-toggle'} aria-pressed={measureMode} onclick={toggleMeasure}>
-        {measureMode ? 'اندازه‌گیری فعال — دو نقطه بزن (Esc)' : 'اندازه‌گیری فاصله (M)'}
+        {measureMode ? tr('اندازه‌گیری فعال — دو نقطه بزن (Esc)', 'Measuring — click two points (Esc)') : tr('اندازه‌گیری فاصله (M)', 'Measure distance (M)')}
       </button>
       {#if measureMode}
         <p class="nav-measure" role="status">
@@ -1285,11 +1288,11 @@
   </section>
 
   <div class="minimap-box" dir="ltr">
-    <canvas bind:this={minimap} class="minimap" width="360" height="360" aria-label="نقشهٔ کوچک"></canvas>
-    <div class="minimap-caption" dir="rtl">نقشهٔ کوچک</div>
+    <canvas bind:this={minimap} class="minimap" width="360" height="360" aria-label={tr('نقشهٔ کوچک', 'Minimap')}></canvas>
+    <div class="minimap-caption" dir={lang === 'en' ? 'ltr' : 'rtl'}>{tr('نقشهٔ کوچک', 'Minimap')}</div>
   </div>
 
-  <nav class="bookmarks" dir="rtl" aria-label="مکان‌های نقشه">
+  <nav class="bookmarks" dir={lang === 'en' ? 'ltr' : 'rtl'} aria-label={tr('مکان‌های نقشه', 'Map places')}>
     <button class={activeBookmark === 'overview' ? 'chip active' : 'chip'} onclick={flyOverview}>
       <span class="chip-icon" aria-hidden="true">◈</span>
       همهٔ جزیره
@@ -1304,12 +1307,12 @@
         {faPlaceName(place.name)}
       </button>
     {/each}
-    <button class={autoRotate ? 'chip icon active' : 'chip icon'} onclick={toggleAutoRotate} title="چرخش آرام دوربین">
+    <button class={autoRotate ? 'chip icon active' : 'chip icon'} onclick={toggleAutoRotate} title={tr('چرخش آرام دوربین', 'Slow camera orbit')}>
       {autoRotate ? 'توقف چرخش' : 'چرخش آرام'}
     </button>
   </nav>
 
-  <div class="perf-chip" dir="rtl" title="اندازه‌گیری زندهٔ صحنه">
+  <div class="perf-chip" dir="rtl" title={tr('اندازه‌گیری زندهٔ صحنه', 'Live scene measurement')}>
     <i class={stats.fps >= 28 ? 'dot good' : 'dot warn'}></i>
     <span dir="ltr">{formatCount(Math.round(stats.fps))} fps</span>
     <span>کیفیت {qualityFa(stats.quality)}</span>

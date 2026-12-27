@@ -1,0 +1,76 @@
+{
+  "errors": [],
+  "checks": {
+    "skipLinkKeyboard": true,
+    "faDarkScreenshot": true,
+    "enDarkScreenshot": true,
+    "lightThemeActive": true,
+    "lightFaScreenshot": true,
+    "contrastAA": true,
+    "rtlLtrMirrored": true,
+    "focusVisible": true,
+    "screenReaderLabels": true,
+    "i18nAuditClean": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "skipState": {
+      "cls": "skip-link svelte-1n46o8q",
+      "text": "پرش به نقشه",
+      "outline": "solid",
+      "outlineWidth": "2px"
+    },
+    "mapFocused": "viewport",
+    "darkContrast": {
+      "strong": {
+        "ratio": 15.95,
+        "fg": "rgb(238, 244, 251)"
+      },
+      "body": {
+        "ratio": 8.14,
+        "fg": "rgb(159, 178, 200)"
+      }
+    },
+    "lightContrast": {
+      "strong": {
+        "ratio": 17.73,
+        "fg": "rgb(11, 18, 32)"
+      },
+      "body": {
+        "ratio": 9.81,
+        "fg": "rgb(51, 65, 85)"
+      },
+      "topbar": {
+        "ratio": 16.35,
+        "fg": "rgb(20, 32, 51)"
+      }
+    },
+    "rtlDir": "rtl",
+    "ltrDir": "ltr",
+    "rtlSidebarX": 0,
+    "ltrSidebarX": 1384,
+    "canvasShare": 0.9184,
+    "themeState": {
+      "html": "light",
+      "shell": "light",
+      "pressed": "true"
+    },
+    "focusState": {
+      "tag": "BUTTON",
+      "cls": "mini svelte-1e7f6yr",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px"
+    },
+    "canvasAria": "3D San Andreas map",
+    "ariaCount": 26,
+    "i18nAudit": {
+      "ok": true,
+      "catalogKeys": 55,
+      "pairs": 447,
+      "components": 18
+    }
+  }
+}

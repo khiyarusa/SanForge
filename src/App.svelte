@@ -8,47 +8,35 @@
   import ExportTools from './components/ExportTools.svelte';
   import LogicBuilder from './components/LogicBuilder.svelte';
   import AiPanel from './components/AiPanel.svelte';
-  import HelpPanel from './components/HelpPanel.svelte';
-  import OpenMpParity from './components/OpenMpParity.svelte';
-  import CompatMatrix from './components/CompatMatrix.svelte';
-  import CodegenQuality from './components/CodegenQuality.svelte';
   import { project } from './lib/project.svelte';
   import { formatCount } from './lib/format';
   import { applyTemplate, newUuid, postTransaction, runBootTest, runExport, type BootReport, type ExportResult } from './lib/api';
+  import { messages, type Lang } from './lib/i18n';
 
   type AreaId = 'scene' | 'systems' | 'build' | 'export' | 'ai' | 'help';
-  type Lang = 'fa' | 'en';
   let lang = $state<Lang>('fa');
-  const copy = {
-    fa: {
-      brand: 'SanForge', undo: 'واگرد', redo: 'از نو', ready: 'آماده', export: 'خروجی بگیر',
-      creator: 'ساختهٔ امین', close: 'بستن',
-      areas: { scene: 'صحنه', systems: 'سیستم‌ها', build: 'ساخت', export: 'خروجی و تست', ai: 'چت و ساخت', help: 'راهنما' },
-      titles: {
-        scene: 'صحنه و لایه‌ها', sceneSub: 'ناحیه‌ها، اینتریور، بودجهٔ آبجکت و استریمینگ.',
-        systems: 'سیستم‌های بازی', systemsSub: 'هر سیستم کارت و فرم خودش رو داره؛ همه روی یک IR.',
-        build: 'ساخت منطق', buildSub: 'از جمله تا کد، هر روش همون داده رو می‌بینه.',
-        ai: 'چت و ساخت با ایجنت', aiSub: 'با API خودت؛ زنده روی نقشه، امن و قابل واگرد.',
-        export: 'خروجی و تست', exportSub: 'هدف اصلی open.mp؛ سازگاری با SA-MP کلاسیک.',
-        help: 'راهنمای داخل برنامه', helpSub: 'راهنمای کوتاه، خروجی اول قدم‌به‌قدم و میان‌برها.',
-      },
-    },
-    en: {
-      brand: 'SanForge', undo: 'Undo', redo: 'Redo', ready: 'Ready', export: 'Export',
-      creator: 'Made by Amin', close: 'Close',
-      areas: { scene: 'Scene', systems: 'Systems', build: 'Build', export: 'Export & Test', ai: 'Chat & Build', help: 'Help' },
-      titles: {
-        scene: 'Scene & Layers', sceneSub: 'Zones, interiors, object budget and streaming.',
-        systems: 'Game Systems', systemsSub: 'Every system has its own cards and forms on one IR.',
-        build: 'Build Logic', buildSub: 'From sentences to code — all views over the same data.',
-        ai: 'Chat & Build with Agent', aiSub: 'Your own API, live on the map, safe and undoable.',
-        export: 'Export & Test', exportSub: 'open.mp primary; SA-MP classic compatibility.',
-        help: 'In-app help', helpSub: 'Quick guides, first export walkthrough and shortcuts.',
-      },
-    },
-  };
-  let t = $derived(copy[lang]);
+  let theme = $state<'dark' | 'light'>('dark');
+  let t = $derived(messages[lang]);
   let dir: 'rtl' | 'ltr' = $derived(lang === 'fa' ? 'rtl' : 'ltr');
+  let themeLabel = $derived(theme === 'dark' ? t.themeToLight : t.themeToDark);
+
+  function toggleTheme() {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    try {
+      localStorage.setItem('sanforge-theme', theme);
+    } catch {
+      /* storage unavailable */
+    }
+    document.documentElement.dataset.theme = theme;
+  }
+  function skipToMap(ev: Event) {
+    ev.preventDefault();
+    const canvas = document.getElementById('viewport');
+    if (canvas) {
+      canvas.setAttribute('tabindex', '-1');
+      (canvas as HTMLElement).focus();
+    }
+  }
 
   const areas: { id: AreaId; label: string; icon: string; key: string }[] = [
     { id: 'scene', label: 'صحنه', icon: '◈', key: '۱' },
@@ -158,11 +146,11 @@
   });
   let budgetBars = $derived.by(() => {
     const raw = [
-      { label: 'آبجکت', value: budget.objects, limit: 1000 },
-      { label: 'ماشین', value: budget.vehicles, limit: 2000 },
-      { label: 'کلاس اسپاون', value: budget.classes, limit: 320 },
-      { label: 'تکست‌دراو سراسری', value: budget.globalTd, limit: 2048 },
-      { label: 'تکست‌دراو هر بازیکن', value: budget.playerTd, limit: 256 },
+      { label: t.sceneSites, value: budget.objects, limit: 1000 },
+      { label: lang === 'en' ? 'Vehicles' : 'ماشین', value: budget.vehicles, limit: 2000 },
+      { label: lang === 'en' ? 'Spawn classes' : 'کلاس اسپاون', value: budget.classes, limit: 320 },
+      { label: lang === 'en' ? 'Global textdraws' : 'تکست‌دراو سراسری', value: budget.globalTd, limit: 2048 },
+      { label: lang === 'en' ? 'Per-player textdraws' : 'تکست‌دراو هر بازیکن', value: budget.playerTd, limit: 256 },
     ];
     return raw.map((bar) => ({ ...bar, pct: Math.min(100, Math.round((bar.value / bar.limit) * 100)) }));
   });
@@ -366,21 +354,29 @@
   }
 
   onMount(() => {
+    try {
+      const saved = localStorage.getItem('sanforge-theme');
+      if (saved === 'light' || saved === 'dark') theme = saved;
+    } catch {
+      /* ignore */
+    }
+    document.documentElement.dataset.theme = theme;
     project.refresh();
     window.addEventListener('keydown', onKeydown);
     return () => window.removeEventListener('keydown', onKeydown);
   });
 </script>
 
-<div class="shell" dir={dir} lang={lang}>
+<div class="shell" dir={dir} lang={lang} data-theme={theme}>
+  <a class="skip-link" href="#viewport" onclick={skipToMap}>{t.skipMap}</a>
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">◆</span>
       <span class="name">SanForge</span>
       {#if project.state}
-        <span class="project">{project.state.ir.project.name || 'پروژهٔ بدون نام'}</span>
+        <span class="project">{project.state.ir.project.name || t.projectUntitled}</span>
       {:else}
-        <span class="skeleton sk-project project-loading" role="status" aria-label="در حال خواندن پروژه"></span>
+        <span class="skeleton sk-project project-loading" role="status" aria-label={t.loadingProject}></span>
       {/if}
     </div>
     <div class="toolbar">
@@ -393,45 +389,49 @@
       >↩ {t.undo}</button>
       <button
         class="tool"
-        title={project.state?.redo_label_fa ? `از نو: ${project.state.redo_label_fa} (Ctrl+Shift+Z)` : 'از نو (Ctrl+Shift+Z)'}
+        title={project.state?.redo_label_fa ? `${t.redo}: ${project.state.redo_label_fa} (Ctrl+Shift+Z)` : `${t.redo} (Ctrl+Shift+Z)`}
         aria-label={t.redo}
         disabled={!project.canRedo}
         onclick={() => project.redo()}
       >↪ {t.redo}</button>
-      <span class="status ok" role="status" aria-live="polite" title="بررسی پروژه">
+      <span class="status ok" role="status" aria-live="polite" title={t.statusTitle}>
         <i></i>
         {project.connectionError || t.ready}
       </span>
       <button class="primary" onclick={() => selectArea('export')}>{t.export}</button>
-      <button class="tool lang-toggle" onclick={() => (lang = lang === 'fa' ? 'en' : 'fa')} aria-label="Language toggle">{lang === 'fa' ? 'EN' : 'فا'}</button>
+      <button class="tool theme-toggle" onclick={toggleTheme} aria-label={`${t.themeToggle}: ${themeLabel}`} aria-pressed={theme === 'light'} title={themeLabel}>
+        {theme === 'dark' ? '☀' : '☾'}
+      </button>
+      <button class="tool lang-toggle" onclick={() => (lang = lang === 'fa' ? 'en' : 'fa')} aria-label={t.languageToggle} aria-pressed={lang === 'en'}>{lang === 'fa' ? 'EN' : 'فا'}</button>
     </div>
     <div class="creator-wrap">
       <button
         class="creator"
         onclick={() => (creatorOpen = !creatorOpen)}
-        title="دربارهٔ SanForge و سازنده"
+        title={t.creatorAbout}
+        aria-label={t.creatorAbout}
         aria-expanded={creatorOpen}
       >
         <span class="creator-dot"></span>
         <span>{t.creator}</span>
       </button>
       {#if creatorOpen}
-        <div class="creator-card" dir="rtl">
+        <div class="creator-card" dir={dir}>
           <strong>SanForge</strong>
-          <p>کارگاه ساخت سرور سن آندریاس؛ نقشه، سیستم‌ها و خروجی open.mp و SA-MP کلاسیک.</p>
-          <span>سازنده: امین</span>
-          <span dir="ltr">Map data: OpenSanAndreasMap (CC BY-SA 3.0)</span>
-          <span class="unsigned-mini" dir="ltr">Unsigned build — not code-signed</span>
+          <p>{t.creatorDesc}</p>
+          <span>{t.creatorBy}</span>
+          <span dir="ltr">{t.creatorMapData}</span>
+          <span class="unsigned-mini" dir="ltr">{t.creatorUnsigned}</span>
         </div>
       {/if}
     </div>
   </header>
 
   <main class="stage">
-    <MapView />
+    <MapView {lang} />
 
     {#if drawerOpen && drawer}
-      <aside class="drawer" dir="rtl" aria-label={drawer.title}>
+      <aside class="drawer" dir={dir} aria-label={drawer.title}>
         <div class="drawer-head">
           <div>
             <h2>{drawer.title}</h2>
@@ -445,11 +445,11 @@
         {#if activeArea === 'scene'}
           <div class="scene-section">
             <div class="section-title">
-              <strong>بودجهٔ صحنه و استریمینگ</strong>
+              <strong>{t.sceneTitle}</strong>
               {#if streamerSuggested}
-                <span class="warn-tag">حالت Streamer پیشنهاد می‌شه</span>
+                <span class="warn-tag">{t.sceneStreamer}</span>
               {:else}
-                <span class="ok-tag">حالت عادی</span>
+                <span class="ok-tag">{t.sceneNormal}</span>
               {/if}
             </div>
             <div class="budget-grid">
@@ -464,8 +464,8 @@
               {/each}
             </div>
             <p class="drawer-note">
-              آبجکت‌ها: {formatCount(budget.objects)} • ناحیه‌ها: {formatCount(budget.zones)} • چک‌پوینت‌ها: {formatCount(budget.checkpoints)} •
-              پیکاپ‌ها: {formatCount(budget.pickups)} • اینتریورها: {formatCount(budget.interiors)}
+              {t.sceneSites}: {formatCount(budget.objects)} • {t.sceneZones}: {formatCount(budget.zones)} • {t.sceneCheckpoints}: {formatCount(budget.checkpoints)} •
+              {t.scenePickups}: {formatCount(budget.pickups)} • {t.sceneInteriors}: {formatCount(budget.interiors)}
             </p>
             <div class="quick-grid">
               <button class="action-btn" disabled={sceneBusy} onclick={() => addWorldNode('gang_zone')}>قلمرو گنگ</button>
@@ -491,10 +491,10 @@
                     <span class="layer-swatch" style={`background:#${layer.color.toString(16).padStart(6, '0')}`}></span>
                     <span class="layer-name">{layer.name_fa}</span>
                     <span class="layer-meta" dir="ltr">{Math.round(layer.stream_distance)}m</span>
-                    <button class="mini-btn" onclick={() => toggleLayer(layer)} title="نمایش/مخفی">
+                    <button class="mini-btn" onclick={() => toggleLayer(layer)} title={lang === 'en' ? 'Show/hide' : 'نمایش/مخفی'}>
                       {layer.visible ? 'نمایش' : 'مخفی'}
                     </button>
-                    <button class="mini-btn danger" onclick={() => deleteLayer(layer)} title="حذف">✕</button>
+                    <button class="mini-btn danger" onclick={() => deleteLayer(layer)} title={lang === 'en' ? 'Delete' : 'حذف'}>✕</button>
                   </li>
                 {/each}
               </ul>
@@ -505,19 +505,19 @@
           <SystemsPanel {lang} />
         {:else if activeArea === 'build'}
           <div class="build-tabs four">
-            <button class={buildTab === 'dialog' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'dialog')}>دیالوگ</button>
-            <button class={buildTab === 'textdraw' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'textdraw')}>تکست‌دراو</button>
-            <button class={buildTab === 'logic' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'logic')}>منطق</button>
-            <button class={buildTab === 'code' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'code')}>کد</button>
+            <button class={buildTab === 'dialog' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'dialog')}>{lang === 'en' ? 'Dialogs' : 'دیالوگ'}</button>
+            <button class={buildTab === 'textdraw' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'textdraw')}>{lang === 'en' ? 'Textdraw' : 'تکست‌دراو'}</button>
+            <button class={buildTab === 'logic' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'logic')}>{lang === 'en' ? 'Logic' : 'منطق'}</button>
+            <button class={buildTab === 'code' ? 'btab active' : 'btab'} onclick={() => (buildTab = 'code')}>{lang === 'en' ? 'Code' : 'کد'}</button>
           </div>
           {#if buildTab === 'dialog'}
-            <DialogBuilder />
+            <DialogBuilder {lang} />
           {:else if buildTab === 'textdraw'}
-            <TextdrawEditor />
+            <TextdrawEditor {lang} />
           {:else if buildTab === 'logic'}
-            <LogicBuilder />
+            <LogicBuilder {lang} />
           {:else}
-            <CodeEditor />
+            <CodeEditor {lang} />
           {/if}
           <div class="card-grid">
             {#each buildCards as card (card.title)}
@@ -533,43 +533,53 @@
         {:else if activeArea === 'ai'}
           <AiPanel {lang} />
         {:else if activeArea === 'help'}
-          <HelpPanel {lang} />
+          {#await import('./components/HelpPanel.svelte') then { default: Help }}
+            <Help {lang} />
+          {/await}
         {:else if activeArea === 'export'}
           <ExportTools {lang} />
-          <OpenMpParity {lang} />
-          <CompatMatrix {lang} />
-          <CodegenQuality {lang} />
+          {#await import('./components/OpenMpParity.svelte') then { default: Parity }}
+            <Parity {lang} />
+          {/await}
+          {#await import('./components/CompatMatrix.svelte') then { default: Compat }}
+            <Compat {lang} />
+          {/await}
+          {#await import('./components/CodegenQuality.svelte') then { default: Quality }}
+            <Quality {lang} />
+          {/await}
           <div class="target-cards">
             <div class="target-card primary-target">
               <div class="target-head">
                 <strong>open.mp</strong>
-                <span class="tag">هدف اصلی</span>
+                <span class="tag">{lang === 'en' ? 'Primary target' : 'هدف اصلی'}</span>
               </div>
-              <p>نسخهٔ ۱.۶.۷.۳۲۱۸ • گیم‌مود مدرن و کامل</p>
+              <p>{lang === 'en' ? 'v1.6.7.3218 • modern full gamemode' : 'نسخهٔ ۱.۶.۷.۳۲۱۸ • گیم‌مود مدرن و کامل'}</p>
             </div>
             <div class="target-card">
               <div class="target-head">
-                <strong>SA-MP کلاسیک</strong>
-                <span class="tag soft">سازگاری</span>
+                <strong>{lang === 'en' ? 'SA-MP classic' : 'SA-MP کلاسیک'}</strong>
+                <span class="tag soft">{lang === 'en' ? 'Compatibility' : 'سازگاری'}</span>
               </div>
-              <p>لایهٔ سازگاری؛ هشدارها قبل از خروجی نشون داده می‌شن.</p>
+              <p>{lang === 'en' ? 'Compatibility layer; warnings are shown before export.' : 'لایهٔ سازگاری؛ هشدارها قبل از خروجی نشون داده می‌شن.'}</p>
             </div>
           </div>
           <div class="drawer-preview">
-            <div class="preview-row"><span>دیتابیس پیش‌فرض</span><b>SQLite</b></div>
-            <div class="preview-row"><span>آیتم‌های صحنه</span><b>{formatCount(Object.keys(project.state?.ir.nodes ?? {}).length)}</b></div>
-            <div class="preview-row"><span>اعتبارسنجی</span><b class="good">قبل از خروجی اجرا می‌شه</b></div>
+            <div class="preview-row"><span>{lang === 'en' ? 'Default database' : 'دیتابیس پیش‌فرض'}</span><b>SQLite</b></div>
+            <div class="preview-row"><span>{lang === 'en' ? 'Scene items' : 'آیتم‌های صحنه'}</span><b>{formatCount(Object.keys(project.state?.ir.nodes ?? {}).length)}</b></div>
+            <div class="preview-row"><span>{lang === 'en' ? 'Validation' : 'اعتبارسنجی'}</span><b class="good">{lang === 'en' ? 'Runs before export' : 'قبل از خروجی اجرا می‌شه'}</b></div>
           </div>
           <div class="export-actions">
             <button class="action-btn primary" disabled={exportBusy} onclick={() => doExport('openmp')}>
-              {exportBusy ? 'داره می‌سازه…' : 'خروجی open.mp'}
+              {exportBusy ? (lang === 'en' ? 'Building…' : 'داره می‌سازه…') : (lang === 'en' ? 'Export open.mp' : 'خروجی open.mp')}
             </button>
-            <button class="action-btn" disabled={exportBusy} onclick={() => doExport('classic')}>خروجی کلاسیک</button>
+            <button class="action-btn" disabled={exportBusy} onclick={() => doExport('classic')}>{lang === 'en' ? 'Export classic' : 'خروجی کلاسیک'}</button>
           </div>
           <button class="action-btn wide" disabled={bootBusy} onclick={doBootTest}>
             {bootBusy
-              ? 'داره سرور تست رو بالا میاره…'
-              : `تست بوت سرور ${exportTarget === 'classic' ? 'SA-MP کلاسیک' : 'open.mp'}`}
+              ? (lang === 'en' ? 'Starting test server…' : 'داره سرور تست رو بالا میاره…')
+              : (lang === 'en'
+                  ? `Boot test ${exportTarget === 'classic' ? 'SA-MP classic' : 'open.mp'} server`
+                  : `تست بوت سرور ${exportTarget === 'classic' ? 'SA-MP کلاسیک' : 'open.mp'}`)}
           </button>
           {#if bootError}
             <p class="export-error" role="alert">{bootError}</p>
@@ -577,16 +587,16 @@
           {#if bootResult}
             <div class={bootResult.ok ? 'boot-result ok' : 'boot-result fail'}>
               <div class="boot-head">
-                <strong>{bootResult.ok ? 'تست بوت رد شد ✓' : 'تست بوت رد نشد'}</strong>
+                <strong>{bootResult.ok ? (lang === 'en' ? 'Boot test passed ✓' : 'تست بوت رد شد ✓') : (lang === 'en' ? 'Boot test failed' : 'تست بوت رد نشد')}</strong>
                 <span dir="ltr">{formatCount(bootResult.duration_ms)} ms</span>
               </div>
               <p class="boot-msg">{bootResult.message_fa}</p>
               <div class="boot-checks">
                 <span class={bootResult.compile_ok ? 'check ok' : 'check fail'}>
-                  کامپایل {bootResult.compile_ok ? 'تمیز' : 'ناموفق'}
+                  {lang === 'en' ? 'Compile' : 'کامپایل'} {bootResult.compile_ok ? (lang === 'en' ? 'clean' : 'تمیز') : (lang === 'en' ? 'failed' : 'ناموفق')}
                 </span>
                 <span class={bootResult.boot_ok ? 'check ok' : 'check fail'}>
-                  بوت سرور {bootResult.boot_ok ? 'موفق' : 'ناموفق'}
+                  {lang === 'en' ? 'Server boot' : 'بوت سرور'} {bootResult.boot_ok ? (lang === 'en' ? 'ok' : 'موفق') : (lang === 'en' ? 'failed' : 'ناموفق')}
                 </span>
                 <span class="check" dir="ltr">
                   {bootResult.versions.openMp ? `open.mp ${bootResult.versions.openMp}` : ''}
@@ -608,8 +618,8 @@
           {#if exportResult?.ok && exportResult.files}
             <div class="export-result">
               <div class="export-result-head">
-                <span>{formatCount(exportResult.files.length)} فایل</span>
-                <span class="tag">{exportResult.target === 'classic' ? 'SA-MP کلاسیک' : 'open.mp'}</span>
+                <span>{formatCount(exportResult.files.length)} {lang === 'en' ? 'files' : 'فایل'}</span>
+                <span class="tag">{exportResult.target === 'classic' ? (lang === 'en' ? 'SA-MP classic' : 'SA-MP کلاسیک') : 'open.mp'}</span>
                 <span dir="ltr">{exportResult.gamemode}.pwn</span>
               </div>
               {#if (exportResult.manifest?.warnings as string[] | undefined)?.length}
@@ -634,7 +644,7 @@
               {/if}
             </div>
           {/if}
-          <p class="drawer-note">خروجی همیشه قبلش اعتبارسنجی می‌شه؛ تست بوت واقعی از مرحلهٔ ۰۸ فعال می‌شه.</p>
+          <p class="drawer-note">{lang === 'en' ? 'Export is always validated first; real boot test is available in the Export panel.' : 'خروجی همیشه قبلش اعتبارسنجی می‌شه؛ تست بوت واقعی از مرحلهٔ ۰۸ فعال می‌شه.'}</p>
         {/if}
         </div>
         {/key}
@@ -642,12 +652,14 @@
     {/if}
   </main>
 
-  <nav class="sidebar" aria-label="بخش‌های برنامه">
+  <nav class="sidebar" aria-label={t.navLabel}>
     {#each areas as area (area.id)}
       <button
         class={activeArea === area.id ? 'area active' : 'area'}
         onclick={() => selectArea(area.id)}
-        title={`${t.areas[area.id]} (${area.key})`}
+        title={`${t.areas[area.id]} (${t.areaKeys[area.id]})`}
+        aria-label={t.areas[area.id]}
+        aria-keyshortcuts={t.areaKeys[area.id]}
         aria-current={activeArea === area.id ? 'page' : undefined}
       >
         <span class="area-icon" aria-hidden="true">{area.icon}</span>
@@ -658,6 +670,22 @@
 </div>
 
 <style>
+  .skip-link {
+    position: absolute;
+    top: -46px;
+    inset-inline-start: 12px;
+    z-index: 40;
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: #4fd1c5;
+    color: #04201e;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 160ms ease;
+  }
+  .skip-link:focus { top: 6px; outline: 2px solid #04201e; outline-offset: 2px; }
+  .theme-toggle { min-width: 30px; font-size: 12px; }
   .shell {
     position: fixed;
     inset: 0;
@@ -667,7 +695,6 @@
     grid-template-areas:
       'top top'
       'stage side';
-    direction: rtl;
   }
   .topbar {
     grid-area: top;
@@ -1378,7 +1405,7 @@
     line-height: 1.3;
     text-align: center;
     white-space: normal;
-    direction: rtl;
+    direction: inherit;
   }
   @keyframes pulse {
     0%, 100% { opacity: 1; transform: scale(1); }

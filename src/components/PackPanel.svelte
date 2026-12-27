@@ -163,7 +163,7 @@
   });
 </script>
 
-<section class="pack-panel" dir="rtl" data-pack-panel>
+<section class="pack-panel" dir={lang === 'en' ? 'ltr' : 'rtl'} data-pack-panel>
   <div class="pack-card">
     <strong>{tr('ساختن پک قابل اشتراک', 'Build a shareable pack')}</strong>
     <p class="pack-note">{tr('پک یک فایل JSON با هش SHA-256، لایسنس و منبع است؛ قطعه‌کد و افزونهٔ شخصی توش قرار نمی‌گیره.', 'A pack is a JSON file with SHA-256 hash, license and source; personal code fragments and extensions are stripped.')}</p>

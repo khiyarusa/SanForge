@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { QUALITY_CONFIGS } from './map/quality';
 
@@ -21,6 +22,27 @@ describe('accessibility contrast tokens', () => {
     expect(contrast('#8fa3ba', '#0b1018')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#a9f4ee', '#0b1018')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#ffc4bd', '#0b1018')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('light theme tokens meet WCAG AA/AAA on light surfaces', () => {
+    expect(contrast('#0f172a', '#ffffff')).toBeGreaterThanOrEqual(7);
+    expect(contrast('#142033', '#ffffff')).toBeGreaterThanOrEqual(7);
+    expect(contrast('#0b1220', '#f6f9fd')).toBeGreaterThanOrEqual(7);
+    expect(contrast('#334155', '#f6f9fd')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#14532d', '#dcfce7')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#7f1d1d', '#fee2e2')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#78350f', '#fef3c7')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#0f766e')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('focus-visible outline covers buttons, inputs, selects, textareas and links', () => {
+    const css = readFileSync('src/app.css', 'utf8');
+    expect(css).toMatch(/button:focus-visible/);
+    expect(css).toMatch(/input:focus-visible/);
+    expect(css).toMatch(/select:focus-visible/);
+    expect(css).toMatch(/textarea:focus-visible/);
+    expect(css).toMatch(/a:focus-visible/);
+    expect(css).toMatch(/html\[data-theme='light'\]/);
   });
 
   it('quality tiers cap pixel ratio for weak devices', () => {

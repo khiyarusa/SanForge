@@ -4,12 +4,30 @@
   import { staggerStyle } from '$lib/motion';
   let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
   const guides = [
-    { title: '۱. نقشه و چیدمان', body: 'از جستجو یا دسته‌بندی روی نقشه آبجکت و ماشین بذار. با کلیک انتخاب کن، با کشیدن جابه‌جا کن و با پنل ویژگی‌ها بچرخون. ردیف ۵تایی و بررسی تداخل توی همون پنل هست.' },
-    { title: '۲. سیستم‌های بازی', body: 'از بخش «سیستم‌ها» پک آماده اعمال کن یا خودت شغل، دسته، فروشگاه، خانه، ماشین، آیتم، پلیس و مأموریت بساز. همه‌چیز روی یک IR و قابل واگرده.' },
-    { title: '۳. ساخت منطق و منو', body: 'در بخش «ساخت» دیالوگ و منو با پیش‌نمایش زنده بساز، تکست‌دراو رو روی بوم واقعی ۶۴۰×۴۴۸ بذار، قانون فارسی رو با جمله یا بلوک بنویس یا کد مستقیم رو در ناحیهٔ محافظت‌شده ویرایش کن.' },
-    { title: '۴. خروجی و تست بوت', body: 'خروجی open.mp (هدف اصلی) یا SA-MP کلاسیک بگیر، ZIP مستقل دانلود کن و با دکمهٔ تست بوت سرور واقعی رو بالا بیار. کامپایل تنها کافی نیست؛ لود شدن گیم‌مود توی لاگ ملاکه.' },
-    { title: '۵. ایجنت چت‌وساخت', body: 'با API خودت وصل شو؛ کلید فقط توی کی‌چین سیستم ذخیره می‌شه. ایجنت از Command Bus استفاده می‌کنه، کارهای مخرب پیش‌نمایش و تأیید می‌خوان، سقف هزینه و توقف فوری همیشه هست.' },
-    { title: '۶. میان‌برها', body: 'کلیدهای ۱ تا ۶ برای بخش‌ها، Ctrl+Z / Ctrl+Shift+Z برای واگرد و از نو، Ctrl+D برای کپی آیتم، R برای چرخش ۹۰ درجه و Delete برای حذف.' },
+    {
+      fa: { title: '۱. نقشه و چیدمان', body: 'از جستجو یا دسته‌بندی روی نقشه آبجکت و ماشین بذار. با کلیک انتخاب کن، با کشیدن جابه‌جا کن و با پنل ویژگی‌ها بچرخون. ردیف ۵تایی و بررسی تداخل توی همون پنل هست.' },
+      en: { title: '1. Map & placement', body: 'Search or browse categories to place objects and vehicles. Click to select, drag to move, rotate from the inspector. Row-of-5 and spacing checks are in the same panel.' },
+    },
+    {
+      fa: { title: '۲. سیستم‌های بازی', body: 'از بخش «سیستم‌ها» پک آماده اعمال کن یا خودت شغل، دسته، فروشگاه، خانه، ماشین، آیتم، پلیس و مأموریت بساز. همه‌چیز روی یک IR و قابل واگرده.' },
+      en: { title: '2. Game systems', body: 'Apply ready packs or build your own jobs, factions, shops, houses, vehicles, items, police and missions. Everything lives on one IR and is undoable.' },
+    },
+    {
+      fa: { title: '۳. ساخت منطق و منو', body: 'در بخش «ساخت» دیالوگ و منو با پیش‌نمایش زنده بساز، تکست‌دراو رو روی بوم واقعی ۶۴۰×۴۴۸ بذار، قانون فارسی رو با جمله یا بلوک بنویس یا کد مستقیم رو در ناحیهٔ محافظت‌شده ویرایش کن.' },
+      en: { title: '3. Logic & UI builder', body: 'Build dialogs and menus with live preview, place textdraws on the real 640x448 canvas, write Persian rules with sentences or blocks, or edit direct code in protected regions.' },
+    },
+    {
+      fa: { title: '۴. خروجی و تست بوت', body: 'خروجی open.mp (هدف اصلی) یا SA-MP کلاسیک بگیر، ZIP مستقل دانلود کن و با دکمهٔ تست بوت سرور واقعی رو بالا بیار. کامپایل تنها کافی نیست؛ لود شدن گیم‌مود توی لاگ ملاکه.' },
+      en: { title: '4. Export & boot test', body: 'Export open.mp (primary) or classic SA-MP, download the standalone ZIP and start a real test server. Compile alone is not enough — the gamemode-loaded line in the log is the check.' },
+    },
+    {
+      fa: { title: '۵. ایجنت چت‌وساخت', body: 'با API خودت وصل شو؛ کلید فقط توی کی‌چین سیستم ذخیره می‌شه. ایجنت از Command Bus استفاده می‌کنه، کارهای مخرب پیش‌نمایش و تأیید می‌خوان، سقف هزینه و توقف فوری همیشه هست.' },
+      en: { title: '5. Chat-and-build agent', body: 'Connect with your own API; the key stays only in the OS keyring. The agent uses the Command Bus, destructive edits need preview and approval, and the cost cap + instant stop are always on.' },
+    },
+    {
+      fa: { title: '۶. میان‌برها', body: 'کلیدهای ۱ تا ۶ برای بخش‌ها، Ctrl+Z / Ctrl+Shift+Z برای واگرد و از نو، Ctrl+D برای کپی آیتم، R برای چرخش ۹۰ درجه و Delete برای حذف.' },
+      en: { title: '6. Shortcuts', body: 'Keys 1–6 switch sections, Ctrl+Z / Ctrl+Shift+Z undo and redo, Ctrl+D duplicates an item, R rotates 90° and Delete removes it.' },
+    },
   ];
   type PerfEntry = { id: string; label_fa: string; label_en: string; ms: number; budget_ms: number; ok: boolean; detail_fa: string };
   type PerfReport = { ok: boolean; entries: PerfEntry[]; rss_mb: number | null; memory_budget_mb: number; memory_ok: boolean; budget_doc: string; version: string };
@@ -65,34 +83,44 @@
     try {
       const res = await fetch('/api/update/check');
       const d = (await res.json()) as { ok: boolean; current_version: string; note_fa: string; releases_url: string };
-      updateInfo = `نسخهٔ فعلی ${d.current_version} — ${d.note_fa} ${d.releases_url}`;
+      updateInfo = lang === 'en'
+        ? `Current version ${d.current_version} — optional check only. ${d.releases_url}`
+        : `نسخهٔ فعلی ${d.current_version} — ${d.note_fa} ${d.releases_url}`;
     } catch {
       updateInfo = 'بررسی به‌روزرسانی انجام نشد.';
     }
   }
 </script>
 
-<section class="help-panel" dir="rtl">
-  <p class="lead">راهنمای کوتاه و انسانی SanForge؛ هر مرحله رو ساده انجام بده و هر وقت خواستی با Ctrl+Z برگرد.</p>
-  {#each guides as g, gi (g.title)}
+<section class="help-panel" dir={lang === 'en' ? 'ltr' : 'rtl'}>
+  <p class="lead">{tr('راهنمای کوتاه و انسانی SanForge؛ هر مرحله رو ساده انجام بده و هر وقت خواستی با Ctrl+Z برگرد.', 'Short, human SanForge guide: go step by step and press Ctrl+Z whenever you want to go back.')}</p>
+  {#each guides as g, gi (g.en.title)}
     <div class="guide-card rise-item" style={staggerStyle(gi)}>
-      <strong>{g.title}</strong>
-      <p>{g.body}</p>
+      <strong>{lang === 'en' ? g.en.title : g.fa.title}</strong>
+      <p>{lang === 'en' ? g.en.body : g.fa.body}</p>
     </div>
   {/each}
   <div class="guide-card export-guide rise-item" style={staggerStyle(6)}>
-    <strong>خروجی اول — قدم‌به‌قدم</strong>
+    <strong>{tr('خروجی اول — قدم‌به‌قدم', 'First export — step by step')}</strong>
     <ol>
-      <li>از بخش «سیستم‌ها» پک دلخواه (یا «سرور کامل RP») رو اعمال کن.</li>
-      <li>به «خروجی و تست» برو و هدف open.mp رو انتخاب کن.</li>
-      <li>دکمهٔ «خروجی open.mp» رو بزن و فایل‌های ساخته‌شده رو ببین.</li>
-      <li>دکمهٔ «تست بوت سرور open.mp» رو بزن تا گیم‌مود واقعاً بالا بیاد.</li>
-      <li>همین کار رو برای SA-MP کلاسیک تکرار کن و ZIP مستقل رو دانلود کن.</li>
+      {#if lang === 'en'}
+        <li>Apply a pack (or “Full RP server”) from the Systems section.</li>
+        <li>Open Export &amp; Test and pick the open.mp target.</li>
+        <li>Press “Export open.mp” and inspect the generated files.</li>
+        <li>Press “Boot test open.mp server” to really start the gamemode.</li>
+        <li>Repeat for SA-MP classic and download the standalone ZIP.</li>
+      {:else}
+        <li>از بخش «سیستم‌ها» پک دلخواه (یا «سرور کامل RP») رو اعمال کن.</li>
+        <li>به «خروجی و تست» برو و هدف open.mp رو انتخاب کن.</li>
+        <li>دکمهٔ «خروجی open.mp» رو بزن و فایل‌های ساخته‌شده رو ببین.</li>
+        <li>دکمهٔ «تست بوت سرور open.mp» رو بزن تا گیم‌مود واقعاً بالا بیاد.</li>
+        <li>همین کار رو برای SA-MP کلاسیک تکرار کن و ZIP مستقل رو دانلود کن.</li>
+      {/if}
     </ol>
   </div>
   <div class="guide-card rise-item" style={staggerStyle(7)}>
-    <strong>دربارهٔ داده‌ها و امنیت</strong>
-    <p>هیچ دارایی راک‌استاری توزیع نمی‌شه. نقشهٔ پیش‌فرض از منابع عمومی دارای لایسنس استخراج شده و حالت واقعی فقط پوشهٔ GTA خودت رو می‌خونه. کلید API فقط در کی‌چین سیستم می‌مونه.</p>
+    <strong>{tr('دربارهٔ داده‌ها و امنیت', 'About data & security')}</strong>
+    <p>{tr('هیچ دارایی راک‌استاری توزیع نمی‌شه. نقشهٔ پیش‌فرض از منابع عمومی دارای لایسنس استخراج شده و حالت واقعی فقط پوشهٔ GTA خودت رو می‌خونه. کلید API فقط در کی‌چین سیستم می‌مونه.', 'No Rockstar assets are distributed. The default map comes from licensed public sources and real-map mode only reads your own GTA folder. The API key stays only in the OS keyring.')}</p>
   </div>
   <div class="guide-card unsigned-note rise-item" data-lang={lang} style={staggerStyle(8)}>
     <strong>{lang === 'en' ? 'Unsigned build (honest note)' : 'نصب‌کننده امضا نشده است'}</strong>
@@ -193,8 +221,8 @@
     {/if}
   </div>
   <div class="row">
-    <button class="mini" onclick={checkUpdate}>بررسی به‌روزرسانی (اختیاری)</button>
-    <span class="version" dir="ltr">SanForge v1.0.0 • {formatCount(6)} بخش</span>
+    <button class="mini" onclick={checkUpdate}>{tr('بررسی به‌روزرسانی (اختیاری)', 'Check for updates (optional)')}</button>
+    <span class="version" dir="ltr">SanForge v1.0.0 • {formatCount(6)} {tr('بخش', 'sections')}</span>
   </div>
   {#if updateInfo}<p class="update">{updateInfo}</p>{/if}
 </section>

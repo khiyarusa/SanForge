@@ -4,6 +4,9 @@
   import { newUuid, postTransaction } from '$lib/api';
   import EmptyState from './EmptyState.svelte';
 
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
+
   type Rule = { id: string; name_fa: string; trigger: unknown; conditions: unknown[]; actions: unknown[]; enabled: boolean };
   type Block = { id: string; kind: string; label_fa: string; children: Block[] };
 
@@ -105,24 +108,24 @@
   });
 </script>
 
-<section class="logic-builder" dir="rtl">
+<section class="logic-builder" dir={lang === 'en' ? 'ltr' : 'rtl'}>
   <div class="lb-head">
-    <strong>جمله‌ساز و بلوک‌ساز</strong>
+    <strong>{tr('جمله‌ساز و بلوک‌ساز', 'Sentence & block builder')}</strong>
     <span class="tag">یک IR، سه نما</span>
   </div>
   <p class="hint">جملهٔ فارسی رو بنویس یا از قانون‌های موجود انتخاب کن؛ بلوک‌ها و کد از همین قانون ساخته می‌شن.</p>
 
   <div class="form-row">
     <label class="fld"><span>اسم قانون</span><input bind:value={name} /></label>
-    <button class="mini" onclick={reparseBlocks}>ترجمه و هم‌گام‌سازی</button>
+    <button class="mini" onclick={reparseBlocks}>{tr('ترجمه و هم‌گام‌سازی', 'Parse & sync')}</button>
   </div>
   <label class="fld">
     <span>جملهٔ فارسی</span>
-    <textarea rows="3" bind:value={sentence} aria-label="جملهٔ قانون"></textarea>
+    <textarea rows="3" bind:value={sentence} aria-label={tr('جملهٔ قانون', 'Rule sentence')}></textarea>
   </label>
   <div class="actions">
-    <button class="save" disabled={busy} onclick={save}>ذخیره روی IR</button>
-    <button class="mini" onclick={() => { sentence = 'وقتی بازیکن اسپاون شد؛ شرط‌ها: همیشه؛ عمل‌ها: 250 پول بده | پیام «خوش اومدی» بفرست'; void parseNow(); }}>نمونهٔ خوش‌آمد</button>
+    <button class="save" disabled={busy} onclick={save}>{tr('ذخیره روی IR', 'Save to IR')}</button>
+    <button class="mini" onclick={() => { sentence = 'وقتی بازیکن اسپاون شد؛ شرط‌ها: همیشه؛ عمل‌ها: 250 پول بده | پیام «خوش اومدی» بفرست'; void parseNow(); }}>{tr('نمونهٔ خوش‌آمد', 'Welcome example')}</button>
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
 
@@ -140,7 +143,7 @@
           {/each}
         </div>
       {:else}
-        <EmptyState compact title="بلوکی نیست" text="اول جمله رو ترجمه کن تا بلوک‌ها ساخته بشن." />
+        <EmptyState compact title={tr('بلوکی نیست', 'No blocks yet')} text={tr('اول جمله رو ترجمه کن تا بلوک‌ها ساخته بشن.', 'Parse the sentence first to build blocks.')} />
       {/each}
     </div>
     <div class="pane">
@@ -151,7 +154,7 @@
           <small dir="ltr">{r.actions.length} actions</small>
         </button>
       {:else}
-        <EmptyState compact title="قانونی ذخیره نشده" text="یا خودت بنویس یا از پک قانون‌ها استفاده کن." />
+        <EmptyState compact title={tr('قانونی ذخیره نشده', 'No saved rules')} text={tr('یا خودت بنویس یا از پک قانون‌ها استفاده کن.', 'Write your own or apply the rules pack.')} />
       {/each}
     </div>
   </div>

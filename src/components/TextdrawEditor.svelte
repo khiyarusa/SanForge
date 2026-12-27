@@ -3,6 +3,9 @@
   import { newUuid, postTransaction } from '$lib/api';
   import { formatCount } from '$lib/format';
 
+  let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
+
   type Td = {
     id: string;
     name_fa: string;
@@ -142,7 +145,7 @@
   }
 </script>
 
-<section class="td-editor" dir="rtl">
+<section class="td-editor" dir={lang === 'en' ? 'ltr' : 'rtl'}>
   <div class="budget-row">
     <div class="budget">
       <span>سراسری</span>
@@ -165,7 +168,7 @@
       onpointermove={onPointerMove}
       onpointerdown={() => (selectedOnCanvas = true)}
       role="img"
-      aria-label="پیش‌نمایش تکست‌دراو"
+      aria-label={tr('پیش‌نمایش تکست‌دراو', 'Textdraw preview')}
     >
       <defs>
         <pattern id="tdgrid" width="32" height="32" patternUnits="userSpaceOnUse">
@@ -230,14 +233,14 @@
   </div>
 
   <div class="actions">
-    <button class="save" disabled={busy} onclick={save}>ذخیرهٔ تکست‌دراو</button>
-    <button class="mini" onclick={() => (td = blank())}>جدید</button>
+    <button class="save" disabled={busy} onclick={save}>{tr('ذخیرهٔ تکست‌دراو', 'Save textdraw')}</button>
+    <button class="mini" onclick={() => (td = blank())}>{tr('جدید', 'New')}</button>
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
 
   {#if all.length > 0}
     <div class="list">
-      <strong>تکست‌دراوهای پروژه ({formatCount(all.length)})</strong>
+      <strong>{tr('تکست‌دراوهای پروژه', 'Project textdraws')} ({formatCount(all.length)})</strong>
       {#each all as t (t.id)}
         <div class="row">
           <button class="row-main" onclick={() => loadTd(t)}>

@@ -8,6 +8,7 @@
   import BalanceDashboard from './BalanceDashboard.svelte';
 
   let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
+  const tr = (fa: string, en: string) => (lang === 'en' ? en : fa);
 
   type Section =
     | 'jobs' | 'factions' | 'economy' | 'shops' | 'houses' | 'vehicles'
@@ -111,19 +112,19 @@
   let audioRadius = $state(80);
   let audioVolume = $state(0.5);
 
-  const tabs: { id: Section; label: string }[] = [
-    { id: 'jobs', label: 'شغل‌ها' },
-    { id: 'factions', label: 'دسته‌ها' },
-    { id: 'economy', label: 'اقتصاد' },
-    { id: 'shops', label: 'فروشگاه' },
-    { id: 'houses', label: 'خانه' },
-    { id: 'vehicles', label: 'ماشین‌ها' },
-    { id: 'inventory', label: 'آیتم و کوله' },
-    { id: 'police', label: 'پلیس و زندان' },
-    { id: 'missions', label: 'مأموریت' },
-    { id: 'world', label: 'جهان و رویداد' },
-    { id: 'balance', label: 'توازن اقتصاد' },
-    { id: 'templates', label: 'قالب‌ها' },
+  const tabs: { id: Section; fa: string; en: string }[] = [
+    { id: 'jobs', fa: 'شغل‌ها', en: 'Jobs' },
+    { id: 'factions', fa: 'دسته‌ها', en: 'Factions' },
+    { id: 'economy', fa: 'اقتصاد', en: 'Economy' },
+    { id: 'shops', fa: 'فروشگاه', en: 'Shops' },
+    { id: 'houses', fa: 'خانه', en: 'Houses' },
+    { id: 'vehicles', fa: 'ماشین‌ها', en: 'Vehicles' },
+    { id: 'inventory', fa: 'آیتم و کوله', en: 'Items & inventory' },
+    { id: 'police', fa: 'پلیس و زندان', en: 'Police & prison' },
+    { id: 'missions', fa: 'مأموریت', en: 'Missions' },
+    { id: 'world', fa: 'جهان و رویداد', en: 'World & events' },
+    { id: 'balance', fa: 'توازن اقتصاد', en: 'Economy balance' },
+    { id: 'templates', fa: 'قالب‌ها', en: 'Templates' },
   ];
 
   async function tx(label: string, commands: unknown[]) {
@@ -352,10 +353,10 @@
   });
 </script>
 
-<section class="sys-panel" dir="rtl">
+<section class="sys-panel" dir={lang === 'en' ? 'ltr' : 'rtl'}>
   <div class="sys-tabs">
     {#each tabs as t (t.id)}
-      <button class={tab === t.id ? 'stab active' : 'stab'} onclick={() => (tab = t.id)}>{t.id === 'balance' && lang === 'en' ? 'Economy balance' : t.label}</button>
+      <button class={tab === t.id ? 'stab active' : 'stab'} onclick={() => (tab = t.id)}>{lang === 'en' ? t.en : t.fa}</button>
     {/each}
   </div>
   {#if toast}<p class="toast">{toast}</p>{/if}
@@ -363,7 +364,7 @@
   {#key tab}
   <div class="pane-enter sys-pane">
   {#if tab === 'jobs'}
-    <div class="head"><strong>شغل‌ها</strong><button class="pack" disabled={busy} onclick={() => runTemplate('jobs_rp', 'پک شغل‌ها')}>اعمال پک شغل‌ها</button></div>
+    <div class="head"><strong>{tr('شغل‌ها', 'Jobs')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('jobs_rp', 'پک شغل‌ها')}>{tr('اعمال پک شغل‌ها', 'Apply jobs pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>اسم شغل</span><input bind:value={jobName} /></label>
       <label class="fld"><span>حقوق پایه</span><input type="number" bind:value={jobPay} /></label>
@@ -371,7 +372,7 @@
       <label class="fld"><span>X نقطهٔ کار</span><input type="number" bind:value={jobX} /></label>
       <label class="fld"><span>Y نقطهٔ کار</span><input type="number" bind:value={jobY} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={addJob}>+ افزودن شغل</button>
+    <button class="save" disabled={busy} onclick={addJob}>{tr('+ افزودن شغل', '+ Add job')}</button>
     {#each jobs as j, ji (j.id)}
       <div class="card rise-item" style={`--i:${Math.min(ji, 8)}`}>
         <div class="card-head"><strong>{j.name_fa}</strong><span>{formatCount(j.ranks[0]?.paycheck ?? 0)} حقوق</span></div>
@@ -379,17 +380,17 @@
         <div class="card-actions"><button class="mini" onclick={() => tx(`تغییر حقوق «${j.name_fa}»`, [{ type: 'set_paycheck', job_id: j.id, rank_index: 0, paycheck: (j.ranks[0]?.paycheck ?? 0) + 100 }])}>+۱۰۰ حقوق</button><button class="mini danger" onclick={() => tx(`حذف شغل «${j.name_fa}»`, [{ type: 'job_delete', id: j.id }])}>حذف</button></div>
       </div>
     {:else}
-      <EmptyState compact title="هنوز شغلی نساختی" text="از پک آماده شروع کن یا فرم بالا رو پر کن؛ هر دو روی IR و قابل واگردن." />
+      <EmptyState compact title={tr('هنوز شغلی نساختی', 'No jobs yet')} text={tr('از پک آماده شروع کن یا فرم بالا رو پر کن؛ هر دو روی IR و قابل واگردن.', 'Start from the ready pack or fill the form; both live on IR and are undoable.')} />
     {/each}
   {:else if tab === 'factions'}
-    <div class="head"><strong>دسته‌ها و قلمرو</strong><button class="pack" disabled={busy} onclick={() => runTemplate('factions_rp', 'پک دسته‌ها')}>اعمال پک دسته‌ها</button></div>
+    <div class="head"><strong>{tr('دسته‌ها و قلمرو', 'Factions & turf')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('factions_rp', 'پک دسته‌ها')}>{tr('اعمال پک دسته‌ها', 'Apply factions pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>اسم دسته</span><input bind:value={facName} /></label>
       <label class="fld"><span>نوع</span><select bind:value={facKind}><option value="police">پلیس</option><option value="medical">درمانی</option><option value="government">دولتی</option><option value="gang">گنگ</option><option value="mafia">مافیا</option><option value="news">خبری</option></select></label>
       <label class="fld"><span>X مقر</span><input type="number" bind:value={facX} /></label>
       <label class="fld"><span>Y مقر</span><input type="number" bind:value={facY} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={addFaction}>+ افزودن دسته</button>
+    <button class="save" disabled={busy} onclick={addFaction}>{tr('+ افزودن دسته', '+ Add faction')}</button>
     {#each factions as f (f.id)}
       <div class="card">
         <div class="card-head"><strong>{f.name_fa}</strong><span dir="ltr">{f.kind}</span></div>
@@ -397,20 +398,20 @@
         <div class="card-actions"><button class="mini danger" onclick={() => tx(`حذف دسته «${f.name_fa}»`, [{ type: 'faction_delete', id: f.id }])}>حذف</button></div>
       </div>
     {:else}
-      <EmptyState compact title="دسته‌ای نداری" text="پک دسته‌ها پلیس، اورژانس، دولت و گنگ رو با قلمرو می‌سازه." />
+      <EmptyState compact title={tr('دسته‌ای نداری', 'No factions yet')} text={tr('پک دسته‌ها پلیس، اورژانس، دولت و گنگ رو با قلمرو می‌سازه.', 'The factions pack builds police, medical, government and gangs with turf.')} />
     {/each}
   {:else if tab === 'economy'}
-    <div class="head"><strong>اقتصاد و شبیه‌ساز</strong><button class="pack" disabled={busy} onclick={() => runTemplate('economy_rp', 'پک اقتصاد')}>اعمال پک اقتصاد</button></div>
+    <div class="head"><strong>{tr('اقتصاد و شبیه‌ساز', 'Economy & simulator')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('economy_rp', 'پک اقتصاد')}>{tr('اعمال پک اقتصاد', 'Apply economy pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>پول شروع</span><input type="number" bind:value={ecoMoney} /></label>
       <label class="fld"><span>مالیات ٪</span><input type="number" bind:value={ecoTax} /></label>
       <label class="fld"><span>تورم ٪</span><input type="number" bind:value={ecoInflation} /></label>
       <label class="fld"><span>فاصله حقوق (ثانیه)</span><input type="number" bind:value={ecoInterval} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={saveEconomy}>ذخیرهٔ تنظیمات اقتصاد</button>
+    <button class="save" disabled={busy} onclick={saveEconomy}>{tr('ذخیرهٔ تنظیمات اقتصاد', 'Save economy settings')}</button>
     <div class="sim-row">
       <label class="fld"><span>بازیکن‌ها</span><input type="number" bind:value={simPlayers} /></label>
-      <button class="mini" onclick={runSim}>شبیه‌سازی</button>
+      <button class="mini" onclick={runSim}>{tr('شبیه‌سازی', 'Simulate')}</button>
     </div>
     {#if sim}
       <div class="sim-box">
@@ -430,13 +431,13 @@
       {/each}
     </div>
   {:else if tab === 'shops'}
-    <div class="head"><strong>فروشگاه و کسب‌وکار</strong><button class="pack" disabled={busy} onclick={() => runTemplate('shops_rp', 'پک فروشگاه')}>اعمال پک فروشگاه</button></div>
+    <div class="head"><strong>{tr('فروشگاه و کسب‌وکار', 'Shops & businesses')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('shops_rp', 'پک فروشگاه')}>{tr('اعمال پک فروشگاه', 'Apply shops pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>اسم فروشگاه</span><input bind:value={shopName} /></label>
       <label class="fld"><span>قیمت کالا</span><input type="number" bind:value={shopPrice} /></label>
       <label class="fld"><span>قیمت کسب‌وکار</span><input type="number" bind:value={bizPrice} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={addShop}>+ فروشگاه و کسب‌وکار</button>
+    <button class="save" disabled={busy} onclick={addShop}>{tr('+ فروشگاه و کسب‌وکار', '+ Shop & business')}</button>
     {#each shops as s (s.id)}
       <div class="card">
         <div class="card-head"><strong>{s.name_fa}</strong><span>{s.stock.length} کالا</span></div>
@@ -444,7 +445,7 @@
         <div class="card-actions"><button class="mini danger" onclick={() => tx(`حذف فروشگاه «${s.name_fa}»`, [{ type: 'shop_delete', id: s.id }])}>حذف</button></div>
       </div>
     {:else}
-      <EmptyState compact title="فروشگاهی نیست" text="پک فروشگاه یه سوپرمارکت ۲۴ ساعته با کالا و موجودی می‌سازه." />
+      <EmptyState compact title={tr('فروشگاهی نیست', 'No shops yet')} text={tr('پک فروشگاه یه سوپرمارکت ۲۴ ساعته با کالا و موجودی می‌سازه.', 'The shops pack builds a 24/7 store with items and stock.')} />
     {/each}
     {#each businesses as b (b.id)}
       <div class="card">
@@ -454,7 +455,7 @@
       </div>
     {/each}
   {:else if tab === 'houses'}
-    <div class="head"><strong>خانه و ملک</strong><button class="pack" disabled={busy} onclick={() => runTemplate('houses_rp', 'پک خانه')}>اعمال پک خانه</button></div>
+    <div class="head"><strong>{tr('خانه و ملک', 'Houses & properties')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('houses_rp', 'پک خانه')}>{tr('اعمال پک خانه', 'Apply houses pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>اسم خانه</span><input bind:value={houseName} /></label>
       <label class="fld"><span>قیمت</span><input type="number" bind:value={housePrice} /></label>
@@ -462,7 +463,7 @@
       <label class="fld"><span>X</span><input type="number" bind:value={houseX} /></label>
       <label class="fld"><span>Y</span><input type="number" bind:value={houseY} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={addHouse}>+ افزودن خانه</button>
+    <button class="save" disabled={busy} onclick={addHouse}>{tr('+ افزودن خانه', '+ Add house')}</button>
     {#each houses as h (h.id)}
       <div class="card">
         <div class="card-head"><strong>{h.name_fa}</strong><span dir="ltr">${h.price}</span></div>
@@ -470,17 +471,17 @@
         <div class="card-actions"><button class="mini" onclick={() => addHouseFurniture(h)}>+ مبلمان</button><button class="mini danger" onclick={() => tx(`حذف خانهٔ «${h.name_fa}»`, [{ type: 'house_delete', id: h.id }])}>حذف</button></div>
       </div>
     {:else}
-      <EmptyState compact title="خانه‌ای ثبت نشده" text="از فرم بالا خانه بساز یا پک خانه‌ها رو اعمال کن." />
+      <EmptyState compact title={tr('خانه‌ای ثبت نشده', 'No houses yet')} text={tr('از فرم بالا خانه بساز یا پک خانه‌ها رو اعمال کن.', 'Create a house with the form or apply the houses pack.')} />
     {/each}
   {:else if tab === 'vehicles'}
-    <div class="head"><strong>سیستم ماشین‌ها</strong><button class="pack" disabled={busy} onclick={() => runTemplate('vehicles_rp', 'پک ماشین‌ها')}>اعمال پک ماشین‌ها</button></div>
+    <div class="head"><strong>{tr('سیستم ماشین‌ها', 'Vehicle system')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('vehicles_rp', 'پک ماشین‌ها')}>{tr('اعمال پک ماشین‌ها', 'Apply vehicles pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>ظرفیت باک (لیتر)</span><input type="number" step="1" bind:value={fuelL} /></label>
       <label class="fld"><span>مصرف هر کیلومتر</span><input type="number" step="0.01" bind:value={fuelPerKm} /></label>
       <label class="fld"><span>هزینه تعمیر هر HP</span><input type="number" bind:value={repairCost} /></label>
       <label class="fld"><span>جریمهٔ پارکینگ</span><input type="number" bind:value={impoundFee} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={saveVehicles}>ذخیرهٔ سیستم ماشین‌ها</button>
+    <button class="save" disabled={busy} onclick={saveVehicles}>{tr('ذخیرهٔ سیستم ماشین‌ها', 'Save vehicle system')}</button>
     <div class="card">
       <div class="card-head"><strong>نمایشگاه‌ها و استخرها</strong><span dir="ltr">{vehicles.dealerships.length} / {vehicles.pools.length}</span></div>
       {#each vehicles.dealerships as d (d.id)}<small>{d.name_fa} — {formatCount(d.models.length)} مدل</small>{/each}
@@ -488,7 +489,7 @@
       <small>سقف ماشین‌ها ۲۰۰۰ تاست و موقع اعتبارسنجی چک می‌شه.</small>
     </div>
   {:else if tab === 'inventory'}
-    <div class="head"><strong>آیتم‌ها و کوله‌پشتی</strong><button class="pack" disabled={busy} onclick={() => runTemplate('inventory_rp', 'پک کوله و آیتم')}>اعمال پک کوله</button></div>
+    <div class="head"><strong>{tr('آیتم‌ها و کوله‌پشتی', 'Items & inventory')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('inventory_rp', 'پک کوله و آیتم')}>{tr('اعمال پک کوله', 'Apply inventory pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>اسم آیتم</span><input bind:value={itemName} /></label>
       <label class="fld"><span>وزن</span><input type="number" step="0.1" bind:value={itemWeight} /></label>
@@ -496,12 +497,12 @@
       <label class="fld"><span>اثر</span><select bind:value={itemEffect}><option value="heal">درمان</option><option value="armor">زره</option><option value="food">سیری</option><option value="money">پول</option><option value="none">بدون اثر</option></select></label>
       <label class="fld"><span>مقدار اثر</span><input type="number" bind:value={itemAmount} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={addItem}>+ افزودن آیتم</button>
+    <button class="save" disabled={busy} onclick={addItem}>{tr('+ افزودن آیتم', '+ Add item')}</button>
     <div class="form-grid">
       <label class="fld"><span>جایگاه کوله</span><input type="number" bind:value={invSlots} /></label>
       <label class="fld"><span>سقف وزن کوله</span><input type="number" bind:value={invWeight} /></label>
     </div>
-    <button class="mini wide-btn" onclick={saveInventory}>ذخیرهٔ کوله‌پشتی</button>
+    <button class="mini wide-btn" onclick={saveInventory}>{tr('ذخیرهٔ کوله‌پشتی', 'Save inventory')}</button>
     {#each items as it (it.id)}
       <div class="card">
         <div class="card-head"><strong>{it.name_fa}</strong><span dir="ltr">w {it.weight} · ${it.price}</span></div>
@@ -509,23 +510,23 @@
         <div class="card-actions"><button class="mini danger" onclick={() => tx(`حذف آیتم «${it.name_fa}»`, [{ type: 'item_delete', id: it.id }])}>حذف</button></div>
       </div>
     {:else}
-      <EmptyState compact title="آیتمی نداری" text="از فرم بالا آیتم بساز؛ پک کوله هم چند آیتم آماده داره." />
+      <EmptyState compact title={tr('آیتمی نداری', 'No items yet')} text={tr('از فرم بالا آیتم بساز؛ پک کوله هم چند آیتم آماده داره.', 'Create an item from the form; the inventory pack has ready items too.')} />
     {/each}
   {:else if tab === 'police'}
-    <div class="head"><strong>پلیس و زندان</strong><button class="pack" disabled={busy} onclick={() => runTemplate('police_rp', 'پک پلیس و زندان')}>اعمال پک پلیس</button></div>
+    <div class="head"><strong>{tr('پلیس و زندان', 'Police & prison')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('police_rp', 'پک پلیس و زندان')}>{tr('اعمال پک پلیس', 'Apply police pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>حداکثر ستاره</span><input type="number" bind:value={wantedMax} /></label>
       <label class="fld"><span>ثانیه زندان هر ستاره</span><input type="number" bind:value={jailSeconds} /></label>
       <label class="fld"><span>وثیقه هر ستاره</span><input type="number" bind:value={bail} /></label>
       <label class="fld"><span>جریمه هر ستاره</span><input type="number" bind:value={fine} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={savePolice}>ذخیرهٔ پلیس و زندان</button>
+    <button class="save" disabled={busy} onclick={savePolice}>{tr('ذخیرهٔ پلیس و زندان', 'Save police settings')}</button>
     <div class="card">
       <div class="card-head"><strong>زندان و سلول‌ها</strong><span dir="ltr">{police.cells.length} cells</span></div>
       <small>اینتریور {police.enabled ? 1 : 0} • دیسپچ {police.dispatch_enabled ? 'فعال' : 'خاموش'} • دستهٔ پلیس به سیستم دسته‌ها وصل می‌شه.</small>
     </div>
   {:else if tab === 'missions'}
-    <div class="head"><strong>مأموریت و تایم‌لاین</strong><button class="pack" disabled={busy} onclick={() => runTemplate('missions_rp', 'پک مأموریت')}>اعمال پک مأموریت</button></div>
+    <div class="head"><strong>{tr('مأموریت و تایم‌لاین', 'Missions & timeline')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('missions_rp', 'پک مأموریت')}>{tr('اعمال پک مأموریت', 'Apply missions pack')}</button></div>
     <div class="form-grid">
       <label class="fld"><span>اسم مأموریت</span><input bind:value={missionName} /></label>
       <label class="fld"><span>جایزه</span><input type="number" bind:value={missionReward} /></label>
@@ -533,7 +534,7 @@
       <label class="fld"><span>X مرحله</span><input type="number" bind:value={stepX} /></label>
       <label class="fld"><span>Y مرحله</span><input type="number" bind:value={stepY} /></label>
     </div>
-    <button class="save" disabled={busy} onclick={addMission}>+ افزودن مأموریت</button>
+    <button class="save" disabled={busy} onclick={addMission}>{tr('+ افزودن مأموریت', '+ Add mission')}</button>
     {#each missions as m (m.id)}
       <div class="card">
         <div class="card-head"><strong>{m.name_fa}</strong><span dir="ltr">${m.reward_money}</span></div>
@@ -545,36 +546,36 @@
         <div class="card-actions"><button class="mini" onclick={() => addMissionStep(m)}>+ مرحله</button><button class="mini danger" onclick={() => tx(`حذف مأموریت «${m.name_fa}»`, [{ type: 'mission_delete', id: m.id }])}>حذف</button></div>
       </div>
     {:else}
-      <EmptyState compact title="مأموریتی نداری" text="اولین مأموریتت رو از فرم بالا بساز یا پک مأموریت رو اعمال کن." />
+      <EmptyState compact title={tr('مأموریتی نداری', 'No missions yet')} text={tr('اولین مأموریتت رو از فرم بالا بساز یا پک مأموریت رو اعمال کن.', 'Create your first mission with the form or apply the missions pack.')} />
     {/each}
   {:else if tab === 'world'}
-    <div class="head"><strong>جهان، آب‌وهوا و رویدادها</strong><button class="pack" disabled={busy} onclick={() => runTemplate('atmosphere_rp', 'پک آب‌وهوا')}>اعمال پک آب‌وهوا</button></div>
-    <button class="pack wide-btn" disabled={busy} onclick={() => runTemplate('minigames_rp', 'پک مسابقه')}>اعمال پک مسابقه و مینی‌گیم</button>
+    <div class="head"><strong>{tr('جهان، آب‌وهوا و رویدادها', 'World, weather & events')}</strong><button class="pack" disabled={busy} onclick={() => runTemplate('atmosphere_rp', 'پک آب‌وهوا')}>{tr('اعمال پک آب‌وهوا', 'Apply weather pack')}</button></div>
+    <button class="pack wide-btn" disabled={busy} onclick={() => runTemplate('minigames_rp', 'پک مسابقه')}>{tr('اعمال پک مسابقه و مینی‌گیم', 'Apply races & minigames pack')}</button>
     <div class="card">
-      <div class="card-head"><strong>چرخهٔ آب‌وهوا</strong><span dir="ltr">{world.weather_cycles?.length ?? 0}</span></div>
+      <div class="card-head"><strong>{tr('چرخهٔ آب‌وهوا', 'Weather cycle')}</strong><span dir="ltr">{world.weather_cycles?.length ?? 0}</span></div>
       {#each world.weather_cycles ?? [] as w (w.id)}<small>{w.name_fa} — {w.weathers.join(' ← ')}</small>{/each}
     </div>
     <div class="card">
-      <div class="card-head"><strong>مسابقه‌ها</strong><span dir="ltr">{world.races?.length ?? 0}</span></div>
+      <div class="card-head"><strong>{tr('مسابقه‌ها', 'Races')}</strong><span dir="ltr">{world.races?.length ?? 0}</span></div>
       {#each world.races ?? [] as r (r.id)}<small>{r.name_fa} — {r.checkpoint_ids.length} چک‌پوینت • جایزه {formatCount(r.reward)}</small>{/each}
     </div>
     <div class="card">
-      <div class="card-head"><strong>صدای کاربر</strong><span dir="ltr">{world.audio_streams?.length ?? 0}</span></div>
+      <div class="card-head"><strong>{tr('صدای کاربر', 'User audio')}</strong><span dir="ltr">{world.audio_streams?.length ?? 0}</span></div>
       <div class="form-grid">
         <label class="fld"><span>اسم</span><input bind:value={audioName} /></label>
         <label class="fld"><span>آدرس URL/فایل</span><input dir="ltr" bind:value={audioUrl} placeholder="https://example.com/stream.mp3" /></label>
         <label class="fld"><span>شعاع پخش</span><input type="number" bind:value={audioRadius} /></label>
         <label class="fld"><span>صدا (۰ تا ۱)</span><input type="number" step="0.1" bind:value={audioVolume} /></label>
       </div>
-      <div class="card-actions"><button class="mini" disabled={busy} onclick={addAudio}>افزودن استریم صوتی</button></div>
+      <div class="card-actions"><button class="mini" disabled={busy} onclick={addAudio}>{tr('افزودن استریم صوتی', 'Add audio stream')}</button></div>
       <small>فقط لینک یا فایل خود کاربر؛ هیچ صدای راک‌استار توزیع نمی‌شه.</small>
     </div>
     <div class="card">
-      <div class="card-head"><strong>کتابخانهٔ پریفب</strong><span dir="ltr">{world.prefabs?.length ?? 0}</span></div>
+      <div class="card-head"><strong>{tr('کتابخانهٔ پریفب', 'Prefab library')}</strong><span dir="ltr">{world.prefabs?.length ?? 0}</span></div>
       {#each world.prefabs ?? [] as p (p.id)}
         <div class="card-actions" style="justify-content: space-between; align-items: center;">
           <small>{p.name_fa} — {p.category_fa} ({p.items.length} آیتم)</small>
-          <button class="mini" disabled={busy} onclick={() => placePrefab(p)}>گذاشتن روی نقشه</button>
+          <button class="mini" disabled={busy} onclick={() => placePrefab(p)}>{tr('گذاشتن روی نقشه', 'Place on map')}</button>
         </div>
       {:else}
         <small>هنوز پریفبی نداری؛ از قالب «درمان، خبر و دولت» یا پک کامل استفاده کن.</small>
@@ -583,18 +584,18 @@
   {:else if tab === 'balance'}
     <BalanceDashboard {lang} />
   {:else}
-    <div class="head"><strong>گالری قالب‌ها</strong><span class="tag">{formatCount(templates.length)} قالب</span></div>
+    <div class="head"><strong>{tr('گالری قالب‌ها', 'Templates gallery')}</strong><span class="tag">{formatCount(templates.length)} قالب</span></div>
     {#if templatesLoading}
       <Skeleton rows={4} label="در حال خواندن قالب‌ها…" />
     {:else if templates.length === 0}
-      <EmptyState compact title="قالبی نیومد" text="اتصال به هسته رو چک کن و دوباره بخش قالب‌ها رو باز کن." />
+      <EmptyState compact title={tr('قالبی نیومد', 'Templates did not load')} text={tr('اتصال به هسته رو چک کن و دوباره بخش قالب‌ها رو باز کن.', 'Check the core connection and reopen the Templates section.')} />
     {:else}
       {#each templates as t, ti (t.id)}
         <div class="card template-card rise-item" style={`--i:${Math.min(ti, 8)}`}>
           <div class="card-head"><strong>{t.name_fa}</strong><span class="tag soft">{t.category_fa}</span></div>
           <p>{t.description_fa}</p>
           <div class="steps">{#each t.steps_fa as s (s)}<span>{s}</span>{/each}</div>
-          <div class="card-actions"><button class="mini primary-mini" disabled={busy} onclick={() => runTemplate(t.id, t.name_fa)}>{t.id === 'blank' ? 'انتخاب' : 'اعمال قالب'}</button></div>
+          <div class="card-actions"><button class="mini primary-mini" disabled={busy} onclick={() => runTemplate(t.id, t.name_fa)}>{t.id === 'blank' ? tr('انتخاب', 'Select') : tr('اعمال قالب', 'Apply template')}</button></div>
         </div>
       {/each}
     {/if}
