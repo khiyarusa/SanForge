@@ -1,0 +1,87 @@
+{
+  "schema": "sanforge-release-evidence/v1",
+  "stage": 79,
+  "kind": "final",
+  "tag": "v2.0.0",
+  "tag_object": "391335df19763a0fab9eec2680201736ed21f1e2",
+  "commit": "ed6bcffc54fa0865812b929841edd8ef52aa046e",
+  "version": "2.0.0",
+  "release_url": "https://github.com/khiyarusa/SanForge/releases/tag/v2.0.0",
+  "release_id": 499121119,
+  "ci_run": 52047302559,
+  "tag_ci_run": 52047896429,
+  "release_run": 52047896464,
+  "release_jobs": {
+    "linux": "success",
+    "windows": "success",
+    "macos": "success",
+    "finalize": "success",
+    "publish": "success"
+  },
+  "signed": false,
+  "notarized": false,
+  "published_at": "2026-12-27T03:07:41Z",
+  "release_notes_file": "docs/release-notes-v2.0.0.md",
+  "smoke": {
+    "windows": "packaged SanForge.exe --headless-serve: health/version 2.0.0/signed:false/primaryTarget/creator corner passed (CI job windows)",
+    "macos": "packaged SanForge.app binary --headless-serve: health/version 2.0.0/signed:false/primaryTarget/creator corner passed (CI job macos)",
+    "linux": "portable tar.gz built by scripts/build-release.sh + perf-gate; release-finalize verified SHA256SUMS + banned-asset scan"
+  },
+  "assets": [
+    {
+      "name": "sanforge-2.0.0-linux-x64.tar.gz",
+      "size_bytes": 7092744,
+      "sha256": "73079945f35a95312a8fa17fb7d5a963f25a011f970e09c46949b91e7cde802e"
+    },
+    {
+      "name": "sanforge-2.0.0-windows-x64-setup.exe",
+      "size_bytes": 5751892,
+      "sha256": "e5267b8ee5f8f63d489e59a2d3e9d85d6ccd06fbad5c3c46b963c4cc59b85537"
+    },
+    {
+      "name": "sanforge-2.0.0-windows-x64-portable.zip",
+      "size_bytes": 25453151,
+      "sha256": "6faaa8b2a7b1529a459161d6113d1bac1f7ff33f3588c3087d9153c2295386ab"
+    },
+    {
+      "name": "sanforge-2.0.0-macos-arm64.dmg",
+      "size_bytes": 7993403,
+      "sha256": "597d848a95d4aaefe1ffed04bad0e3eb08c8ee618f5a6d24a0a24b9be68e62c1"
+    },
+    {
+      "name": "sanforge-2.0.0-macos-arm64.zip",
+      "size_bytes": 8647473,
+      "sha256": "8ca83903fabf49d02254797195d76949a754769bc1a219f483667e68b650e6a0"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size_bytes": 501,
+      "sha256": "dc40e7814429dea31c06a2cd54642c0feebbf151ea38444dcdbf1578568cbea4"
+    },
+    {
+      "name": "release-manifest.json",
+      "size_bytes": 2494,
+      "sha256": "983d522c0b92b52c97c4f0ed8980b25b546a2a8b3598af2a022aaede9094d946"
+    },
+    {
+      "name": "manifest-linux-x64.json",
+      "size_bytes": 705,
+      "sha256": "1eb690794d02940c983c99d1db1bfd38f690010574ac08f8067e3744d3cf81e2"
+    },
+    {
+      "name": "manifest-windows-x64.json",
+      "size_bytes": 921,
+      "sha256": "d96edbcdb8d03b53bb6a00ae3547a963241b381bbcc43d323d7d2d5e174d449b"
+    },
+    {
+      "name": "manifest-macos-arm64.json",
+      "size_bytes": 905,
+      "sha256": "161029c4898185b779601883a3373534ed7be319adedcbf1a20f4504dc6d40ce"
+    }
+  ],
+  "owner_items_open": [
+    "code-signing certificates (Windows Authenticode, macOS Developer ID + notarization) — signed:false",
+    "real GTA-folder end-to-end check on Amin's own machine (CI uses labelled synthetic fixtures only)",
+    "optional final visual/UX sign-off on v2 screenshots"
+  ]
+}
