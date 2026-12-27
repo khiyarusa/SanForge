@@ -10,7 +10,7 @@ Share/import packs are single JSON files with a **content hash signature**
   "format": "sanforge-pack/v1",
   "hash_alg": "sha256",
   "content_hash": "<64 hex>",
-  "exported_by": "SanForge 1.0.0",
+  "exported_by": "SanForge 2.0.0-beta.2",
   "payload": {
     "kind": "template | project",
     "title_fa": "…",

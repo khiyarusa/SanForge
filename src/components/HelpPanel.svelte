@@ -43,6 +43,7 @@
   let securityBusy = $state(false);
   let securityError = $state('');
   let updateInfo = $state('');
+  let appVersion = $state('2.0.0-beta.2');
   let perf = $state<PerfReport | null>(null);
   let perfBusy = $state(false);
   let perfError = $state('');
@@ -78,6 +79,14 @@
   }
   onMount(() => {
     void runSecurity();
+    fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((h: { version?: string } | null) => {
+        if (h?.version) appVersion = h.version;
+      })
+      .catch(() => {
+        /* keep built-in version fallback */
+      });
   });
   async function checkUpdate() {
     try {
@@ -87,7 +96,7 @@
         ? `Current version ${d.current_version} — optional check only. ${d.releases_url}`
         : `نسخهٔ فعلی ${d.current_version} — ${d.note_fa} ${d.releases_url}`;
     } catch {
-      updateInfo = 'بررسی به‌روزرسانی انجام نشد.';
+      updateInfo = tr('بررسی به‌روزرسانی انجام نشد.', 'Update check failed.');
     }
   }
 </script>
@@ -222,7 +231,7 @@
   </div>
   <div class="row">
     <button class="mini" onclick={checkUpdate}>{tr('بررسی به‌روزرسانی (اختیاری)', 'Check for updates (optional)')}</button>
-    <span class="version" dir="ltr">SanForge v1.0.0 • {formatCount(6)} {tr('بخش', 'sections')}</span>
+    <span class="version" dir="ltr">SanForge v{appVersion} • {formatCount(6)} {tr('بخش', 'sections')}</span>
   </div>
   {#if updateInfo}<p class="update">{updateInfo}</p>{/if}
 </section>

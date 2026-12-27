@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "sanforge-core"
-version = "1.0.0"
+version = "2.0.0-beta.2"
 dependencies = [
  "proptest",
  "rusqlite",
@@ -494,7 +494,7 @@ dependencies = [
 
 [[package]]
 name = "sanforge-server"
-version = "1.0.0"
+version = "2.0.0-beta.2"
 dependencies = [
  "sanforge-core",
  "serde_json",
