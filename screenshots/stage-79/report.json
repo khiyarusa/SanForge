@@ -1,0 +1,26 @@
+{
+  "errors": [],
+  "checks": {
+    "versionFromHealth": true,
+    "faShowsRuntimeVersion": true,
+    "enShowsRuntimeVersion": true,
+    "faUnsignedNote": true,
+    "enUnsignedNote": true,
+    "enHelpCopy": true,
+    "rtlLtrMirrored": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "expectedVersion": "2.0.0",
+    "faVersion": "SanForge v2.0.0 • ۶ بخش",
+    "enVersion": "SanForge v2.0.0 • ۶ sections",
+    "faCanvasShare": 0.9184,
+    "enCanvasShare": 0.9184,
+    "rtlDir": "rtl",
+    "ltrDir": "ltr",
+    "creator": "ساختهٔ امین"
+  }
+}

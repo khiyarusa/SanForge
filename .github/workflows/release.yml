@@ -156,7 +156,9 @@ jobs:
           mkdir -p upload
           cp release/sanforge-* release/SHA256SUMS release/release-manifest.json release/manifest-*.json upload/
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "SanForge $TAG" --notes "SanForge $VERSION — unsigned builds (Linux, Windows, macOS). Signing is an owner item; signed:false. See release-manifest.json and SHA256SUMS."
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "SanForge $TAG" --notes-file docs/release-notes-v2.0.0.md
+          else
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "SanForge $TAG" --notes-file docs/release-notes-v2.0.0.md
           fi
           gh release upload "$TAG" upload/* --clobber --repo "$GITHUB_REPOSITORY"
       - name: Upload final release bundle

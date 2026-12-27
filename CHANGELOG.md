@@ -1,5 +1,25 @@
 # Changelog / تغییرات
 
+## v2.0.0 (2026-12-27)
+
+### فارسی
+- **نصب‌کنندهٔ سه سیستم‌عامل (بدون امضا و صادقانه برچسب‌خورده):** لینوکس tar.gz، ویندوز NSIS + ZIP قابل حمل، مک DMG + zip اپ؛ همه از خط لولهٔ تگ‌محور با `release-manifest.json` (`signed:false`)، `SHA256SUMS` و تست دود واقعی روی هر سیستم‌عامل.
+- **نقشهٔ واقعی:** استریمینگ چانکی با حذف فاصله‌ای، DFF چندمتریال/رنگ رأس/نور شب، TXD چند mip با آلفا، پیش‌نمایش COL، جستجوی مکان، نشانک دوربین، خط‌کش و میان‌برها.
+- **رابط:** انیمیشن‌ها و حالت‌های خالی/اسکلت بارگذاری، نوارهای باریک، تم روشن/تیره، فارسی/انگلیسی کامل با گیت CI، دسترس‌پذیری (پرش به نقشه، فوکوس، صفحه‌خوان، کنتراست AA، آینه‌شدن RTL/LTR).
+- **هسته:** پروفایل عملکرد Rust و ماسک landuse حدود ۵۰ برابر سریع‌تر، بودجه‌های سخت‌گیرانه‌تر weak-PC.
+- **ایجنت:** برنامهٔ چندمرحله‌ای با چک‌لیست زنده، پیش‌نمایش تفاوت، واگرد/از نو اتمیک کل برنامه، ادامه پس از توقف، سقف هزینه و هشدار ۸۰٪، پروفایل ارائه‌دهنده، خروجی لاگ حسابرسی پاک‌شده، بازبینی تصویری؛ هنوز فقط Command Bus و با تأیید کارهای مخرب.
+- **open.mp/کلاسیک:** گزینه‌های سرور open.mp، ماتریس سازگاری ۲۹ ردیفی با هشدار واقعی، گزارش کیفیت و تست قطعیت ۲۵۶ حالتهٔ Pawn، بوت واقعی هر دو سرور.
+- **سیستم‌ها/اشتراک/امنیت:** داشبورد توازن اقتصاد، پک‌های امضاشده با SHA-256 و منبع/لایسنس، مدیر افزونهٔ سندباکس، کورپوس فازینگ ۸ پارسر با صفر پنیک، ممیزی وابستگی و اسکن راز/خروجی گسترده.
+
+### English
+- **Three-platform unsigned installers (labelled honestly):** Linux tar.gz, Windows NSIS + portable zip, macOS DMG + app zip from the tag-driven pipeline with `release-manifest.json` (`signed:false`), `SHA256SUMS` and real launch smoke on each OS.
+- **Real map:** chunked streaming with distance culling, multi-material/prelit/night-lit DFF, mip-mapped TXD with alpha, COL preview, place search, camera bookmarks, measure tool and shortcuts.
+- **UI:** motion, empty states and skeletons, narrow bars, light/dark themes, complete fa/en with CI gate, accessibility (skip link, focus, screen reader, AA contrast, RTL/LTR mirroring).
+- **Core:** Rust performance profile and ~50× faster landuse mask, tighter weak-PC gates.
+- **Agent:** multi-step live checklist plans, diff preview, atomic whole-plan undo/redo, resume after stop, cost cap + 80% warning, provider profiles, redacted audit export, vision QA — Command Bus only with destructive-change approval.
+- **open.mp/classic:** open.mp server options, 29-row compatibility matrix with real warnings, Pawn quality report + 256-case determinism test, real boot on both servers.
+- **Systems/sharing/security:** economy balance dashboard, SHA-256 packs with provenance/licence, sandboxed plugin manager, 8-parser fuzz corpus with zero panics, dependency audit and widened secret/export scan.
+
 ## v1.0.0 (2026-12-26)
 
 ### فارسی

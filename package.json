@@ -1,7 +1,7 @@
 {
   "name": "sanforge",
   "private": true,
-  "version": "2.0.0-beta.2",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -45,7 +45,9 @@
     "deps-audit": "node scripts/deps-audit.mjs",
     "i18n-audit": "node scripts/i18n-audit.mjs",
     "screenshots-stage77": "node scripts/screenshots-stage77.mjs",
-    "screenshots-stage78": "node scripts/screenshots-stage78.mjs"
+    "screenshots-stage78": "node scripts/screenshots-stage78.mjs",
+    "screenshots-stage79": "node scripts/screenshots-stage79.mjs",
+    "version-check": "node scripts/version-check.mjs"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",

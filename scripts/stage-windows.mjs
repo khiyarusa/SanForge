@@ -55,7 +55,7 @@ cpSync(join(root, 'dist'), join(pkgDir, 'dist'), { recursive: true });
 for (const f of ['README.md', 'CHANGELOG.md']) {
   if (existsSync(join(root, f))) copyFileSync(join(root, f), join(pkgDir, f));
 }
-for (const f of ['07-tools-versions-licenses.md', '11-release-packaging.md', 'release-checklist.md', 'security-audit.md']) {
+for (const f of ['07-tools-versions-licenses.md', '11-release-packaging.md', 'release-checklist.md', 'security-audit.md', 'release-notes-v2.0.0.md']) {
   if (existsSync(join(root, 'docs', f))) copyFileSync(join(root, 'docs', f), join(pkgDir, 'docs', f));
 }
 if (existsSync(join(root, 'crates/core/tests/fixtures/full_rp.json'))) {

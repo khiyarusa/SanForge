@@ -5,7 +5,7 @@
   "catalog_parity": true,
   "components": 18,
   "components_lang_aware": 18,
-  "bilingual_pairs": 447,
+  "bilingual_pairs": 448,
   "bad_pairs": 0,
   "persian_lines": 961,
   "failures": [],
@@ -67,7 +67,7 @@
     {
       "file": "src/components/HelpPanel.svelte",
       "persian_lines": 42,
-      "bilingual_pairs": 27,
+      "bilingual_pairs": 28,
       "lang_aware": true
     },
     {

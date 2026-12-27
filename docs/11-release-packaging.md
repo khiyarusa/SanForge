@@ -76,3 +76,23 @@
   (`gh release edit --draft=false`). Re-running on the same tag is idempotent.
 - Build/test/verification evidence is recorded in `PROGRESS.md` under the stage
   62/78/79 entries.
+
+## v2.0.0 beta + final releases (stages 78–79)
+
+- Version bumped to `2.0.0-beta.2` for the stage-78 beta tag and `2.0.0` for the
+  stage-79 final tag; `scripts/version-check.mjs` gates all manifests (package,
+  lockfile, Cargo workspace/tauri, golden generators, Help fallback) in CI docs
+  job.
+- The release workflow now creates/updates the draft release with
+  `docs/release-notes-v2.0.0.md` (`--notes-file`) so the public release body
+  carries the full FA/EN notes; Linux/Windows/macOS packages also include
+  `release-notes-v2.0.0.md` in `docs/`.
+- Beta evidence (stage 78): tag `v2.0.0-beta.2` from the green-CI stage-78
+  commit; Release workflow built all three OS artifacts and ran packaged-app
+  smoke tests; published unsigned release with `SHA256SUMS`,
+  `release-manifest.json` and per-platform manifests.
+- Final evidence (stage 79): tag `v2.0.0` from the green-CI stage-79 commit;
+  public GitHub Release with Linux + Windows + macOS assets, checksums,
+  `signed:false` manifest; owner-only items (code-signing certificates, real
+  GTA-folder check on Amin's machine) remain listed honestly in
+  `docs/release-checklist.md`.

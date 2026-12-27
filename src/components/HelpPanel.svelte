@@ -43,7 +43,7 @@
   let securityBusy = $state(false);
   let securityError = $state('');
   let updateInfo = $state('');
-  let appVersion = $state('2.0.0-beta.2');
+  let appVersion = $state('2.0.0');
   let perf = $state<PerfReport | null>(null);
   let perfBusy = $state(false);
   let perfError = $state('');

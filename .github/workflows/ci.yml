@@ -10,6 +10,8 @@ jobs:
         run: node scripts/secret-scan.mjs
       - name: Dependency lockfile + license audit
         run: node scripts/deps-audit.mjs --out /tmp/deps-audit.json
+      - name: Version consistency check (v2.0.0 everywhere)
+        run: node scripts/version-check.mjs
       - name: Docs and stage files present
         run: |
           test -f MASTER-PROMPT.md && test -f AGENTS.md && test -f PROGRESS.md

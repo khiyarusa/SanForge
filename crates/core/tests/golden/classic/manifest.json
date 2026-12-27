@@ -110,7 +110,7 @@
     "server.cfg"
   ],
   "gamemode": "golden_slice",
-  "generator": "SanForge 2.0.0-beta.2",
+  "generator": "SanForge 2.0.0",
   "project": "Golden Slice",
   "target": "classic",
   "versions": {
