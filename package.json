@@ -40,7 +40,9 @@
     "screenshots-stage72": "node scripts/screenshots-stage72.mjs",
     "screenshots-stage73": "node scripts/screenshots-stage73.mjs",
     "screenshots-stage74": "node scripts/screenshots-stage74.mjs",
-    "screenshots-stage75": "node scripts/screenshots-stage75.mjs"
+    "screenshots-stage75": "node scripts/screenshots-stage75.mjs",
+    "screenshots-stage76": "node scripts/screenshots-stage76.mjs",
+    "deps-audit": "node scripts/deps-audit.mjs"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",

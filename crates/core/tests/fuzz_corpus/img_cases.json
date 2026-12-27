@@ -1,0 +1,44 @@
+{
+  "format": "sanforge-fuzz-corpus/v1",
+  "target": "img",
+  "label_fa": "آرشیو IMG",
+  "label_en": "IMG archives",
+  "fixture": true,
+  "license": "CC0-1.0 (SanForge original synthetic cases — not GTA data)",
+  "note_fa": "فقط دادهٔ ساختگی برای تست پایداری پارسر؛ هیچ فایل بازی داخلش نیست.",
+  "note_en": "Synthetic parser-stability fixtures only; no game files.",
+  "cases": [
+    {
+      "name": "empty",
+      "hex": ""
+    },
+    {
+      "name": "bad_magic",
+      "hex": "5645523300000000"
+    },
+    {
+      "name": "missing_count",
+      "hex": "56455232"
+    },
+    {
+      "name": "huge_count",
+      "hex": "56455232ffffffff"
+    },
+    {
+      "name": "count_one_no_entry",
+      "hex": "5645523201000000"
+    },
+    {
+      "name": "truncated_entry",
+      "hex": "56455232020000000100000004000200666978747572655f6d6f64656c2e64666600000000000000"
+    },
+    {
+      "name": "two_entries",
+      "hex": "56455232020000000100000004000200666978747572655f6d6f64656c2e646666000000000000000100000004000200666978747572655f6d6f64656c2e64666600000000000000"
+    },
+    {
+      "name": "random_128",
+      "hex": "38be53b166168ae7c4f922ce1fd3a249afee3dc5bc0367fb4e62c0099fe0f384add8554b01e3ba9d96b33e345cb2cff6a32ace3985f479c7a0df4622a09f6e70dce76a1618e4ff00fc6963cf9e39e1a6fdb2ad8043033b3b0f075929ad8a831848d8a174368457d5b03d6d9f44c8a77a20b6add4432f79316b1797cc01e7a85b"
+    }
+  ]
+}

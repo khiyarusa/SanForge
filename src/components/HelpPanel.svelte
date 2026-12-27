@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { formatCount } from '$lib/format';
   import { staggerStyle } from '$lib/motion';
   let { lang = 'fa' }: { lang?: 'fa' | 'en' } = $props();
@@ -12,6 +13,17 @@
   ];
   type PerfEntry = { id: string; label_fa: string; label_en: string; ms: number; budget_ms: number; ok: boolean; detail_fa: string };
   type PerfReport = { ok: boolean; entries: PerfEntry[]; rss_mb: number | null; memory_budget_mb: number; memory_ok: boolean; budget_doc: string; version: string };
+  type SecurityParserRow = { id: string; label_fa: string; label_en: string; cases: number; accepted: number; rejected: number; panics: number; max_input_bytes: number; fixture: boolean };
+  type SecurityStatus = {
+    ok: boolean;
+    fuzz: { ok: boolean; total_cases: number; total_panics: number; fixture: boolean; corpus_license: string; failures: string[]; parsers: SecurityParserRow[]; note_fa: string; note_en: string };
+    export: { ok: boolean; files_scanned: number; targets: string[]; issues: string[]; checks_fa: string[]; checks_en: string[]; rules_fa: string[]; rules_en: string[] };
+    honest_note_fa: string;
+    honest_note_en: string;
+  };
+  let security = $state<SecurityStatus | null>(null);
+  let securityBusy = $state(false);
+  let securityError = $state('');
   let updateInfo = $state('');
   let perf = $state<PerfReport | null>(null);
   let perfBusy = $state(false);
@@ -33,6 +45,22 @@
       perfBusy = false;
     }
   }
+  async function runSecurity() {
+    securityBusy = true;
+    securityError = '';
+    try {
+      const res = await fetch('/api/security/status');
+      if (!res.ok) throw new Error(String(res.status));
+      security = (await res.json()) as SecurityStatus;
+    } catch {
+      securityError = tr('بررسی امنیت انجام نشد؛ اتصال هسته رو چک کن.', 'Security check failed — check the core connection.');
+    } finally {
+      securityBusy = false;
+    }
+  }
+  onMount(() => {
+    void runSecurity();
+  });
   async function checkUpdate() {
     try {
       const res = await fetch('/api/update/check');
@@ -119,6 +147,51 @@
       </p>
     {/if}
   </div>
+  <div class="guide-card sec-card" data-security-card>
+    <strong>{tr('امنیت و فازینگ (هستهٔ Rust)', 'Security and fuzzing (Rust core)')}</strong>
+    <p>
+      {tr(
+        'کورپوس فازینگ ساختگی روی پارسرهای DFF/TXD/COL/IMG/IPL/JSON/دستور اجرا می‌شه و خروجی واقعی همین پروژه برای open.mp و SA-MP کلاسیک اسکن می‌شه.',
+        'A synthetic fuzz corpus runs through the DFF/TXD/COL/IMG/IPL/JSON/command parsers, and this project\'s real open.mp + classic export is scanned.',
+      )}
+    </p>
+    <div class="row">
+      <button class="mini sec-run" disabled={securityBusy} onclick={runSecurity}>
+        {securityBusy ? tr('داره بررسی می‌کنه…', 'Checking…') : tr('بررسی امنیت و فازینگ', 'Run security check')}
+      </button>
+      {#if security}
+        <span class={security.ok ? 'sec-verdict ok' : 'sec-verdict fail'}>
+          {security.ok ? tr('پاک', 'Clean') : tr('مشکل داره', 'Issues found')}
+        </span>
+      {/if}
+    </div>
+    {#if securityError}<p class="sec-error" role="alert">{securityError}</p>{/if}
+    {#if security}
+      <div class="sec-pills">
+        <span class="sec-pill" dir="ltr">{security.fuzz.total_cases} {tr('کیس ساختگی', 'synthetic cases')}</span>
+        <span class={security.fuzz.total_panics === 0 ? 'sec-pill ok' : 'sec-pill fail'} dir="ltr">{security.fuzz.total_panics} {tr('پنیک', 'panics')}</span>
+        <span class="sec-pill" dir="ltr">{security.export.files_scanned} {tr('فایل خروجی اسکن‌شده', 'export files scanned')}</span>
+        <span class="sec-pill" dir="ltr">{security.export.targets.join(' + ')}</span>
+      </div>
+      <div class="sec-list">
+        {#each security.fuzz.parsers as row (row.id)}
+          <div class="sec-row" data-parser={row.id}>
+            <span>{lang === 'en' ? row.label_en : row.label_fa}</span>
+            <small dir="ltr">{row.cases} {tr('کیس', 'cases')} • {row.accepted} {tr('قبول', 'accepted')} • {row.rejected} {tr('رد', 'rejected')}</small>
+            <b class={row.panics === 0 ? 'ok' : 'fail'} dir="ltr">{row.panics} {tr('پنیک', 'panics')}</b>
+          </div>
+        {/each}
+      </div>
+      <details class="sec-details">
+        <summary>{tr('چک‌های خروجی و الگوهای اسکن', 'Export checks and scan patterns')}</summary>
+        <ul>
+          {#each (lang === 'en' ? security.export.checks_en : security.export.checks_fa) as c (c)}<li>{c}</li>{/each}
+          {#each (lang === 'en' ? security.export.rules_en : security.export.rules_fa) as r (r)}<li dir="ltr">{r}</li>{/each}
+        </ul>
+      </details>
+      <p class="sec-note">{lang === 'en' ? security.honest_note_en : security.honest_note_fa}</p>
+    {/if}
+  </div>
   <div class="row">
     <button class="mini" onclick={checkUpdate}>بررسی به‌روزرسانی (اختیاری)</button>
     <span class="version" dir="ltr">SanForge v1.0.0 • {formatCount(6)} بخش</span>
@@ -149,6 +222,24 @@
   .perf-row small { color: #8fa3ba; font-size: 8px; }
   .perf-row.fail { border-color: rgba(255, 120, 110, 0.3); color: #ffc4bd; }
   .perf-row.ok b { color: #9be7c4; }
+  .sec-card { border-color: rgba(84, 220, 208, 0.24); }
+  .sec-verdict { font-size: 9px; padding: 2px 7px; border-radius: 999px; }
+  .sec-verdict.ok { background: rgba(52, 211, 153, 0.14); color: #9be7c4; }
+  .sec-verdict.fail { background: rgba(255, 110, 100, 0.14); color: #ffc4bd; }
+  .sec-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .sec-pill { font-size: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #adbfd2; }
+  .sec-pill.ok { background: rgba(52,211,153,0.14); color: #9be7c4; }
+  .sec-pill.fail { background: rgba(255,120,110,0.14); color: #ffc4bd; }
+  .sec-list { display: grid; gap: 3px; margin-top: 4px; }
+  .sec-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 8px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.06); font-size: 9px; color: #c7d6e6; }
+  .sec-row small { color: #8fa3ba; font-size: 8px; }
+  .sec-row b { font-weight: 600; }
+  .sec-row b.ok { color: #9be7c4; }
+  .sec-row b.fail { color: #ffc4bd; }
+  .sec-details { font-size: 8.5px; color: #93a7bd; }
+  .sec-details ul { margin: 4px 0 0; padding-inline-start: 15px; display: grid; gap: 2px; line-height: 1.7; }
+  .sec-error { color: #ffc4bd; }
+  .sec-note { font-size: 8.5px !important; color: #7f93aa !important; }
   .perf-mem { margin: 0; font-size: 8.5px; color: #8296ad; line-height: 1.6; text-align: left; }
   .perf-error { margin: 0; font-size: 9.5px; color: #ffc4bd; line-height: 1.7; }
 </style>

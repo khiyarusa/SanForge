@@ -6,8 +6,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Secret and banned-asset scan
+      - name: Secret and banned-asset scan (widened)
         run: node scripts/secret-scan.mjs
+      - name: Dependency lockfile + license audit
+        run: node scripts/deps-audit.mjs --out /tmp/deps-audit.json
       - name: Docs and stage files present
         run: |
           test -f MASTER-PROMPT.md && test -f AGENTS.md && test -f PROGRESS.md
@@ -27,6 +29,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Rust clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Fuzz corpus + export security scan (stage 76)
+        run: cargo test -p sanforge-core --test stage76_security -- --nocapture
       - name: Rust tests
         run: cargo test --workspace --all-targets
 

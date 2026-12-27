@@ -23,6 +23,7 @@ pub mod perf;
 pub mod realgta;
 pub mod realmap;
 pub mod renderware;
+pub mod security;
 pub mod server_mgr;
 pub mod store;
 pub mod systems;

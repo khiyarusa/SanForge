@@ -1,0 +1,48 @@
+{
+  "format": "sanforge-fuzz-corpus/v1",
+  "target": "dff",
+  "label_fa": "فایل DFF",
+  "label_en": "DFF files",
+  "fixture": true,
+  "license": "CC0-1.0 (SanForge original synthetic cases — not GTA data)",
+  "note_fa": "فقط دادهٔ ساختگی برای تست پایداری پارسر؛ هیچ فایل بازی داخلش نیست.",
+  "note_en": "Synthetic parser-stability fixtures only; no game files.",
+  "cases": [
+    {
+      "name": "empty",
+      "hex": ""
+    },
+    {
+      "name": "short_header",
+      "hex": "616263"
+    },
+    {
+      "name": "clump_header_only",
+      "hex": "100000000c00000003600300"
+    },
+    {
+      "name": "chunk_size_too_small",
+      "hex": "100000000800000003600300"
+    },
+    {
+      "name": "chunk_size_overflow",
+      "hex": "10000000ffffffff03600300"
+    },
+    {
+      "name": "clump_truncated_frame_list",
+      "hex": "1000000040000000036003000e0000003c00000003600300"
+    },
+    {
+      "name": "clump_bad_inner_chunk",
+      "hex": "1000000020000000036003001a0000000400000003600300"
+    },
+    {
+      "name": "random_64",
+      "hex": "7ce87faf2e3e60ce03d1b67ba588db9ec30250a0b9a4a90e76245ab06717574bad40b033492d0da78c956e2636608e25c96e304662c889cc0bf1888180251f5b"
+    },
+    {
+      "name": "random_512",
+      "hex": "5999fe195f8bcc817e0edcfbe40f8bd67101bbbc554f9192bbfad950622498411f631d432963e96c7cfafd0cba13179b4a30a4f3f2ddf6450f5b8feab756169a5fc3d499e60b1f3715e3ee4b6f875c721662b42f0181bef102faebaa894826768ee95e9e6d6b53fd2ca871bdc4bbb62533f538fa6dd1f8e5caf5de8f823f2b13210b05073f838ea3c03b07f32e0c46c61f65152949a3ee09b9d64dff2e76d66d6d5d91b01bcfac0d5373b7a887a6cb70ae1733c12814ea7b67d5301cc663e9d2a71e6010bec374a23561d5caf1e2c5ec33a3788479256b9bc29d5850d261fbb8e50ac4e3c6398980b980db788c07cb92177587d8397b67ab88db285ada3f633fc5060e4c04d2734999c4a538a261f51096532d9bc2a3a24f7973114fc11e3a8ecf7a1c2ac6a1a021cb6836d6d5bea9fc63b304d20399d241c90ea619e134ee9fd8856a5ee06d1b91185a26cea5faa126a2dfc2eba65d9d7ea6eddc8bcaa54acef50cecd55a5ac81dc9b639b3c63f85b4eb3244d637abbc39e7840b31fb90131d077947f374f053790981182c5c107282974af2dd467cb26bd5fc312b3511512b4f91267e5a94c3624896d33a207c18c8f7b6dbf00f2fb970fe3f630351f316a2772787a49392ad38a8bb80354d0dc9c20fd980bf421450183cbecd4cb6d3aa79f9969df6d994ff44bcf376822117cbba79afaadf32fec9cccd6cd2abf4e79e5b"
+    }
+  ]
+}

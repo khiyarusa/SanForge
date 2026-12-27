@@ -1,0 +1,44 @@
+{
+  "format": "sanforge-fuzz-corpus/v1",
+  "target": "txd",
+  "label_fa": "تکسچر TXD",
+  "label_en": "TXD textures",
+  "fixture": true,
+  "license": "CC0-1.0 (SanForge original synthetic cases — not GTA data)",
+  "note_fa": "فقط دادهٔ ساختگی برای تست پایداری پارسر؛ هیچ فایل بازی داخلش نیست.",
+  "note_en": "Synthetic parser-stability fixtures only; no game files.",
+  "cases": [
+    {
+      "name": "empty",
+      "hex": ""
+    },
+    {
+      "name": "short_header",
+      "hex": "16000000"
+    },
+    {
+      "name": "txd_header_only",
+      "hex": "160000000c000000ffff0318"
+    },
+    {
+      "name": "struct_zero_textures",
+      "hex": "1600000020000000ffff03180100000014000000ffff03180000000000000000"
+    },
+    {
+      "name": "huge_texture_count",
+      "hex": "1600000020000000ffff03180100000014000000ffff0318ffffffff"
+    },
+    {
+      "name": "random_64",
+      "hex": "d6dd38ea81d629efe40d4fe9b44161c3dec97c1a6644cebf3ecee5cc056b6b55f3344e245e6014b2879c1db51a063006a027777dbf584a2684f5a6f9bebb7892"
+    },
+    {
+      "name": "random_256",
+      "hex": "e194454fddfebd0afe0133f7d4454dcbb6df5ca66de9c48bb24781d823c1183086d33ae88fa81705b5b05ff91004d4bb1a84f9067c52487866443cda9784afac2933ad5cf21f5f55e35072ee5ba98083f27dd316586a9611f9a2a39c81cc5747d784fb402eacb3de2167a73e2e345a08acc1a201212545777b0b136367ed3ca89d26d4df0ca897c0e964407c7ee65b7bcfe4e1343afe73b1283664a211c396d97806c0736153859847dd409871afa245bbc0b7a6131bb93eb0ffb02da7b2e7300a70c6271b3f6fe9908742c433d74e025aaa0f7f3b41d11a4a9ae7d6e1269a37fb463ac07f8f1cca51d7140a46ec9de60ddf64a8f7bec95cec3d77d38e83285a"
+    },
+    {
+      "name": "dxt1_truncated",
+      "hex": "1600000018000000ffff0318010000000c000000ffff03186678"
+    }
+  ]
+}

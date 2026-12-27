@@ -1,0 +1,68 @@
+{
+  "schema": "sanforge-deps-audit/v1",
+  "ok": true,
+  "cargo": {
+    "packages": 93,
+    "external": 91,
+    "workspace": 2,
+    "direct": [
+      "proptest",
+      "rusqlite",
+      "serde",
+      "serde_json",
+      "tiny_http",
+      "uuid"
+    ],
+    "direct_licenses": {
+      "proptest": "MIT OR Apache-2.0",
+      "rusqlite": "MIT",
+      "serde": "MIT OR Apache-2.0",
+      "serde_json": "MIT OR Apache-2.0",
+      "tiny_http": "MIT OR Apache-2.0",
+      "uuid": "Apache-2.0 OR MIT"
+    }
+  },
+  "npm": {
+    "lockfile_version": 3,
+    "packages": 127,
+    "direct": [
+      "@codemirror/lang-cpp",
+      "@codemirror/state",
+      "@codemirror/view",
+      "@sveltejs/vite-plugin-svelte",
+      "@tauri-apps/cli",
+      "@types/node",
+      "@types/three",
+      "codemirror",
+      "playwright-core",
+      "svelte",
+      "svelte-check",
+      "three",
+      "typescript",
+      "vite",
+      "vitest"
+    ],
+    "direct_licenses": {
+      "@codemirror/lang-cpp": "MIT",
+      "@codemirror/state": "MIT",
+      "@codemirror/view": "MIT",
+      "@sveltejs/vite-plugin-svelte": "MIT",
+      "@tauri-apps/cli": "MIT OR Apache-2.0",
+      "@types/node": "MIT",
+      "@types/three": "MIT",
+      "codemirror": "MIT",
+      "playwright-core": "Apache-2.0",
+      "svelte": "MIT",
+      "svelte-check": "MIT",
+      "three": "MIT",
+      "typescript": "Apache-2.0",
+      "vite": "MIT",
+      "vitest": "MIT"
+    },
+    "installed_tree": 6
+  },
+  "failures": [],
+  "honest_limit_fa": "این ممیزی فقط قفل نسخه‌ها، منبع رجیستری و لایسنس وابستگی‌های مستقیم رو بررسی می‌کنه؛ دیتابیس آنلاین CVE در CI اجرا نمی‌شه.",
+  "honest_limit_en": "This audit checks lockfile pinning, registry-only sources and direct dependency licenses; no online CVE advisory database runs in CI.",
+  "date": "2026-12-27"
+}

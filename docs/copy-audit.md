@@ -82,3 +82,7 @@
 ## Stage 75 — plugin manager
 
 - `PluginManager.svelte` FA/EN copy: «مدیر افزونه‌ها (سندباکس)», «قابلیت‌های بالا رو خوندم و تأیید می‌کنم…», «همیشه بسته برای افزونه‌ها», «نیاز به تأیید کاربر», «اعمال دستورها» with English equivalents in `tr()`; human Persian, no machine-sounding strings.
+
+## Stage 76 — security + fuzz card
+
+- HelpPanel «امنیت و فازینگ (هستهٔ Rust)» card: «کورپوس فازینگ ساختگی…», «پنیک», «فایل خروجی اسکن‌شده», honest note; English labels in `tr()` with plain wording.

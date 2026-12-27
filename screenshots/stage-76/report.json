@@ -1,0 +1,40 @@
+{
+  "errors": [],
+  "checks": {
+    "fuzzCorpusClean": true,
+    "exportScanClean": true,
+    "secretRulesWidened": true,
+    "faCardShowsRealData": true,
+    "englishLabels": true,
+    "canvasAtLeast90": true,
+    "horizontalLabels": true,
+    "creatorPresent": true,
+    "noPageErrors": true
+  },
+  "metrics": {
+    "fuzzOk": true,
+    "totalCases": 66,
+    "totalPanics": 0,
+    "fixture": true,
+    "corpusLicense": "CC0-1.0 (SanForge original synthetic cases — not GTA data)",
+    "parserIds": [
+      "dff",
+      "txd",
+      "col",
+      "img",
+      "ipl_text",
+      "ipl_binary",
+      "json",
+      "command"
+    ],
+    "exportOk": true,
+    "exportFiles": 51,
+    "exportTargets": [
+      "openmp",
+      "classic"
+    ],
+    "exportIssues": [],
+    "secretRules": 9
+  },
+  "templateApplied": true
+}

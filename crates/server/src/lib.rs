@@ -486,6 +486,21 @@ fn handle_request(
         respond_json(request, 200, sanforge_health().to_string());
         return;
     }
+    if method == Method::Get && url == "/api/security/status" {
+        let bus = bus.lock().unwrap();
+        let fuzz = sanforge_core::security::fuzz_corpus_report();
+        let export = sanforge_core::security::export_security_scan(bus.ir());
+        let out = serde_json::json!({
+            "ok": fuzz.ok && export.ok,
+            "fuzz": fuzz,
+            "export": export,
+            "signed": false,
+            "honest_note_fa": "این وضعیت از هستهٔ Rust و خروجی واقعی همین پروژه محاسبه می‌شه؛ فازینگ فقط روی دادهٔ ساختگی و اسکن خروجی روی open.mp و SA-MP کلاسیک اجرا می‌شه.",
+            "honest_note_en": "This status is computed by the Rust core on the real export of this project; fuzzing uses synthetic fixtures only and the export scan covers both open.mp and classic."
+        });
+        respond_json(request, 200, out.to_string());
+        return;
+    }
     if method == Method::Get && url == "/api/state" {
         let bus = bus.lock().unwrap();
         respond_json(request, 200, state_json(&bus));

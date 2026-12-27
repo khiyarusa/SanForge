@@ -1,0 +1,151 @@
+{
+  "export": {
+    "checks_en": [
+      "No Rockstar asset extensions (.dff/.txd/.col/.img/...) in the export",
+      "No secret-like keys/tokens/private key blocks in exported files",
+      "Config credentials are CHANGE_ME / sf_dev_only placeholders only",
+      "Both open.mp (primary) and classic SA-MP targets were scanned"
+    ],
+    "checks_fa": [
+      "هیچ پسوند دارایی راک‌استاری (.dff/.txd/.col/.img/...) توی خروجی نیست",
+      "هیچ کلید/توکن/کلید خصوصی شبیه‌سازی‌شده‌ای توی فایل‌های خروجی نیست",
+      "رمزهای config فقط جای‌نگهدار CHANGE_ME / sf_dev_only هستن",
+      "هر دو هدف open.mp (اصلی) و SA-MP کلاسیک اسکن شدن"
+    ],
+    "files_scanned": 51,
+    "issues": [],
+    "ok": true,
+    "rules_en": [
+      "sk- (OpenAI-style, 16+ chars)",
+      "ghp_/gho_/ghu_/ghs_/ghr_ (GitHub tokens, 20+ chars)",
+      "github_pat_ (GitHub fine-grained token)",
+      "AKIA (AWS access key)",
+      "PRIVATE KEY block",
+      "xoxb-/xoxp-/xoxa-/xoxr- (Slack token)",
+      "AIza (Google API key)",
+      "npm_ (npm token)",
+      "Authorization: Bearer (20+ char token header)"
+    ],
+    "rules_fa": [
+      "sk- (OpenAI-style, 16+ chars)",
+      "ghp_/gho_/ghu_/ghs_/ghr_ (GitHub tokens, 20+ chars)",
+      "github_pat_ (GitHub fine-grained token)",
+      "AKIA (AWS access key)",
+      "PRIVATE KEY block",
+      "xoxb-/xoxp-/xoxa-/xoxr- (Slack token)",
+      "AIza (Google API key)",
+      "npm_ (npm token)",
+      "Authorization: Bearer (20+ char token header)"
+    ],
+    "schema": "sanforge-export-security-scan/v1",
+    "targets": [
+      "openmp",
+      "classic"
+    ]
+  },
+  "fuzz": {
+    "corpus_license": "CC0-1.0 (SanForge original synthetic cases — not GTA data)",
+    "failures": [],
+    "fixture": true,
+    "note_en": "Fuzzing runs only on synthetic fixtures; no game files or Rockstar assets are in the repo.",
+    "note_fa": "فازینگ فقط روی دادهٔ ساختگیِ تست اجرا می‌شه؛ هیچ فایل یا دارایی بازی داخل مخزن نیست.",
+    "ok": true,
+    "parsers": [
+      {
+        "accepted": 1,
+        "cases": 9,
+        "fixture": true,
+        "id": "dff",
+        "label_en": "DFF files",
+        "label_fa": "فایل DFF",
+        "max_input_bytes": 512,
+        "panics": 0,
+        "rejected": 8
+      },
+      {
+        "accepted": 1,
+        "cases": 8,
+        "fixture": true,
+        "id": "txd",
+        "label_en": "TXD textures",
+        "label_fa": "تکسچر TXD",
+        "max_input_bytes": 256,
+        "panics": 0,
+        "rejected": 7
+      },
+      {
+        "accepted": 1,
+        "cases": 9,
+        "fixture": true,
+        "id": "col",
+        "label_en": "COL collision files",
+        "label_fa": "فایل COL",
+        "max_input_bytes": 96,
+        "panics": 0,
+        "rejected": 8
+      },
+      {
+        "accepted": 1,
+        "cases": 8,
+        "fixture": true,
+        "id": "img",
+        "label_en": "IMG archives",
+        "label_fa": "آرشیو IMG",
+        "max_input_bytes": 128,
+        "panics": 0,
+        "rejected": 7
+      },
+      {
+        "accepted": 8,
+        "cases": 8,
+        "fixture": true,
+        "id": "ipl_text",
+        "label_en": "IPL text",
+        "label_fa": "متن IPL",
+        "max_input_bytes": 10011,
+        "panics": 0,
+        "rejected": 0
+      },
+      {
+        "accepted": 0,
+        "cases": 7,
+        "fixture": true,
+        "id": "ipl_binary",
+        "label_en": "Binary IPL",
+        "label_fa": "آی‌پی‌ال باینری",
+        "max_input_bytes": 200,
+        "panics": 0,
+        "rejected": 7
+      },
+      {
+        "accepted": 0,
+        "cases": 8,
+        "fixture": true,
+        "id": "json",
+        "label_en": "Project/pack JSON",
+        "label_fa": "JSON پروژه و پک",
+        "max_input_bytes": 801,
+        "panics": 0,
+        "rejected": 8
+      },
+      {
+        "accepted": 6,
+        "cases": 9,
+        "fixture": true,
+        "id": "command",
+        "label_en": "Typed commands",
+        "label_fa": "دستورهای تایپ‌شده",
+        "max_input_bytes": 20037,
+        "panics": 0,
+        "rejected": 3
+      }
+    ],
+    "schema": "sanforge-fuzz-corpus-report/v1",
+    "total_cases": 66,
+    "total_panics": 0
+  },
+  "honest_note_en": "This status is computed by the Rust core on the real export of this project; fuzzing uses synthetic fixtures only and the export scan covers both open.mp and classic.",
+  "honest_note_fa": "این وضعیت از هستهٔ Rust و خروجی واقعی همین پروژه محاسبه می‌شه؛ فازینگ فقط روی دادهٔ ساختگی و اسکن خروجی روی open.mp و SA-MP کلاسیک اجرا می‌شه.",
+  "ok": true,
+  "signed": false
+}
